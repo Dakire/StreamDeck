@@ -90,6 +90,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         Closed += (_, _) =>
         {
             _vm.StopWidgets();
+            _vm.Dispose();
             if (_isEditing) { _isEditing = false; _editing = false; }
             // Les cadres web rangés vivent plus longtemps que leurs vues : fermer le deck les libère (après le déchargement des vues)
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, Controls.WebFramePool.Clear);
@@ -251,7 +252,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
 
     internal static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // Mode édition (panneaux avec saisie de texte) : la fenêtre est activable et WPF traite le toucher lui-même
         // Mode édition : la fenêtre est activable (saisie au clavier) mais le toucher reste traité par le deck, comme hors édition :
         // WPF n'active pas les boutons à partir du toucher (ADR 0013), les panneaux d'édition ne répondraient plus au doigt
         if (msg == WM_MOUSEACTIVATE && _editing) return IntPtr.Zero;

@@ -101,6 +101,28 @@ public class ArchitectureTests
         Assert.True(hits.Count == 0, "appel interdit : " + string.Join(" ; ", hits));
     }
 
+    /// <summary>
+    /// Aucun <c>async void</c> hors gestionnaire d'événement (paramètres <c>object sender, …EventArgs</c>) : son exception ferait tomber l'application.
+    /// Une tâche lancée sans attente passe par <see cref="FireAndForget"/> (AUDIT-3 6.1).
+    /// </summary>
+    [Fact]
+    public void NoAsyncVoidOutsideEventHandlers()
+    {
+        var root = new DirectoryInfo(AppContext.BaseDirectory);
+        while (root != null && !File.Exists(Path.Combine(root.FullName, "StreamDak.csproj"))) root = root.Parent;
+        Assert.NotNull(root);
+        var sep = Path.DirectorySeparatorChar;
+        var asyncVoid = new System.Text.RegularExpressions.Regex(@"async\s+void\s+\w+\s*\(([^)]*)\)");
+        var hits = Directory.EnumerateFiles(root!.FullName, "*.cs", SearchOption.AllDirectories)
+            .Where(f => !f.Contains($"{sep}obj{sep}") && !f.Contains($"{sep}bin{sep}") && !f.Contains($"{sep}tests{sep}") && !f.Contains($"{sep}.claude{sep}")
+                        && !f.Contains($"{sep}artifacts{sep}") && !f.Contains($"{sep}samples{sep}"))
+            .SelectMany(f => asyncVoid.Matches(File.ReadAllText(f))
+                .Where(m => !(m.Groups[1].Value.Contains("object", StringComparison.Ordinal) && m.Groups[1].Value.Contains("EventArgs", StringComparison.Ordinal)))
+                .Select(m => $"{Path.GetRelativePath(root.FullName, f)} : {m.Value}"))
+            .ToList();
+        Assert.True(hits.Count == 0, "async void hors gestionnaire : " + string.Join(" ; ", hits));
+    }
+
     static MethodInfo[] NativeMethods(Assembly a) => a.GetTypes()
         .SelectMany(t => t.GetMethods(BindingFlags.Static | BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
         .Where(m => (m.Attributes & MethodAttributes.PinvokeImpl) != 0)

@@ -93,7 +93,7 @@ public partial class WebWidgetView : UserControl
         bool shown = _frame != null;
         if (shown) Unmount();   // la liste réutilise la vue pour une autre tuile : son cadre est rangé, celui de la nouvelle tuile est repris
         Attach();
-        if (shown && IsLoaded) Mount();
+        if (shown && IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
     }
 
     void Attach()
@@ -127,7 +127,7 @@ public partial class WebWidgetView : UserControl
             {
                 Unmount();   // le cadre mort est rangé puis écarté par Take
                 Attach();
-                if (IsLoaded) Mount();
+                if (IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
             }
             else Web?.CoreWebView2?.Reload();
         }
@@ -158,11 +158,11 @@ public partial class WebWidgetView : UserControl
     {
         if (_frame != null) return;
         Attach();
-        Mount();
+        FireAndForget.Run(MountAsync(), "Ouverture d'une page web");   // une erreur imprévue est journalisée, jamais fatale
     }
 
     /// <summary>Affiche le cadre de la tuile : celui qui était rangé (page déjà chargée), sinon un nouveau qui charge la page.</summary>
-    async void Mount()
+    async Task MountAsync()
     {
         if (_vm is not { Source: { } source } vm) return;
         _key = vm.FrameKey;

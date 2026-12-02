@@ -16,7 +16,7 @@ using Wpf.Ui.Controls;
 namespace StreamDak.ViewModels;
 
 /// <summary>État du deck affiché en plein écran : profil, page, dossier, sous-page, mode édition tactile et menu.</summary>
-public partial class MainViewModel : ObservableObject, INavigator
+public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 {
     /// <summary>Case de la vue courante : un bouton de la grille, un emplacement vide ou la flèche « retour » d'un dossier.</summary>
     readonly record struct ViewItem(DeckButton? Button, int ListIndex, bool IsBack);
@@ -172,7 +172,7 @@ public partial class MainViewModel : ObservableObject, INavigator
         _persistence = persistence;
         ApplyBackground();
         // Changement de thème (rare) : toutes les tuiles sont recréées, y compris la case « retour » dont la face est fixe
-        Theme.Changed += () => { ApplyBackground(); TileFaceData.ClearCache(); Tiles.Clear(); _tileKeys.Clear(); Rebuild(); };
+        Theme.Changed += OnThemeChanged;
         _doc.Changed += OnDocumentChanged;
         Notifier.Posted += OnNotice;
         _lastActive = _doc.Config.ActiveProfile;
@@ -185,12 +185,36 @@ public partial class MainViewModel : ObservableObject, INavigator
         _engine.Context.Platform.Windows.ForegroundChanged += OnForegroundChanged;
         _liveTimer.Tick += (_, _) => LongTask.Run("Rafraîchissement des valeurs", RefreshLive);
         _engine.Context.Countdowns.Finished += OnCountdownFinished;
-        _integrations.ValuesChanged += _ => QueueIntegrationRefresh();
-        _integrations.StateChanged += _ => QueueIntegrationRefresh();
+        _integrations.ValuesChanged += OnIntegrationValues;
+        _integrations.StateChanged += OnIntegrationState;
         UpdateTotalUnread();
         _hotkeyService.Pressed += OnHotkeyPressed;
         SyncHotkeys();
         if (startup.Message != null) SetStatus(startup.Message, error: false);
+    }
+
+    void OnIntegrationValues(IReadOnlyCollection<string> _) => QueueIntegrationRefresh();
+    void OnIntegrationState(StreamDak.Integrations.IIntegration _) => QueueIntegrationRefresh();
+
+    void OnThemeChanged() { ApplyBackground(); TileFaceData.ClearCache(); Tiles.Clear(); _tileKeys.Clear(); Rebuild(); }
+
+    /// <summary>
+    /// Se désabonne des événements statiques et partagés (thème, messages, document, raccourcis, intégrations) : un deck fermé n'est plus reconstruit
+    /// ni gardé en mémoire par eux (AUDIT-3 6.3). Appelé à la fermeture de la fenêtre.
+    /// </summary>
+    public void Dispose()
+    {
+        Theme.Changed -= OnThemeChanged;
+        Notifier.Posted -= OnNotice;
+        _doc.Changed -= OnDocumentChanged;
+        _hotkeyService.Pressed -= OnHotkeyPressed;
+        _engine.Context.Platform.Windows.ForegroundChanged -= OnForegroundChanged;
+        _engine.Context.Countdowns.Finished -= OnCountdownFinished;
+        _integrations.ValuesChanged -= OnIntegrationValues;
+        _integrations.StateChanged -= OnIntegrationState;
+        _appTimer.Stop();
+        _liveTimer.Stop();
+        GC.SuppressFinalize(this);
     }
 
     /// <summary>Appelé par la fenêtre à chaque changement de taille de la zone de contenu.</summary>
