@@ -246,9 +246,11 @@
               <ui:TextBox x:Name="IconBox" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
                           PlaceholderText="Nom Fluent (Play24), emoji ou texte court" AutomationProperties.Name="Icône du bouton"/>
               <ui:TextBox Text="{Binding IconSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,10,0,0"
-                          PlaceholderText="Chercher une icône (en anglais : speaker, mail…)" Icon="{ui:SymbolIcon Search24}"
+                          PlaceholderText="Chercher une icône (micro, dossier, jeu…)" Icon="{ui:SymbolIcon Search24}"
                           AutomationProperties.Name="Chercher une icône"/>
               <ItemsControl ItemsSource="{Binding IconChoices}" Style="{StaticResource ChipWrap}" Margin="0,10,0,0"/>
+              <TextBlock Text="Emoji" Style="{StaticResource EditorCaption}" Visibility="{Binding EmojiChoices.Count, Converter={StaticResource CountVis}}"/>
+              <ItemsControl ItemsSource="{Binding EmojiChoices}" Style="{StaticResource ChipWrap}" AutomationProperties.Name="Emoji"/>
 
               <TextBlock Text="Image personnalisée" Style="{StaticResource EditorCaption}"/>
               <WrapPanel>
@@ -257,6 +259,8 @@
                            ToolTip="Récupère le favicon du site de l'étape « Lien web »" AutomationProperties.Name="Utiliser l'icône du site de l'étape Lien web"/>
                 <ui:Button Content="Icône de l'appli" Icon="{ui:SymbolIcon Window24}" Command="{Binding UseAppIconCommand}" Style="{StaticResource EditorChip}"
                            ToolTip="Utilise l'icône du programme de l'étape « Programme » ou « Fenêtre »" AutomationProperties.Name="Utiliser l'icône du programme"/>
+                <ui:Button Content="Recadrer au carré" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CropImageCommand}" Style="{StaticResource EditorChip}"
+                           Visibility="{Binding CanCropImage, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Recadrer l'image au carré"/>
                 <ui:Button Content="Retirer" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveImageCommand}" Style="{StaticResource EditorChip}"
                            Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
               </WrapPanel>

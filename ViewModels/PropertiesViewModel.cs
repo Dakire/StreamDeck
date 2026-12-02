@@ -73,7 +73,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [ObservableProperty] string _iconSearch = "";
     [ObservableProperty] string _color = DefaultColor;
     [ObservableProperty] string _textColor = "";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasImage))] string? _imageName;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasImage), nameof(CanCropImage))] string? _imageName;
     [ObservableProperty] string _imageFit = "cover";
     [ObservableProperty] string _colorError = "";
     [ObservableProperty] string _textColorError = "";
@@ -97,6 +97,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public bool IsEditable => Mode is PropertiesMode.Button or PropertiesMode.Folder;
     /// <summary>true si le bouton a une image importée.</summary>
     public bool HasImage => !string.IsNullOrEmpty(ImageName);
+    /// <summary>true si l'image du bouton n'est pas carrée : « Recadrer au carré » est proposé (AUDIT-3 2.3).</summary>
+    public bool CanCropImage => HasImage && IconStore.IsNotSquare(ImageName);
     /// <summary>true si le bouton a des problèmes de configuration.</summary>
     public bool HasButtonIssues => ButtonIssueCount > 0;
     /// <summary>true si le bouton a au moins une étape.</summary>
@@ -118,6 +120,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public ObservableCollection<SwatchViewModel> TextSwatches { get; } = new();
     /// <summary>Icônes Fluent proposées.</summary>
     public ObservableCollection<IconPickViewModel> IconChoices { get; } = new();
+    /// <summary>Emoji proposés (filtrés par la recherche d'icônes, mots-clés français).</summary>
+    public ObservableCollection<EmojiPickViewModel> EmojiChoices { get; } = new();
 
     /// <summary>Panneau de propriétés de l'éditeur.</summary>
     public PropertiesViewModel(DeckDocument doc, EditorViewModel editor, IEditorShell shell, IWindowService windows, IntegrationManager integrations, IAudioDevices? audio = null)
@@ -411,9 +415,16 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         if (q.Length == 0) source = IconCatalog.Picker;
         else
         {
-            // Toutes les icônes Fluent 24 px (noms anglais), limitées pour garder le sélecteur rapide
+            // Toutes les icônes Fluent 24 px (noms anglais) ; un mot français est traduit (« micro » → « mic »), limité pour garder le sélecteur rapide
             _allSymbols ??= Enum.GetValues<SymbolRegular>().Where(s => s.ToString().EndsWith("24", StringComparison.Ordinal)).Distinct().ToList();
-            source = _allSymbols.Where(s => s.ToString().Contains(q, StringComparison.OrdinalIgnoreCase)).Take(60);
+            var fragments = StreamDak.IconSearch.Fragments(q);
+            source = _allSymbols.Where(s => StreamDak.IconSearch.Matches(s.ToString(), fragments)).Take(60);
+        }
+        EmojiChoices.Clear();
+        foreach (var emoji in StreamDak.IconSearch.FindEmoji(q))
+        {
+            var e = emoji;
+            EmojiChoices.Add(new EmojiPickViewModel(e, () => { Icon = e; Flush(); }));
         }
         foreach (var sym in source)
         {
@@ -426,6 +437,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     void RefreshIconSelection()
     {
         foreach (var c in IconChoices) c.IsSelected = string.Equals(c.Symbol.ToString(), Icon?.Trim(), StringComparison.Ordinal);
+        foreach (var e in EmojiChoices) e.IsSelected = string.Equals(e.Emoji, Icon?.Trim(), StringComparison.Ordinal);
     }
 
     // ---------- étapes (IStepOwner) ----------
@@ -496,6 +508,21 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, "Importer une image");
             ImageFit = "contain";
             Notifier.Success("Image importée");
+        }
+        catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }
+    }
+
+    /// <summary>Recadre l'image du bouton en carré centré ; la modification est annulable (l'image d'origine reste enregistrée).</summary>
+    [RelayCommand]
+    void CropImage()
+    {
+        try
+        {
+            if (IconStore.CropSquare(ImageName) is not { } name) { Notifier.Info("L'image est déjà carrée"); return; }
+            ImageName = name;
+            ApplyNow(b => b.ImagePath = name, "Recadrer l'image");
+            Notifier.Success("Image recadrée au carré", "Annuler", () => _doc.Undo());
         }
         catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }

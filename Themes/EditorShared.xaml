@@ -142,6 +142,24 @@
       </ui:Button>
     </DataTemplate>
 
+    <!-- Emoji du sélecteur d'icônes : même pastille de 36 px que les icônes Fluent -->
+    <DataTemplate DataType="{x:Type vm:EmojiPickViewModel}">
+      <ui:Button Width="36" Height="36" Padding="0" Margin="0,0,3,3" CornerRadius="8" Command="{Binding Command}"
+                 FocusVisualStyle="{StaticResource DeckFocusVisual}"
+                 AutomationProperties.Name="{Binding Emoji}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+        <ui:Button.Style>
+          <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter Property="Appearance" Value="Primary"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ui:Button.Style>
+        <TextBlock Text="{Binding Emoji}" FontFamily="Segoe UI Emoji" FontSize="18"/>
+      </ui:Button>
+    </DataTemplate>
+
     <!-- Carte de section du panneau de propriétés -->
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource DeckPanel}"/>
