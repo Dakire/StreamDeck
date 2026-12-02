@@ -29,11 +29,7 @@ public partial class App : Application
     {
         if (Headless) return;
         DispatcherUnhandledException += OnUnhandled;
-        AppDomain.CurrentDomain.UnhandledException += (_, a) =>
-        {
-            Log.Error("Erreur fatale", a.ExceptionObject as Exception);
-            Log.Flush();   // le processus va mourir : sans cela la file asynchrone perd justement les lignes qui expliquent le plantage
-        };
+        AppDomain.CurrentDomain.UnhandledException += (_, a) => OnFatal(a.ExceptionObject as Exception);
         TaskScheduler.UnobservedTaskException += (_, a) => { Log.Error("Tâche en échec non observée", a.Exception); a.SetObserved(); };
         // « --simulate » : les actions sont affichées au lieu d'être exécutées (essai de la grille sans risque)
         var options = AppOptions.FromArgs(e.Args);
@@ -46,13 +42,21 @@ public partial class App : Application
             base.OnStartup(e);
             // Fenêtre créée ici plutôt que par StartupUri : StartupUri s'appliquerait aussi dans l'hôte de tests
             MainWindow = new MainWindow(_services);
+            // Temps jusqu'au premier rendu du deck, depuis le lancement du processus : la mesure de démarrage vue par l'utilisateur (AUDIT-3 6.5)
+            MainWindow.ContentRendered += (_, _) =>
+            {
+                using var self = System.Diagnostics.Process.GetCurrentProcess();
+                StartupMilliseconds = (long)(DateTime.Now - self.StartTime).TotalMilliseconds;
+                Log.Info($"Deck affiché {StartupMilliseconds} ms après le lancement");
+            };
             MainWindow.Show();
         }
         catch (Exception ex)
         {
             // Sans fenêtre, WPF ne s'arrêterait pas : le processus resterait vivant avec le verrou d'instance et bloquerait tout relancement
             Log.Error("Échec du démarrage", ex);
-            MessageBox.Show("StreamDak n'a pas pu démarrer : " + ex.Message + "\nDétails dans streamdak.log.", "StreamDak", MessageBoxButton.OK, MessageBoxImage.Error);
+            var report = CrashReport.Write(ConfigStore.Dir, CrashReport.Build(ex, VersionLine, DateTime.Now), DateTime.Now);
+            MessageBox.Show(StartupFailureMessage(ConfigStore.Dir, report != null), "StreamDak", MessageBoxButton.OK, MessageBoxImage.Error);
             Shutdown(1);
             return;
         }
@@ -64,7 +68,8 @@ public partial class App : Application
         void WatchVisibility() => _watchdog?.SetBackground(!MainWindow.IsVisible || MainWindow.WindowState == WindowState.Minimized);
         MainWindow.IsVisibleChanged += (_, _) => WatchVisibility();
         MainWindow.StateChanged += (_, _) => WatchVisibility();
-        if (!options.Simulate) _services.GetRequiredService<UpdateService>().StartBackgroundCheck();   // une fois par jour au plus, 20 s après le démarrage, désactivable
+        if (!options.Simulate) _services.GetRequiredService<UpdateService>().StartBackgroundCheck();
+        Dispatcher.BeginInvoke(ReportPreviousCrash, DispatcherPriority.ApplicationIdle);   // une fois par jour au plus, 20 s après le démarrage, désactivable
         // « StreamDak.exe --edit » ouvre aussi l'éditeur au lancement
         if (options.OpenEditor)
         {
@@ -108,16 +113,72 @@ public partial class App : Application
         return false;
     }
 
+    /// <summary>Délai entre le lancement du processus et le premier rendu du deck (ms), ou 0 avant l'affichage. Repris par le diagnostic.</summary>
+    public static long StartupMilliseconds { get; private set; }
+
+    /// <summary>Ligne de version des rapports de plantage.</summary>
+    static string VersionLine =>
+        $"StreamDak {typeof(App).Assembly.GetName().Version?.ToString(3) ?? "?"} · .NET {Environment.Version.ToString(3)} · Windows {Environment.OSVersion.Version}";
+
+    /// <summary>Message humain d'un échec au démarrage : ce qui s'est passé, où regarder, quoi faire (pas de message technique brut, AUDIT-3 4.1).</summary>
+    internal static string StartupFailureMessage(string configDir, bool reportWritten) =>
+        "StreamDak n'a pas pu démarrer.\n\n"
+        + (reportWritten ? $"Un rapport sans secret a été enregistré dans {CrashReport.DirectoryIn(configDir)}, " : "")
+        + $"le détail est dans streamdak.log ({configDir}).\n\n"
+        + "Relance StreamDak. Si l'erreur revient, restaure une sauvegarde de config.json (dossier backups) ou joins ces fichiers à ton signalement.";
+
+    /// <summary>Message humain d'une erreur inattendue de l'interface : le deck continue, le détail est dans le journal (AUDIT-3 4.1).</summary>
+    internal const string UnexpectedErrorMessage = "Une erreur inattendue s'est produite, le deck continue de fonctionner. Le détail est dans Paramètres › Diagnostic.";
+
+    /// <summary>
+    /// Plantage fatal (exception hors du thread d'interface) : journal vidé, rapport local écrit, et dernière tentative d'enregistrer la modification
+    /// en attente, bornée à 2 s (l'écriture de config.json est atomique : un échec ne l'abîme pas).
+    /// </summary>
+    void OnFatal(Exception? error)
+    {
+        try
+        {
+            Log.Error("Erreur fatale", error);
+            CrashReport.Write(ConfigStore.Dir, CrashReport.Build(error, VersionLine, DateTime.Now), DateTime.Now);
+            if (_services?.GetService<ConfigPersistence>() is { } persistence)
+                Task.Run(persistence.Flush).Wait(TimeSpan.FromSeconds(2));
+        }
+        catch (Exception ex) { Log.Error("Enregistrement au plantage", ex); }
+        finally { Log.Flush(); }   // le processus va mourir : sans cela la file asynchrone perd justement les lignes qui expliquent le plantage
+    }
+
+    /// <summary>Au démarrage : signale le rapport d'un plantage précédent pas encore vu, avec un bouton pour ouvrir son dossier, puis le marque comme lu.</summary>
+    static void ReportPreviousCrash()
+    {
+        try
+        {
+            if (CrashReport.LatestUnread(ConfigStore.Dir) is not { } report) return;
+            var read = CrashReport.MarkRead(ConfigStore.Dir, report);
+            Notifier.Post(new Notice("StreamDak s'est arrêté brutalement lors de la dernière session. Un rapport sans secret a été enregistré.", NoticeKind.Warning,
+                "Voir le rapport", () => OpenInExplorer(read)));
+        }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Warn("Rapport de plantage illisible : " + ex.Message); }
+    }
+
+    static void OpenInExplorer(string file)
+    {
+        try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Notifier.Error("Impossible d'ouvrir le dossier du rapport"); }
+    }
+
     /// <summary>Une erreur d'interface ne doit pas faire perdre le deck : on la consigne et on continue.</summary>
-    static void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
+    void OnUnhandled(object sender, DispatcherUnhandledExceptionEventArgs e)
     {
         e.Handled = true;
         try
         {
             Log.Error("Erreur inattendue de l'interface", e.Exception);
-            // Une erreur qui se répète à chaque tick d'une minuterie ne doit pas inonder l'écran de messages identiques
+            // Une erreur qui se répète à chaque tick d'une minuterie ne doit pas inonder l'écran de messages identiques ; le texte est humain, le détail est au journal
             if (ShouldNotify(e.Exception.GetType().FullName + e.Exception.Message, Environment.TickCount64))
-                Notifier.Error("Erreur inattendue : " + e.Exception.Message);
+            {
+                var windows = _services?.GetService<IAppWindows>();
+                Notifier.Post(new Notice(UnexpectedErrorMessage, NoticeKind.Error, windows == null ? null : "Diagnostic", windows == null ? null : windows.OpenSettings));
+            }
         }
         catch (Exception ex)
         {

@@ -29,6 +29,8 @@ public sealed class DiagnosticInput
     public ProcessUsage WebView { get; init; } = new(0, 0);
     /// <summary>Durée depuis le lancement.</summary>
     public TimeSpan Uptime { get; init; }
+    /// <summary>Délai entre le lancement et le premier rendu du deck (ms), 0 si inconnu.</summary>
+    public long StartupMilliseconds { get; init; }
     /// <summary>Mode économie actif.</summary>
     public bool EconomyMode { get; init; }
     /// <summary>Pauses du thread d'interface.</summary>
@@ -54,7 +56,8 @@ public static class DiagnosticReport
         var sb = new StringBuilder();
         sb.AppendLine("StreamDak : diagnostic");
         sb.AppendLine(d.Version);
-        sb.AppendLine(inv, $"En marche depuis {FormatUptime(d.Uptime)} · mode économie : {(d.EconomyMode ? "oui" : "non")}");
+        var startup = d.StartupMilliseconds > 0 ? string.Format(inv, " · deck affiché {0} ms après le lancement", d.StartupMilliseconds) : "";
+        sb.AppendLine(inv, $"En marche depuis {FormatUptime(d.Uptime)} · mode économie : {(d.EconomyMode ? "oui" : "non")}{startup}");
         sb.AppendLine(inv, $"Contenu : {d.Content.Profiles} profil(s), {d.Content.Pages} page(s), {d.Content.Buttons} bouton(s)");
         sb.AppendLine(inv, $"Mémoire : application {Mb(d.WorkingSetBytes)} Mo · WebView2 {d.WebView.Count} processus, {Mb(d.WebView.WorkingSetBytes)} Mo · total {Mb(d.WorkingSetBytes + d.WebView.WorkingSetBytes)} Mo");
         var p = d.Pauses;

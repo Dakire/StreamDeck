@@ -327,6 +327,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             WorkingSetBytes = self.WorkingSet64,
             WebView = WindowsPlatform.MeasureChildProcesses("msedgewebview2"),
             Uptime = DateTime.Now - Started,
+            StartupMilliseconds = App.StartupMilliseconds,
             EconomyMode = _doc.Config.EconomyMode,
             Pauses = UiPauses.Snapshot(),
             Integrations = _integrationManager.Integrations
