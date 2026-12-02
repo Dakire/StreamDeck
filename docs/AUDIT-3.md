@@ -251,6 +251,7 @@ Sans réponse, je commence par les lots 1, 2 et 3, qui ne dépendent d'aucune qu
 | 6.4 tests de charge | Étendus (session longue avec rendu, rechargements, veille, écrans, intégration instable) | `LoadTests`, `StabilityTests` |
 | 6.5 démarrage | Mesure ajoutée (journal et diagnostic) ; pas de mesure sur la vraie machine | `App.StartupMilliseconds` |
 | 6.6 disque | Lecture seule et `Icons\` supprimé testés ; un défaut trouvé et corrigé (journal inondé, message brut) | `DiskFailureTests` |
+| 6.7 (nouveau) case qui change de sorte | Trouvé par la session longue : une touche remplacée par une case vide gardait un instant le gabarit de la touche (une vingtaine d'erreurs de liaison par case et par changement de page, présent en 1.5.2). Corrigé ; le test vérifie l'absence d'erreur de liaison | `LoadTests` : +16 Mo pour 1 000 pages dans le harnais avant (liste des erreurs captées par le harnais), +0,5 Mo après |
 
 **Mesure de navigation** (`BenchmarkTests.DeckNavigationBenchmark`, hors écran, Release, deux pages de 32 touches, 1920×1080, mise en page comprise, rendu du compositeur non compté) :
 

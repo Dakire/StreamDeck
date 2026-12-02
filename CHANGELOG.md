@@ -32,6 +32,8 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.j
   L'attente double maintenant jusqu'à 30 s, un seul message dit quoi faire, et le retour à la normale est annoncé. Rien n'est perdu.
 - Poignées des panneaux du mode édition portées à 36 DIP (cible tactile du mode édition).
 - Une erreur imprévue à l'ouverture d'une page web est journalisée au lieu de risquer d'arrêter l'application.
+- **Changement de page** : une case qui passait de touche à case vide (ou l'inverse) reliait un instant le gabarit d'une touche à une case vide, une vingtaine
+  d'erreurs internes et de travail perdu par case (défaut présent en 1.5.2). L'anneau « en cours » d'une touche n'anime plus en permanence quand il est masqué.
 
 ## [1.5.2] — 2026-11-06
 
