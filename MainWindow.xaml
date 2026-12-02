@@ -544,8 +544,8 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly"
-                      Focusable="False" HorizontalAlignment="Left">
+        <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly"
+                      Focusable="False" HorizontalAlignment="Left" ScrollChanged="OnTabsScrollChanged">
           <StackPanel Orientation="Horizontal">
             <Button Style="{StaticResource DockButton}" Command="{Binding ParentFolderCommand}" AutomationProperties.Name="Remonter au dossier parent"
                     Visibility="{Binding InFolder, Converter={StaticResource BoolVis}}" ToolTip="Dossier parent">
@@ -554,7 +554,7 @@
                 <TextBlock Text="Retour" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False">
+            <ItemsControl x:Name="TabsList" ItemsSource="{Binding Tabs}" Focusable="False">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
