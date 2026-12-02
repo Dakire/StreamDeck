@@ -118,4 +118,72 @@ public class BenchmarkTests
         File.AppendAllText(Path.Combine(dir, "bench.md"), text);
         _out.WriteLine(text);
     }
+
+    /// <summary>
+    /// Navigation (AUDIT-3 1.2, 1.3) : changement de page entre deux pages de 32 touches, mise en page comprise, et latence de l'appui au doigt
+    /// (traitement du WM_POINTERDOWN puis mise en page), médianes et maximum. Fenêtre hors écran, rendu non compté (le rendu du compositeur ne se mesure pas ici).
+    /// </summary>
+    [Fact]
+    public void DeckNavigationBenchmark()
+    {
+        var dir = Environment.GetEnvironmentVariable("STREAMDAK_BENCH");
+        if (string.IsNullOrEmpty(dir)) { _out.WriteLine("STREAMDAK_BENCH non défini : mesure ignorée"); return; }
+        Directory.CreateDirectory(dir);
+        var cfg = Grid32();
+        var second = new DeckPage { Name = "Deux" };
+        foreach (var b in cfg.Profiles[0].Pages[0].Buttons) second.Buttons.Add(new DeckButton { Label = b.Label + "'", Icon = b.Icon, Color = b.Color, Actions = { new DeckAction { Type = "delay", Value = "1" } } });
+        cfg.Profiles[0].Pages.Insert(1, second);
+        cfg.Fullscreen = false;
+        cfg.LiftDragDisabled = true;
+        _host.Reset(cfg);
+        var win = _host.Run(() =>
+        {
+            var w = new MainWindow(_host.Services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = -30000, Width = 1920, Height = 1080, ShowInTaskbar = false };
+            w.PointerInContact = _ => true;
+            w.Show();
+            return w;
+        });
+        _host.Settle();
+        try
+        {
+            var vm = _host.Run(() => (MainViewModel)win.DataContext);
+            double vmMs = 0;
+            var vmTimes = new System.Collections.Generic.List<double>();
+            double Step(int target) => _host.Run(() =>
+            {
+                var t = Stopwatch.StartNew();
+                vm.Tabs.First(tab => tab.Index == target).Command.Execute(null);
+                vmMs = t.Elapsed.TotalMilliseconds;
+                ((FrameworkElement)win.Content).UpdateLayout();
+                return t.Elapsed.TotalMilliseconds;
+            });
+            for (int i = 0; i < 20; i++) Step(i % 2);   // chauffe
+            var nav = Enumerable.Range(0, 60).Select(i => { double ms = Step((i + 1) % 2); vmTimes.Add(vmMs); return ms; }).OrderBy(x => x).ToArray();
+            var vmSorted = vmTimes.OrderBy(x => x).ToArray();
+
+            var press = Enumerable.Range(0, 40).Select(i => _host.Run(() =>
+            {
+                var key = WpfHost.Descendants<System.Windows.Controls.Primitives.ButtonBase>(win).First(e => e.DataContext is DeckTileViewModel && e.ActualWidth > 20);
+                var c = key.PointToScreen(new Point(key.ActualWidth / 2, key.ActualHeight / 2));
+                var t = Stopwatch.StartNew();
+                win.HandleTouch(0x0246, 40, (int)c.X, (int)c.Y, true, 0);
+                ((FrameworkElement)win.Content).UpdateLayout();
+                double ms = t.Elapsed.TotalMilliseconds;
+                win.ResetTouchTracking();
+                return ms;
+            })).OrderBy(x => x).ToArray();
+
+            var text = string.Join(Environment.NewLine, new[]
+            {
+                $"## Navigation du {DateTime.Now:yyyy-MM-dd HH:mm} (deux pages de 32 touches, 1920×1080)", "",
+                "| Mesure | Médiane | Maximum |", "|---|---|---|",
+                $"| Changement de page, mise en page comprise (60) | {nav[nav.Length / 2]:0.0} ms | {nav[^1]:0.0} ms |",
+                $"| dont ViewModel (reconstruction de la grille et des onglets) | {vmSorted[vmSorted.Length / 2]:0.0} ms | {vmSorted[^1]:0.0} ms |",
+                $"| Appui au doigt jusqu'à la mise en page (40) | {press[press.Length / 2]:0.00} ms | {press[^1]:0.00} ms |", "",
+            }) + Environment.NewLine;
+            File.AppendAllText(Path.Combine(dir, "bench.md"), text);
+            _out.WriteLine(text);
+        }
+        finally { _host.Run(win.Close); }
+    }
 }

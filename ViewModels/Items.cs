@@ -59,12 +59,12 @@ public sealed partial class DeckTileViewModel : PlacedTile, IEditableTile
     /// <summary>Écartement vertical (DIP).</summary>
     [ObservableProperty] double _spreadY;
 
-    /// <summary>Bouton de la configuration représenté (null pour la case « retour »).</summary>
-    public DeckButton? Button { get; init; }
+    /// <summary>Bouton de la configuration représenté (null pour la case « retour »). Change quand la tuile est réutilisée pour une autre case (<see cref="Rebind"/>).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(CanResize))] DeckButton? _button;
     /// <summary>true pour un widget sélectionné en mode édition : sa poignée de coin permet de le redimensionner en glissant sur la grille.</summary>
     public bool CanResize => IsSelected && IsEdit && Button?.Widget != null;
     /// <summary>Titre enregistré (nom stable de la tuile ; l'affichage est dans <see cref="Face"/>).</summary>
-    public string Label { get; init; } = "";
+    [ObservableProperty] string _label = "";
     /// <summary>true en mode « Modifier au toucher » : toucher ouvre l'éditeur au lieu d'exécuter.</summary>
     public bool IsEdit { get; init; }
     /// <summary>Exécute le bouton, ouvre le dossier ou l'éditeur selon le mode.</summary>
@@ -83,6 +83,24 @@ public sealed partial class DeckTileViewModel : PlacedTile, IEditableTile
     public bool IsSuccess => RunState == TileRunState.Success;
     /// <summary>true juste après un échec.</summary>
     public bool IsError => RunState == TileRunState.Error;
+
+    /// <summary>
+    /// true si la tuile peut représenter un autre bouton sans être recréée : au repos, ni soulevée, ni glissée, ni en cours d'exécution
+    /// (le retour d'une exécution ne doit jamais s'afficher sur le bouton d'une autre page).
+    /// </summary>
+    internal bool CanRebind => !InFlight && RunState == TileRunState.Idle && !IsLifted && !IsDragSource && !IsDropTarget && SpreadX == 0 && SpreadY == 0;
+
+    /// <summary>
+    /// Réutilise la tuile pour un autre bouton (changement de page, de sous-page ou de dossier) : seul le contenu change, le conteneur et la face
+    /// restent en place. Les commandes retrouvent leur case au moment de l'appui, elles n'ont rien à changer. La face est recalculée par l'appelant.
+    /// </summary>
+    internal void Rebind(DeckButton button)
+    {
+        Button = button;
+        Label = button.Label;
+        IsSelected = false;
+        LastRunTick = long.MinValue / 2;
+    }
 }
 
 /// <summary>Case vide hors édition : réserve la place pour que les voisins gardent leur position. Un clic droit ou un appui long y ouvre le menu de création.</summary>
@@ -127,13 +145,13 @@ public sealed class PageDotViewModel
     public required ICommand Command { get; init; }
 }
 
-/// <summary>Onglet de page du dock.</summary>
-public sealed class TabViewModel
+/// <summary>Onglet de page du dock. Seul <see cref="IsActive"/> change en place : naviguer ne recrée pas les onglets.</summary>
+public sealed partial class TabViewModel : ObservableObject
 {
     /// <summary>Nom de la page (avec « (masquée) » en mode édition).</summary>
     public string Text { get; init; } = "";
     /// <summary>true pour la page affichée.</summary>
-    public bool IsActive { get; init; }
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(AutomationName))] bool _isActive;
     /// <summary>Affiche cette page.</summary>
     public required ICommand Command { get; init; }
     /// <summary>Rang de la page dans le profil.</summary>

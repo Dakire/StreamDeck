@@ -449,12 +449,13 @@ public partial class MainViewModel : ObservableObject, INavigator
         if (Editor != null && !Editor.Place.Equals(CurrentPlace)) Editor.GoTo(CurrentPlace, -1);   // autre page ou dossier : plus de sélection
         BuildTiles(view);
         if (navigation) BuildTabs();
+        else MarkActiveTab();
     }
 
     string BuildPath()
     {
         if (_folder.Count == 0) return "";
-        var names = new List<string>();
+        var names = new List<string> { CurrentPage.Name };   // « Page › Dossier › Sous-dossier » : on sait toujours où l'on est (AUDIT-3 1.6)
         var place = new Place(CurrentProfile.Name, _page);
         foreach (var i in _folder)
         {
@@ -587,23 +588,24 @@ public partial class MainViewModel : ObservableObject, INavigator
                 key = new TileKey(widget && !edit ? "widget" : "button", place, idx, def, def.Label, def.IsFolder, edit, slot, spanCols, spanRows, signature);
                 create = widget && !edit
                     ? () => CreateWidgetTile(def, place, idx)
-                    : () =>
-                    {
-                        DeckTileViewModel? tile = null;
-                        var menu = new RelayCommand(() => OpenTileMenu(place, idx));                              // clic droit, appui long
-                        tile = new DeckTileViewModel
-                        {
-                            Button = def, Label = def.Label, IsEdit = edit, Edit = menu,
-                            Click = edit
-                                ? new RelayCommand(() => SelectTile(place, idx))                              // mode édition : sélectionne la touche
-                                : def.IsFolder
-                                    ? new RelayCommand(() => EnterFolder(idx))
-                                    : new AsyncRelayCommand(() => RunTileAsync(tile!), AsyncRelayCommandOptions.AllowConcurrentExecutions),
-                        };
-                        return tile;
-                    };
+                    : () => CreateButtonTile(def, edit);
             }
 
+            // Navigation : la tuile de la même case est réutilisée pour le bouton de la nouvelle page (seule la face change, AUDIT-3 1.2)
+            if (at < Tiles.Count && CanReuse(_tileKeys[at], key) && Tiles[at] is DeckTileViewModel { CanRebind: true } reused)
+            {
+                reused.Rebind(key.Button!);
+                UpdateFace(reused);
+                _tileKeys[at] = key;
+                at++;
+                continue;
+            }
+            if (at < Tiles.Count && CanReuse(_tileKeys[at], key) && key.Kind is "spacer" or "add")
+            {
+                _tileKeys[at] = key;   // case vide ou « + » : ses commandes retrouvent leur case à l'appui, rien d'autre à changer
+                at++;
+                continue;
+            }
             if (at < Tiles.Count && _tileKeys[at] == key)
             {
                 if (Tiles[at] is DeckTileViewModel kept && key.Kind == "button") UpdateFace(kept);   // couleur, icône, thème…
@@ -627,6 +629,38 @@ public partial class MainViewModel : ObservableObject, INavigator
         UpdateLiveTimer();
         ApplySelection();
         ShowDiscoveryHintOnce(view.Count(v => v.Button != null));
+    }
+
+    /// <summary>
+    /// true si la tuile de l'ancienne clé peut servir pour la nouvelle sans être recréée : même sorte de case (touche, case vide, « + »), même
+    /// case d'une seule cellule, même mode ; seule la case visée (page, dossier, index) ou le bouton change. Les widgets sont toujours recréés.
+    /// </summary>
+    static bool CanReuse(TileKey old, TileKey key) =>
+        old != key && old.Kind == key.Kind && key.Kind is "button" or "spacer" or "add" && old.IsEdit == key.IsEdit
+        && old.Slot == key.Slot && old.Cols == 1 && old.Rows == 1 && key.Cols == 1 && key.Rows == 1 && old.Options == null && key.Options == null;
+
+    /// <summary>
+    /// Touche de la grille. Ses commandes ne capturent pas sa case : elles la retrouvent à l'appui (<see cref="TryGetSlot"/>), ce qui permet de
+    /// réutiliser la tuile pour une autre page. Hors édition, un dossier s'ouvre et un bouton s'exécute ; en édition, la touche est sélectionnée.
+    /// </summary>
+    DeckTileViewModel CreateButtonTile(DeckButton def, bool edit)
+    {
+        DeckTileViewModel? tile = null;
+        tile = new DeckTileViewModel
+        {
+            Button = def, Label = def.Label, IsEdit = edit,
+            Edit = new RelayCommand(() => { if (TryGetSlot(tile!, out var p, out var i)) OpenTileMenu(p, i); }),   // clic droit, appui long
+            Click = new AsyncRelayCommand(() => ClickTileAsync(tile!), AsyncRelayCommandOptions.AllowConcurrentExecutions),
+        };
+        return tile;
+    }
+
+    Task ClickTileAsync(DeckTileViewModel tile)
+    {
+        if (!TryGetSlot(tile, out var place, out var index) || tile.Button is not { } def) return Task.CompletedTask;
+        if (tile.IsEdit) { SelectTile(place, index); return Task.CompletedTask; }   // mode édition : sélectionne la touche
+        if (def.IsFolder) { EnterFolder(index); return Task.CompletedTask; }
+        return RunTileAsync(tile);
     }
 
     // ---------- exécution et retour visuel ----------
@@ -827,8 +861,23 @@ public partial class MainViewModel : ObservableObject, INavigator
         .Where(p => IsEdit || !p.Hidden)
         .Select(p => p.IsWeb ? NotificationCountFor(p.Url, p.BadgeEnabled) ?? "" : ""));
 
+    string _tabsShape = "";
+
+    /// <summary>Forme de la liste des onglets (profil, mode, pages visibles avec leur nom, badges) : si elle ne change pas, seul l'onglet actif change.</summary>
+    string TabsShape() => $"{CurrentProfile.Name}|{IsEdit}|{TabBadgeSignature()}|" + string.Join('|', CurrentProfile.Pages.Select(p => $"{p.Name}{p.Hidden}{p.IsWeb}"));
+
+    /// <summary>Met à jour l'onglet actif sans recréer les onglets.</summary>
+    void MarkActiveTab()
+    {
+        foreach (var tab in Tabs) tab.IsActive = tab.Index == _page;
+    }
+
     void BuildTabs()
     {
+        // Navigation sans changement de la liste des pages : seuls les états « actif » changent (AUDIT-3 1.3)
+        var shape = TabsShape();
+        if (shape == _tabsShape && Tabs.Count > 0) { MarkActiveTab(); return; }
+        _tabsShape = shape;
         _tabBadges = TabBadgeSignature();
         Tabs.Clear();
         var pages = CurrentProfile.Pages;
@@ -852,11 +901,12 @@ public partial class MainViewModel : ObservableObject, INavigator
     {
         if (_specTrail.Count > 0) { RenderSpecMenu(); return; }
         MenuEntries.Clear();
-        void Add(SymbolRegular symbol, string text, Action act, bool danger = false, string? trailing = null, bool keepOpen = false) =>
+        // Les entrées qui changent la vue la reconstruisent elles-mêmes (document modifié, fenêtre redimensionnée) : pas de reconstruction systématique (AUDIT-3 1.4)
+        void Add(SymbolRegular symbol, string text, Action act, bool danger = false, string? trailing = null, bool keepOpen = false, bool rebuild = false) =>
             MenuEntries.Add(new MenuEntryViewModel
             {
                 Symbol = symbol, Text = text, IsDanger = danger, Trailing = trailing,
-                Command = new RelayCommand(() => { if (!keepOpen) MenuOpen = false; act(); Rebuild(); }),
+                Command = new RelayCommand(() => { if (!keepOpen) MenuOpen = false; act(); if (rebuild) Rebuild(); }),
             });
 
         if (_profileMenu)
@@ -871,12 +921,12 @@ public partial class MainViewModel : ObservableObject, INavigator
             return;
         }
 
-        Add(SymbolRegular.Edit24, IsEdit ? "Terminer la modification" : "Modifier le deck", () => IsEdit = !IsEdit);
+        Add(SymbolRegular.Edit24, IsEdit ? "Terminer la modification" : "Modifier le deck", () => IsEdit = !IsEdit, rebuild: true);
         if (ProfileCount > 1)
             Add(SymbolRegular.PersonSwap24, "Changer de profil", () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
         if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, $"Version {_updates.NewVersionText} disponible", _windows.OpenSettings);
         Add(SymbolRegular.Settings24, "Paramètres", _windows.OpenSettings);
-        Add(SymbolRegular.DarkTheme24, "Thème", CycleTheme, trailing: _doc.Config.Theme.ToLowerInvariant() switch { "dark" => "Sombre", "amoled" => "AMOLED", "light" => "Clair", _ => "Auto" });
+        Add(SymbolRegular.DarkTheme24, "Thème", CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
         Add(SymbolRegular.Desktop24, "Changer d'écran", _shell.NextScreen);
         Add(_shell.IsFullscreen ? SymbolRegular.FullScreenMinimize24 : SymbolRegular.FullScreenMaximize24, _shell.IsFullscreen ? "Passer en fenêtre" : "Passer en plein écran", _shell.ToggleFullscreen);
         Add(SymbolRegular.Pin24, "Toujours au premier plan", () => _doc.UpdateSettings(c => c.AlwaysOnTop = !c.AlwaysOnTop, "Premier plan"), trailing: _shell.IsOnTop ? "✓" : null);
@@ -885,9 +935,25 @@ public partial class MainViewModel : ObservableObject, INavigator
         Add(SymbolRegular.Power24, "Quitter StreamDak", () => Application.Current.Shutdown(), danger: true);
     }
 
+    /// <summary>Ordre du menu « Thème » : le même que la liste des paramètres (TIXIA compris).</summary>
+    internal static readonly string[] ThemeCycle = { "system", "dark", "amoled", "light", "tixia" };
+
+    /// <summary>Nom court du thème affiché à droite de l'entrée « Thème ».</summary>
+    internal static string ThemeLabel(string theme) => theme.ToLowerInvariant() switch
+    {
+        "dark" => "Sombre", "amoled" => "AMOLED", "light" => "Clair", "tixia" => "TIXIA", _ => "Auto",
+    };
+
+    /// <summary>Thème suivant du cycle ; un thème inconnu repart de « Suivre Windows ».</summary>
+    internal static string NextTheme(string theme)
+    {
+        int at = Array.IndexOf(ThemeCycle, theme.ToLowerInvariant());
+        return ThemeCycle[(at + 1) % ThemeCycle.Length];
+    }
+
     void CycleTheme()
     {
-        var next = _doc.Config.Theme.ToLowerInvariant() switch { "system" => "dark", "dark" => "amoled", "amoled" => "light", _ => "system" };
+        var next = NextTheme(_doc.Config.Theme);
         _doc.UpdateSettings(c => c.Theme = next, "Thème");
     }
 

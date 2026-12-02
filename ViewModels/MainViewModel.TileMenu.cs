@@ -28,11 +28,25 @@ public partial class MainViewModel
     /// </summary>
     (TileKey Key, Func<object> Create) FreeTile(Place place, int at, bool welcome)
     {
+        // Les commandes retrouvent leur case à l'appui : la tuile peut être réutilisée pour la même case d'une autre page (voir CanReuse)
         if (IsEdit)
-            return (new TileKey("add", place, at, null, null, false, true),
-                () => new AddTileViewModel { Click = new RelayCommand(() => SelectTile(place, at)), Edit = new RelayCommand(() => OpenTileMenu(place, at)) });
+            return (new TileKey("add", place, at, null, null, false, true), () =>
+            {
+                AddTileViewModel? add = null;
+                add = new AddTileViewModel
+                {
+                    Click = new RelayCommand(() => { if (TryGetSlot(add!, out var p, out var i)) SelectTile(p, i); }),
+                    Edit = new RelayCommand(() => { if (TryGetSlot(add!, out var p, out var i)) OpenTileMenu(p, i); }),
+                };
+                return add;
+            });
         if (welcome) return (new TileKey("welcome", place, at, null, null, false, false), () => new WelcomeTileViewModel { Click = new RelayCommand(() => OpenTileMenu(place, at)) });
-        return (new TileKey("spacer", place, at, null, null, false, false), () => new SpacerTileViewModel { Edit = new RelayCommand(() => OpenTileMenu(place, at)) });
+        return (new TileKey("spacer", place, at, null, null, false, false), () =>
+        {
+            SpacerTileViewModel? spacer = null;
+            spacer = new SpacerTileViewModel { Edit = new RelayCommand(() => { if (TryGetSlot(spacer!, out var p, out var i)) OpenTileMenu(p, i); }) };
+            return spacer;
+        });
     }
 
     /// <summary>Indice affiché une fois par lancement, tant que la page est vide ou presque : jamais en permanence, jamais par-dessus un autre message.</summary>
