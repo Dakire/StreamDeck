@@ -147,6 +147,7 @@ public class NavigationFluencyTests
         _host.Settle();
         try
         {
+            Assert.True(_host.Run(() => win.TabsFadeShown));                   // dès l'ouverture : des pages sont cachées à droite
             _host.Run(() => ((MainViewModel)win.DataContext).Tabs[^1].Command.Execute(null));
             _host.Settle();
             _host.Run(() =>
@@ -188,6 +189,41 @@ public class NavigationFluencyTests
                 Assert.InRange(win.TabsScroll.HorizontalOffset, 150, 250);   // la bande a suivi le doigt
                 Assert.Equal(0, vm.Tabs.First(t => t.IsActive).Index);        // aucun onglet activé par le glissé
             });
+        }
+        finally { _host.Run(win.Close); }
+    }
+
+    /// <summary>Captures du lot 1 (touche appuyée au doigt, onglets qui débordent avec fondu) dans les trois thèmes ; gardées avec STREAMDAK_SHOTS.</summary>
+    [Theory]
+    [InlineData("dark")]
+    [InlineData("light")]
+    [InlineData("amoled")]
+    public void ShotOfAPressedKeyAndOverflowingTabs(string theme)
+    {
+        var cfg = Config(pages: 24);
+        cfg.Theme = theme;
+        cfg.ReduceMotion = true;   // style statique : l'état appuyé est visible sans attendre l'animation
+        _host.Reset(cfg);
+        _host.SetTheme(theme);
+        var win = _host.Run(() =>
+        {
+            var w = new MainWindow(_host.Services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = -30000, Width = 1100, Height = 650, ShowInTaskbar = false };
+            w.PointerInContact = _ => true;
+            w.Show();
+            return w;
+        });
+        _host.Settle();
+        try
+        {
+            _host.Run(() =>
+            {
+                var key = WpfHost.Descendants<System.Windows.Controls.Primitives.ButtonBase>(win).First(e => e.DataContext is DeckTileViewModel t && t.Label == "A1");
+                var c = key.PointToScreen(new Point(key.ActualWidth / 2, key.ActualHeight / 2));
+                win.HandleTouch(0x0246, 30, (int)c.X, (int)c.Y, true, 0);
+            });
+            var path = _host.Render(win, $"lot1-appui-onglets-{theme}", 1100, 650);
+            Assert.True(System.IO.File.Exists(path));
+            _host.Run(win.ResetTouchTracking);
         }
         finally { _host.Run(win.Close); }
     }
