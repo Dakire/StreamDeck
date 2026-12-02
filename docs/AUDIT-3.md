@@ -210,6 +210,13 @@ plugins vérifiée avant chargement, import `.streamdak` borné, actions `script
 
 Questions probables plus tard (posées au moment voulu, avec mesures) : chargement paresseux de WebView2 et des intégrations au démarrage (6.5).
 
+### Décisions (2 décembre 2026)
+
+L'utilisateur a validé toutes les recommandations : Q1 option 2 (masquage à l'export, sans changement de format), Q2 option 3 (cadres visibles) et
+option 2 (sessions cachées), Q3 option 3, Q4 option 2 (préparée, non activée sans compte), Q5 option 2, Q6 option 1, Q7 : sélection multiple,
+aperçu avant restauration et bascule à deux états (clé facultative `States` acceptée). Ordre de départ : lots 1 à 3. Chaque décision qui
+modifie un choix existant fera l'objet d'un ADR dans le lot qui l'applique.
+
 ## 11. Plan en lots
 
 Ordre : valeur pour l'usage quotidien d'abord, risque croissant. Chaque lot = petits commits, tests, `CHANGELOG.md`, documentation.
