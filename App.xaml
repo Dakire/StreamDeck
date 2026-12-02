@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:StreamDak.ViewModels"
-             xmlns:controls="clr-namespace:StreamDak.Controls">
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:b="clr-namespace:StreamDak.Behaviors">
   <Application.Resources>
     <ResourceDictionary>
     <ResourceDictionary.MergedDictionaries>
@@ -61,6 +62,30 @@
                   </BeginStoryboard>
                 </Trigger.ExitActions>
               </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
+                <Trigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.05"/>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.05"/>
+                      <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0.12" Duration="0:0:0.05"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.ExitActions>
+              </Trigger>
               <Trigger Property="IsMouseOver" Value="True">
                 <Setter TargetName="Hover" Property="Opacity" Value="0.08"/>
               </Trigger>
@@ -91,6 +116,10 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Press" Property="Opacity" Value="0.2"/>
+                <Setter TargetName="PressRing" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Setter TargetName="Press" Property="Opacity" Value="0.2"/>
                 <Setter TargetName="PressRing" Property="Visibility" Value="Visible"/>
               </Trigger>
@@ -131,6 +160,9 @@
               <Trigger Property="IsPressed" Value="True">
                 <Setter TargetName="Press" Property="Opacity" Value="0.18"/>
               </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
+                <Setter TargetName="Press" Property="Opacity" Value="0.18"/>
+              </Trigger>
             </ControlTemplate.Triggers>
           </ControlTemplate>
         </Setter.Value>
@@ -153,6 +185,9 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource DeckAccentText}"/>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource DeckAccentText}"/>
               </Trigger>
             </ControlTemplate.Triggers>
