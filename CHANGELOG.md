@@ -15,8 +15,23 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.j
 - **Fil d'Ariane** : dans un dossier, la barre du haut affiche « Page › Dossier ».
 - Transition après un balayage raccourcie à 180 ms ; le réglage Windows « Effets d'animation » est suivi sans redémarrer.
 
+- **Édition sans confirmation inutile** : supprimer un bouton, un dossier, une page ou un profil se fait tout de suite ; le bandeau dit ce qui a été supprimé
+  (« Dossier « Jeux » supprimé, avec 3 boutons ») et propose *Annuler*. Les confirmations restent pour ce qui ne s'annule pas (sauvegardes, imports).
+- **Catalogue** : la recherche tolère une faute de frappe (« volmue », « captre ») et classe les résultats par pertinence dans une seule liste, avec leur catégorie ;
+  *Entrée* pose le meilleur. Une action dont l'intégration est désactivée ou non connectée l'indique, et le bandeau après l'ajout mène aux paramètres.
+- **Icônes** : recherche en français (« micro », « dossier », « jeu », « écran »…), emoji proposés par mots-clés, et *Recadrer au carré* pour une image importée.
+- **Clavier en édition** : les flèches changent la case sélectionnée (Alt+flèches déplacent toujours le bouton), Échap termine l'édition.
+- **Erreurs lisibles** : une erreur inattendue affiche un message clair (le détail reste au journal) avec un bouton *Diagnostic* ; un échec au démarrage dit où regarder et quoi faire.
+- **Rapport de plantage local** : un plantage écrit un rapport sans secret dans `crashes\` (5 au plus, rien n'est envoyé) et tente d'enregistrer la dernière
+  modification ; le démarrage suivant le signale une fois.
+- Le journal et Paramètres › Diagnostic donnent le délai entre le lancement et le premier affichage du deck.
+
 ### Corrigé
 - Menu « Thème » : TIXIA fait partie du cycle et s'affiche sous son nom (il était présenté comme « Auto » et remplacé au premier appui).
+- **config.json impossible à écrire** (lecture seule, disque plein) : l'écriture était retentée toutes les 300 ms et chaque échec remplissait le journal.
+  L'attente double maintenant jusqu'à 30 s, un seul message dit quoi faire, et le retour à la normale est annoncé. Rien n'est perdu.
+- Poignées des panneaux du mode édition portées à 36 DIP (cible tactile du mode édition).
+- Une erreur imprévue à l'ouverture d'une page web est journalisée au lieu de risquer d'arrêter l'application.
 
 ## [1.5.2] — 2026-11-06
 

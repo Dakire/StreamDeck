@@ -102,9 +102,11 @@ automatique (une fois par jour, désactivable). Rien ne s'installe sans ton acco
 
 **Le mode édition** (il n'y a plus de fenêtre d'édition : tout se passe autour de la grille du deck)
 
-- Panneau d'**actions** à droite (recherche instantanée, 8 catégories repliables, favoris, récentes) et **propriétés** du bouton sous la grille,
-  comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page, confirmation d'une suppression) s'affichent
-  elles aussi dans le deck : plus de fenêtre qui s'ouvre derrière lui ou sur un autre écran.
+- Panneau d'**actions** à droite (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, 8 catégories repliables, favoris,
+  récentes ; une action d'intégration non connectée ou désactivée est signalée) et **propriétés** du bouton sous la grille,
+  comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page) s'affichent elles aussi dans le deck : plus de fenêtre qui s'ouvre
+  derrière lui ou sur un autre écran. Supprimer un bouton, un dossier, une page ou un profil ne demande pas de confirmation : le bandeau propose *Annuler*.
+- Icônes : recherche en français (« micro », « dossier », « jeu ») ou en anglais, emoji par mots-clés, image importée recadrable au carré.
 - Dock en édition : annuler / rétablir (100 niveaux), *Page* (renommer, dupliquer, masquer, déplacer, supprimer la page), *Quitter* (sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
 - **Glisser une touche** (souris ou doigt) pour la déplacer : elle s'atténue, la case visée s'allume et une étiquette qui suit le pointeur dit ce que ferait le dépôt (déplacer, échanger, ranger dans le dossier).
   La pastille du profil ouvre ses options : changer de profil, format de la grille (3×2, 5×3, 6×3, 5×4, 8×4 ou automatique),
@@ -176,10 +178,11 @@ grille de boutons* pour revenir (les boutons de la page sont conservés). Les r�
 | `F2` | Modifier le titre |
 | `Entrée` | Ouvrir le dossier / configurer le bouton |
 | `Retour arrière` | Remonter d'un dossier |
+| Flèches | Sélectionner la case voisine (le clavier sur la grille) |
 | `Alt+flèches` | Déplacer le bouton (échange avec la voisine) |
 | `Ctrl+F` | Chercher dans le catalogue |
 | `Maj+F10`, touche Menu | Menu contextuel |
-| `Échap` | Fermer un menu, annuler un glisser-déposer |
+| `Échap` | Fermer un menu, annuler un glisser-déposer ; sinon terminer l'édition (modifications gardées) |
 
 Ces raccourcis ne s'appliquent jamais pendant la saisie dans un champ de texte.
 
@@ -246,9 +249,12 @@ Dossier : `%APPDATA%\StreamDak` (ou le dossier de la variable d'environnement `S
 | `Icons\` | Images des boutons (PNG, nommées d'après leur contenu). |
 | `Backups\` | Sauvegardes automatiques (15 conservées). |
 | `config.v1.backup.json` | Copie intacte de l'ancien fichier, faite une seule fois lors du passage aux profils. |
-| `streamdak.log` | Journal : démarrage (avec le temps de chaque étape), erreurs, actions en échec, changements d'écran. 1 Mo par fichier, 3 fichiers conservés (`streamdak.log`, `streamdak_001.log`…). |
+| `streamdak.log` | Journal : démarrage (avec le temps de chaque étape et le délai jusqu'au premier affichage du deck), erreurs, actions en échec, changements d'écran. 1 Mo par fichier, 3 fichiers conservés (`streamdak.log`, `streamdak_001.log`…). |
+| `crashes\` | Rapports de plantage (5 au plus), sans secret, jamais envoyés : le démarrage suivant les signale une fois. |
 
-L'éditeur enregistre à chaque modification validée (écriture atomique : un arrêt en cours d'écriture ne corrompt pas le fichier).
+L'éditeur enregistre à chaque modification validée (écriture atomique : un arrêt en cours d'écriture ne corrompt pas le fichier). Si `config.json` ne peut pas
+être écrit (lecture seule, disque plein), les modifications restent en mémoire, un seul message le signale et l'écriture est retentée de plus en plus
+rarement (30 s au plus) jusqu'à ce qu'elle réussisse. Un dossier `Icons\` supprimé est recréé au besoin ; les boutons sans leur image prennent l'icône de leur action.
 Un fichier `config.json` invalide n'est jamais écrasé sans copie : il est conservé sous `config.invalide-<date>.json`.
 
 Le format complet (modèle, cycle de vie, migrations, exemple) est décrit dans [docs/configuration.md](docs/configuration.md).
