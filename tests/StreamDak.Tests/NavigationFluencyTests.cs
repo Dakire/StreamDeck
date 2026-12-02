@@ -160,4 +160,35 @@ public class NavigationFluencyTests
         }
         finally { _host.Run(win.Close); }
     }
+
+    [Fact]
+    public void AFingerDraggedOnOverflowingTabsScrollsThemWithoutChangingPage()
+    {
+        _host.Reset(Config(pages: 24));
+        var win = _host.Run(() =>
+        {
+            var w = new MainWindow(_host.Services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = -30000, Width = 900, Height = 600, ShowInTaskbar = false };
+            w.PointerInContact = _ => true;
+            w.Show();
+            return w;
+        });
+        _host.Settle();
+        try
+        {
+            _host.Run(() =>
+            {
+                var vm = (MainViewModel)win.DataContext;
+                var start = win.TabsScroll.PointToScreen(new Point(win.TabsScroll.ActualWidth * 0.6, win.TabsScroll.ActualHeight / 2));
+                double dpi = System.Windows.Media.VisualTreeHelper.GetDpi(win).DpiScaleX;
+                int x = (int)start.X, y = (int)start.Y;
+                win.HandleTouch(0x0246, 21, x, y, true, 0);
+                for (int i = 1; i <= 5; i++) win.HandleTouch(0x0245, 21, x - (int)(i * 40 * dpi), y, true, i * 20);
+                win.HandleTouch(0x0247, 21, x - (int)(200 * dpi), y, false, 120);
+                win.TabsScroll.UpdateLayout();                                // le défilement s'applique à la mise en page
+                Assert.InRange(win.TabsScroll.HorizontalOffset, 150, 250);   // la bande a suivi le doigt
+                Assert.Equal(0, vm.Tabs.First(t => t.IsActive).Index);        // aucun onglet activé par le glissé
+            });
+        }
+        finally { _host.Run(win.Close); }
+    }
 }

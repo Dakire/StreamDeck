@@ -544,7 +544,7 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly"
+        <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="None"
                       Focusable="False" HorizontalAlignment="Left" ScrollChanged="OnTabsScrollChanged">
           <StackPanel Orientation="Horizontal">
             <Button Style="{StaticResource DockButton}" Command="{Binding ParentFolderCommand}" AutomationProperties.Name="Remonter au dossier parent"

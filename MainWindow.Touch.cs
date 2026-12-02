@@ -73,6 +73,7 @@ public partial class MainWindow
     ICommand? _pressEdit;                 // édition de la case sous le doigt (appui long), null si la case ne s'édite pas
     readonly DispatcherTimer _longPressTimer = new() { Interval = TimeSpan.FromMilliseconds(50) };
     bool _longPressWired;
+    double? _tabScrollFrom;               // défilement des onglets au doigt : décalage au moment de l'appui (null : le doigt n'est pas sur les onglets)
     ButtonBase? _pressed;                 // bouton qui montre l'état « appuyé » sous le doigt (retour visuel dès la pose)
 
     /// <summary>
@@ -98,6 +99,7 @@ public partial class MainWindow
         _levelTouch = null;
         _tap.Cancel();
         SetPressed(null);
+        _tabScrollFrom = null;
         _longPressTimer.Stop();
         _pressEdit = null;
         _dragging = false;
@@ -235,6 +237,8 @@ public partial class MainWindow
                 var downHit = Hit(x, y);
                 _tapOnBar = downHit.bar;
                 if (!tracked) SetPressed(downHit.button);   // retour visuel immédiat, avant l'action qui part au relâchement
+                // Onglets qui débordent, hors édition (en édition, glisser un onglet le déplace) : le doigt les fait défiler
+                _tabScrollFrom = !tracked && !_vm.IsEdit && IsOverTabs(x, y) ? TabsScroll.HorizontalOffset : null;
                 _dragging = false;
                 _touchDragging = _touchDraggingTab = false;
                 _touchDragTile = _vm.IsEdit && !tracked ? TileAt(HitVisual(x, y)) as DeckTileViewModel : null;   // glisser une touche pour la déplacer
@@ -251,6 +255,11 @@ public partial class MainWindow
                 {
                     _longPressTimer.Stop();   // le doigt glisse : défilement ou déplacement, pas un appui long
                     SetPressed(null);
+                    if (_tabScrollFrom is { } from)
+                    {
+                        _longPressTimer.Stop();
+                        TabsScroll.ScrollToHorizontalOffset(from - (x - _tap.Origin.X) / VisualTreeHelper.GetDpi(this).DpiScaleX);
+                    }
                     if (_tapOnBar) DragBarTo(x, y);
                     if (_touchDragTile != null)
                     {
@@ -268,7 +277,7 @@ public partial class MainWindow
                 break;
             case WM_POINTERUP:
                 _longPressTimer.Stop();
-                if (_tap.TrackedId == id) SetPressed(null);
+                if (_tap.TrackedId == id) { SetPressed(null); _tabScrollFrom = null; }
                 if (_touchDraggingTab && _touchDragTab is { } movedTab)
                 {
                     // Doigt relâché après un glissement depuis un onglet : la page prend le rang de l'onglet sous le doigt
@@ -384,6 +393,14 @@ public partial class MainWindow
         if (direction == SwipeGesture.Back) { _swipe.Cancel(); _vm.SwipeBack(); return true; }
         EndSwipe(direction);
         return true;
+    }
+
+    /// <summary>true si le point (pixels écran) est sur la bande des onglets de pages et qu'elle déborde (il y a de quoi faire défiler).</summary>
+    bool IsOverTabs(int x, int y)
+    {
+        if (!TabsScroll.IsVisible || TabsScroll.ExtentWidth - TabsScroll.ViewportWidth <= 1) return false;
+        var at = TabsScroll.PointFromScreen(new Point(x, y));
+        return at.X >= 0 && at.Y >= 0 && at.X < TabsScroll.ActualWidth && at.Y < TabsScroll.ActualHeight;
     }
 
     /// <summary>true si le point (pixels écran) est dans le rectangle de la grille des touches (espaces entre les touches compris).</summary>
