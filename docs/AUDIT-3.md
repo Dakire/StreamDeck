@@ -234,3 +234,39 @@ Ordre : valeur pour l'usage quotidien d'abord, risque croissant. Chaque lot = pe
 | 9+ | Fonctionnalités validées | Une par lot | §5 | Q7 |
 
 Sans réponse, je commence par les lots 1, 2 et 3, qui ne dépendent d'aucune question.
+
+## 12. Avancement (lots 1 à 3)
+
+| Constat | État | Preuve |
+|---|---|---|
+| 1.1 retour visuel au doigt | Corrigé (`Behaviors/TouchPress`) | `TouchFeedbackTests` ; captures [`lot1-appui-onglets-*.png`](images/audit3/) |
+| 1.2, 1.3 tuiles et onglets recréés | Corrigé | `NavigationFluencyTests` ; mesure ci-dessous |
+| 1.4, 1.6, 1.7, 1.8, 1.9 | Corrigés | `NavigationFluencyTests` |
+| 1.5, 1.10 onglet actif, défilement au doigt | Corrigés (fondu au bord, glissé traité par le deck) | `NavigationFluencyTests` |
+| 2.2 à 2.8 | Corrigés | `EditingFrictionTests`, `EditShortcutsTests`, `UiTests` ; captures [`lot2-catalogue-icones-*.png`](images/audit3/) |
+| 2.1 sélection multiple | À faire (lot 5, décision Q5) | – |
+| 4.1, 4.2 erreurs lisibles, rapport de plantage | Corrigés | `CrashReportTests` |
+| 6.1, 6.3 `async void`, désabonnements | Corrigés ; test d'architecture | `ArchitectureTests.NoAsyncVoidOutsideEventHandlers` |
+| 6.2 tâches non attendues | Inventaire fait : les 30 sites se protègent (try/catch, résultat typé) sauf `Mount`, corrigé | lecture, voir ci-dessous |
+| 6.4 tests de charge | Étendus (session longue avec rendu, rechargements, veille, écrans, intégration instable) | `LoadTests`, `StabilityTests` |
+| 6.5 démarrage | Mesure ajoutée (journal et diagnostic) ; pas de mesure sur la vraie machine | `App.StartupMilliseconds` |
+| 6.6 disque | Lecture seule et `Icons\` supprimé testés ; un défaut trouvé et corrigé (journal inondé, message brut) | `DiskFailureTests` |
+
+**Mesure de navigation** (`BenchmarkTests.DeckNavigationBenchmark`, hors écran, Release, deux pages de 32 touches, 1920×1080, mise en page comprise, rendu du compositeur non compté) :
+
+| | Médiane | Maximum |
+|---|---|---|
+| Avant (1.5.2) | 38,4 ms | 89,0 ms |
+| Après le lot 1 | 21,9 ms | 38,2 ms |
+| dont ViewModel (calcul des faces, rendu impératif de `TileFace`) | 11,3 ms | 31,3 ms |
+| Appui au doigt jusqu'à la mise en page | 0,2 ms | 9 ms |
+
+Le changement de page reste au-dessus d'une image à 60 Hz (16,7 ms) dans ce harnais ; le reste est le calcul et le dessin des faces. Non mesuré sur l'écran tactile réel.
+
+**Inventaire des tâches lancées sans attente (6.2)** : `LocalApiServer.ServeAsync`, `LevelTarget.LoopAsync`, `PolledHttpIntegration`, `Google`, `Obs`, `Teams`,
+`WindowsSystem`, `ForegroundWatcher`, `ConfigPersistence.WriteLoop`, `UpdateService`, `WebNotificationWatcher` (6 sites), `DataWidgetViewModel.RunAsync`,
+`SettingsViewModel` (restauration, suppression de sauvegarde, protégées dans `TransferService` et par `try`), `MainViewModel` (`RunTileAsync`, `RunDetachedAsync`,
+`FlashAsync` : résultat typé du moteur, sans exception attendue), `IconStore.PreloadAsync` (liste déjà copiée, `Load` protégé). Tous se protègent ;
+seul `WebWidgetView.Mount` (`async void`, code hors `try`) ne l'était pas.
+
+Choix existant non remis en cause pendant ces lots : aucun. Pas de nouvelle question.
