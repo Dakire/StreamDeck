@@ -29,8 +29,14 @@ public sealed partial class CatalogItemViewModel : ObservableObject
     public SymbolRegular FavoriteGlyph => IsFavorite ? SymbolRegular.Star24 : SymbolRegular.StarOff24;
     /// <summary>Nom accessible du bouton favori, qui dit ce que fait le prochain appui.</summary>
     public string FavoriteName => IsFavorite ? $"Retirer {Name} des favoris" : $"Ajouter {Name} aux favoris";
-    /// <summary>Nom accessible de la ligne : nom et description.</summary>
-    public string AutomationName => $"{Name} — {Description}";
+    /// <summary>Ligne sous le nom : la description, précédée de la catégorie dans les résultats d'une recherche (toutes catégories mêlées).</summary>
+    public string Subtitle { get; }
+    /// <summary>État de l'intégration visée (« Non connectée », « Désactivée »), ou null.</summary>
+    public string? Status { get; }
+    /// <summary>true si un état d'intégration est affiché.</summary>
+    public bool HasStatus => Status != null;
+    /// <summary>Nom accessible de la ligne : nom, description et état éventuel.</summary>
+    public string AutomationName => Status == null ? $"{Name} — {Description}" : $"{Name} — {Description} (intégration {Status.ToLowerInvariant()})";
     /// <summary>Ajoute ou retire l'action des favoris.</summary>
     public ICommand ToggleFavoriteCommand { get; }
     /// <summary>Choisit l'action (toucher d'une ligne du panneau d'actions du deck) : le propriétaire la pose dans la case visée.</summary>
@@ -41,8 +47,12 @@ public sealed partial class CatalogItemViewModel : ObservableObject
     /// <param name="favorite">État favori initial.</param>
     /// <param name="toggle">Appelé par l'étoile : le catalogue met à jour les favoris du document.</param>
     /// <param name="choose">Appelé au toucher de la ligne (panneau d'actions du deck) ; null si la ligne n'est pas touchable.</param>
-    public CatalogItemViewModel(CatalogAction action, bool favorite, Action<CatalogItemViewModel> toggle, Action<CatalogItemViewModel>? choose = null)
+    /// <param name="status">État de l'intégration visée, ou null.</param>
+    /// <param name="showCategory">true dans les résultats d'une recherche : la catégorie précède la description.</param>
+    public CatalogItemViewModel(CatalogAction action, bool favorite, Action<CatalogItemViewModel> toggle, Action<CatalogItemViewModel>? choose = null, string? status = null, bool showCategory = false)
     {
+        Status = status;
+        Subtitle = showCategory ? $"{action.Category} · {action.Description}" : action.Description;
         AddCommand = new RelayCommand(() => choose?.Invoke(this));
         Action = action;
         _isFavorite = favorite;
@@ -97,9 +107,18 @@ public sealed partial class CatalogViewModel : ObservableObject
     /// <summary>true pendant une recherche (une seule section de résultats).</summary>
     public bool IsSearching => !string.IsNullOrWhiteSpace(Search);
 
-    /// <summary>Catalogue de l'éditeur ; les favoris et récents sont lus dans le document.</summary>
-    public CatalogViewModel(DeckDocument doc)
+    readonly Func<CatalogAction, string?>? _status;
+
+    /// <summary>Titre de la section des résultats d'une recherche, triés par pertinence.</summary>
+    public const string ResultsTitle = "Meilleurs résultats";
+
+    /// <summary>
+    /// Catalogue de l'éditeur ; les favoris et récents sont lus dans le document. <paramref name="status"/> : état de l'intégration visée par une entrée
+    /// (« Non connectée »), affiché sur sa ligne.
+    /// </summary>
+    public CatalogViewModel(DeckDocument doc, Func<CatalogAction, string?>? status = null)
     {
+        _status = status;
         _doc = doc;
         Refresh();
     }
@@ -123,7 +142,7 @@ public sealed partial class CatalogViewModel : ObservableObject
             var matches = ActionCatalog.Search(Search).ToList();
             bool searching = IsSearching;
 
-            CatalogItemViewModel Make(CatalogAction a) => new(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action));
+            CatalogItemViewModel Make(CatalogAction a) => new(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a));
 
             var favs = cfg.Favorites.Select(ActionCatalog.Find).Where(a => a != null && matches.Contains(a!)).Select(a => a!).ToList();
             if (favs.Count > 0) AddSection(FavoritesTitle, SymbolRegular.Star24, favs.Select(Make), searching);
@@ -134,7 +153,14 @@ public sealed partial class CatalogViewModel : ObservableObject
                 if (recents.Count > 0) AddSection(RecentsTitle, SymbolRegular.History24, recents.Select(Make), false);
             }
 
-            foreach (var cat in ActionCatalog.Categories)
+            if (searching)
+            {
+                // Recherche : une seule liste, les plus pertinents d'abord, quelle que soit leur catégorie (AUDIT-3 2.4)
+                if (matches.Count > 0)
+                    AddSection(ResultsTitle, SymbolRegular.Search24,
+                        matches.Select(a => new CatalogItemViewModel(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a), showCategory: true)), true);
+            }
+            else foreach (var cat in ActionCatalog.Categories)
             {
                 var items = matches.Where(a => a.Category == cat).Select(Make).ToList();
                 if (items.Count == 0) continue;

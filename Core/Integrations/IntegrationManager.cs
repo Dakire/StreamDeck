@@ -280,6 +280,21 @@ public sealed class IntegrationManager : IDisposable
     }
 
     /// <summary>
+    /// État de l'intégration visée par une entrée du catalogue, à afficher avant de la poser : « Désactivée » (à activer dans les paramètres),
+    /// « Non connectée » (activée mais injoignable, hors commandes qui marchent hors connexion), ou null si tout est prêt ou sans intégration.
+    /// </summary>
+    public string? CatalogStatus(IEnumerable<DeckAction> actions)
+    {
+        foreach (var action in actions)
+        {
+            if (Find(action.Type) is not { } integration) continue;
+            if (!IsEnabled(integration.Id)) return "Désactivée";
+            if (IsUnavailable(action)) return "Non connectée";
+        }
+        return null;
+    }
+
+    /// <summary>
     /// État « actif » (voyant ON / OFF) d'une étape d'intégration : vrai, faux, ou null si la commande n'a pas d'état ou si
     /// l'intégration n'est pas connectée.
     /// </summary>

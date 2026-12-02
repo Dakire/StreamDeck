@@ -30,14 +30,23 @@
           <Grid.ColumnDefinitions>
             <ColumnDefinition Width="Auto"/>
             <ColumnDefinition Width="*"/>
+            <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
           <Border Width="28" Height="28" CornerRadius="8" Background="{Binding Color}" VerticalAlignment="Center">
             <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
             <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckText}"/>
-            <TextBlock Text="{Binding Description}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckDim}"/>
+            <TextBlock Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckDim}"/>
           </StackPanel>
+          <!-- Intégration non prête : dit par un texte et une icône, jamais par la couleur seule -->
+          <Border Grid.Column="2" CornerRadius="8" Padding="6,2" VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource DeckLine}"
+                  Visibility="{Binding HasStatus, Converter={StaticResource BoolVis}}">
+            <StackPanel Orientation="Horizontal">
+              <ui:SymbolIcon Symbol="PlugDisconnected24" FontSize="12" Foreground="{DynamicResource DeckDim}" Margin="0,0,4,0"/>
+              <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource DeckDim}"/>
+            </StackPanel>
+          </Border>
         </Grid>
       </Button>
     </DataTemplate>
