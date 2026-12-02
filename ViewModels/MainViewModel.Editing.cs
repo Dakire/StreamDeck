@@ -25,7 +25,7 @@ public partial class MainViewModel
     public bool HasEditor => Editor != null;
 
     /// <summary>Épaisseur d'une poignée de panneau (DIP).</summary>
-    public const double HandleThickness = 32;
+    public const double HandleThickness = 36;   // cible tactile minimale du mode édition (AGENTS.md)
     /// <summary>Tailles minimales des panneaux déployés (DIP).</summary>
     public const double MinCatalogWidth = 240, MinInspectorHeight = 200;
 

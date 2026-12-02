@@ -61,6 +61,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     readonly PlatformServices _platform;
     readonly IEditorShell _shell;
     readonly ConfigPersistence _persistence;
+    readonly IntegrationManager _integrations;
     readonly List<int> _folder = new();
     readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(6) };
     string _profile;
@@ -146,7 +147,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         _grid = grid;
         _windows = windows;
         _profile = _doc.ActiveProfile.Name;
-        Catalog = new CatalogViewModel(_doc) { Choose = a => AddCatalogAction(a) };
+        _integrations = integrations;
+        Catalog = new CatalogViewModel(_doc, a => integrations.CatalogStatus(a.Actions)) { Choose = a => AddCatalogAction(a) };
         Properties = new PropertiesViewModel(_doc, this, shell, platform.Windows, integrations, platform.Audio);
 
         _doc.Changed += OnDocumentChanged;
@@ -605,28 +607,30 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Notifier.Success("Bouton dupliqué");
     }
 
-    /// <summary>Supprime le bouton sélectionné (confirmation pour un dossier non vide) ; annulable.</summary>
+    /// <summary>
+    /// Supprime le bouton sélectionné, sans confirmation : l'opération est annulable et le bandeau propose « Annuler » (AUDIT-3 2.2).
+    /// </summary>
     [RelayCommand]
     public void DeleteSelection()
-    {
-        _ = DeleteSelectionAsync();
-    }
-
-    async System.Threading.Tasks.Task DeleteSelectionAsync()
     {
         if (!NeedSelection("la supprimer")) return;
         var b = _doc.Get(Place, _selectedIndex);
         if (b == null) { Notifier.Info("Cette case est déjà vide"); return; }
         int count = b.IsFolder ? DeckDocument.AllButtons(b.Children ?? new()).Count() : 0;
-        if (count > 0 && !await _shell.ConfirmAsync("Supprimer le dossier",
-                $"Le dossier « {b.Label} » contient {count} bouton(s). Ils seront supprimés avec lui (tu pourras annuler).", "Supprimer", danger: true))
-            return;
         int idx = _selectedIndex;
         var r = _doc.ClearButton(Place, idx);
         if (!r.Ok) return;
         SelectIndex(idx);
-        Notifier.Success(b.IsFolder ? "Dossier supprimé" : "Bouton supprimé", "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText(b.IsFolder ? "Dossier" : "Bouton", b.Label, count), "Annuler", () => _doc.Undo());
         _shell.FocusSlot(idx);
+    }
+
+    /// <summary>Texte du bandeau après une suppression : « Dossier « Jeux » supprimé, avec 3 boutons ».</summary>
+    internal static string DeletedText(string what, string name, int buttons)
+    {
+        var text = string.IsNullOrWhiteSpace(name) ? $"{what} supprimé" : $"{what} « {name} » supprimé";
+        if (what == "Page") text = text.Replace("supprimé", "supprimée", StringComparison.Ordinal);
+        return buttons switch { 0 => text, 1 => text + ", avec 1 bouton", _ => $"{text}, avec {buttons} boutons" };
     }
 
     /// <summary>Crée un dossier dans la case sélectionnée, ou dans la première case libre.</summary>
@@ -678,6 +682,22 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand] void RenameButton() { if (NeedSelection("modifier son titre")) _shell.FocusTitle(); }
     [RelayCommand] void ShowProperties() { if (NeedSelection("voir ses propriétés")) _shell.FocusProperties(); }
 
+    /// <summary>
+    /// Sélectionne la case voisine (flèches du clavier) sans rien déplacer ; sans sélection, la première case. Au bord de la grille, rien ne change.
+    /// </summary>
+    public void SelectNeighbor(int dx, int dy)
+    {
+        Properties.Flush();
+        if (_selectedIndex < 0) { SelectIndex(0); _shell.FocusSlot(0); return; }
+        int pos = _selectedIndex + Offset;
+        int col = pos % Columns + dx, row = pos / Columns + dy;
+        if (col < 0 || col >= Columns || row < 0 || row >= Rows) return;
+        int target = row * Columns + col - Offset;
+        if (target < 0) return;   // case « retour » d'un dossier
+        SelectIndex(target);
+        _shell.FocusSlot(target);
+    }
+
     /// <summary>Échange la case sélectionnée avec sa voisine (Alt + flèches, ou menu Déplacer).</summary>
     public void MoveSelection(int dx, int dy)
     {
@@ -717,6 +737,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             Notifier.Info($"« {action.Name} » ajouté : complète ses réglages à droite");
             _shell.FocusProperties();
         }
+        else if (_integrations.CatalogStatus(action.Actions) is { } status)
+            // Intégration pas prête : le bouton est posé, et le bandeau mène à son réglage en un geste (AUDIT-3 2.5)
+            Notifier.Info($"« {action.Name} » ajouté. Son intégration est {status.ToLowerInvariant()} : il marchera une fois réglée", "Paramètres", _windows.OpenSettings);
         else Notifier.Success($"« {action.Name} » ajouté", replacing ? "Annuler" : null, replacing ? () => _doc.Undo() : null);
     }
 
@@ -819,16 +842,16 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (r.Ok) { _page = r.Index; RefreshAll(); }
     }
 
-    /// <summary>Supprime la page après confirmation (si elle contient des boutons) ; annulable.</summary>
-    public async System.Threading.Tasks.Task DeletePageAsync(PageTabViewModel page)
+    /// <summary>Supprime la page sans confirmation ; annulable depuis le bandeau (AUDIT-3 2.2).</summary>
+    public System.Threading.Tasks.Task DeletePageAsync(PageTabViewModel page)
     {
-        if (Profile.Pages.Count <= 1) { Notifier.Info("Un profil doit garder au moins une page"); return; }
+        if (Profile.Pages.Count <= 1) { Notifier.Info("Un profil doit garder au moins une page"); return System.Threading.Tasks.Task.CompletedTask; }
         int n = DeckDocument.AllButtons(Profile.Pages[page.Index].Buttons).Count();
-        if (n > 0 && !await _shell.ConfirmAsync("Supprimer la page", $"La page « {page.Name} » contient {n} bouton(s). Tu pourras annuler.", "Supprimer", danger: true)) return;
         var r = _doc.DeletePage(_profile, page.Index);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return System.Threading.Tasks.Task.CompletedTask; }
         SwitchPage(Math.Min(_page, Profile.Pages.Count - 1));
-        Notifier.Success("Page supprimée", "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText("Page", page.Name, n), "Annuler", () => _doc.Undo());
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
     // ---------- profils ----------
@@ -881,19 +904,19 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Notifier.Success("Profil dupliqué");
     }
 
-    /// <summary>Supprime le profil après confirmation ; annulable.</summary>
-    public async System.Threading.Tasks.Task DeleteProfileAsync(string name)
+    /// <summary>Supprime le profil sans confirmation ; annulable depuis le bandeau (AUDIT-3 2.2).</summary>
+    public System.Threading.Tasks.Task DeleteProfileAsync(string name)
     {
         var p = _doc.FindProfile(name);
-        if (p == null) return;
-        if (_doc.Config.Profiles.Count <= 1) { Notifier.Info("Il faut garder au moins un profil"); return; }
+        if (p == null) return System.Threading.Tasks.Task.CompletedTask;
+        if (_doc.Config.Profiles.Count <= 1) { Notifier.Info("Il faut garder au moins un profil"); return System.Threading.Tasks.Task.CompletedTask; }
         int n = p.Pages.Sum(pg => DeckDocument.AllButtons(pg.Buttons).Count());
-        if (!await _shell.ConfirmAsync("Supprimer le profil", $"Le profil « {p.Name} » et ses {n} bouton(s) seront supprimés. Tu pourras annuler.", "Supprimer", danger: true)) return;
         bool wasEdited = p.Name.Equals(_profile, StringComparison.OrdinalIgnoreCase);
         var r = _doc.DeleteProfile(name);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return System.Threading.Tasks.Task.CompletedTask; }
         if (wasEdited) SwitchProfile(_doc.ActiveProfile.Name);
-        Notifier.Success("Profil supprimé", "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText("Profil", p.Name, n), "Annuler", () => _doc.Undo());
+        return System.Threading.Tasks.Task.CompletedTask;
     }
 
     /// <summary>Affiche ce profil sur le deck.</summary>

@@ -136,4 +136,25 @@ public class EditShortcutsTests
             Assert.Equal(new[] { "A", "B", "C" }, Doc.Config.Profiles[0].Pages.Select(p => p.Name));
         });
     }
+
+    [Fact]
+    public void ArrowsMoveTheSelectionWithoutMovingButtonsAndEscapeEndsEditing()
+    {
+        var vm = NewDeckInEditMode();
+        _host.Run(() =>
+        {
+            vm.Editor!.SelectIndex(0);
+            Assert.True(Press(vm, Key.Right));
+            Assert.Equal(1, vm.Editor.SelectedIndex);
+            Assert.Equal("Un", Doc.Get(Root, 0)!.Label);                 // rien n'a bougé
+            Assert.True(Press(vm, Key.Left));
+            Assert.True(Press(vm, Key.Left));                              // bord : la sélection reste
+            Assert.Equal(0, vm.Editor.SelectedIndex);
+            Assert.False(MainWindow.HandleEditKey(vm.Editor, Key.Right, ModifierKeys.None, () => { }, gridFocused: false));   // clavier dans le catalogue : la touche suit son cours
+
+            bool ended = false;
+            Assert.True(MainWindow.HandleEditKey(vm.Editor, Key.Escape, ModifierKeys.None, () => { }, endEdit: () => ended = true));
+            Assert.True(ended);
+        });
+    }
 }

@@ -385,30 +385,32 @@ ulle\part.exe" } } });
     }
 
     [Fact]
-    public async Task DeletingAFolderWithContentAsksForConfirmationAndCanBeUndone()
+    public void DeletingAFolderWithContentNeedsNoConfirmationAndCanBeUndone()
     {
         _host.Reset();
         var shell = new FakeShell { ConfirmAnswer = false };
         var vm = NewVm(shell);
-        _host.Run(() =>
+        Notice? notice = null;
+        void Capture(Notice n) => notice = n;
+        Notifier.Posted += Capture;
+        try
         {
-            vm.SelectIndex(12);
-            vm.CreateFolderHere();
-            Assert.True(Doc.Get(vm.Place, 12)!.IsFolder);
-            Doc.PutButton(vm.Place.Enter(12), 0, new DeckButton { Label = "x", Actions = { new DeckAction { Type = "delay", Value = "1" } } });
-            vm.DeleteSelection();
-        });
-        await Task.Delay(100);
-        _host.Settle();
-        Assert.Contains("confirm:Supprimer le dossier", shell.Calls);
-        Assert.NotNull(_host.Run(() => Doc.Get(vm.Place, 12)));        // refusé : toujours là
-        shell.ConfirmAnswer = true;
-        _host.Run(() => vm.DeleteSelection());
-        await Task.Delay(100);
-        _host.Settle();
-        Assert.Null(_host.Run(() => Doc.Get(vm.Place, 12)));
-        _host.Run(() => vm.UndoCommand.Execute(null));
-        Assert.True(_host.Run(() => Doc.Get(vm.Place, 12)!.Children!.Count == 1));
+            _host.Run(() =>
+            {
+                vm.SelectIndex(12);
+                vm.CreateFolderHere();
+                Doc.UpdateButton(vm.Place, 12, b => b.Label = "Jeux", "Titre");
+                Doc.PutButton(vm.Place.Enter(12), 0, new DeckButton { Label = "x", Actions = { new DeckAction { Type = "delay", Value = "1" } } });
+                vm.DeleteSelection();
+            });
+            Assert.DoesNotContain(shell.Calls, c => c.StartsWith("confirm:", StringComparison.Ordinal));   // annulable : pas de question (AUDIT-3 2.2)
+            Assert.Null(_host.Run(() => Doc.Get(vm.Place, 12)));
+            Assert.Equal("Dossier « Jeux » supprimé, avec 1 bouton", notice?.Message);
+            Assert.Equal("Annuler", notice?.ActionText);
+            _host.Run(() => notice!.Action!());                       // « Annuler » du bandeau
+            Assert.True(_host.Run(() => Doc.Get(vm.Place, 12)!.Children!.Count == 1));
+        }
+        finally { Notifier.Posted -= Capture; }
     }
 
     [Fact]

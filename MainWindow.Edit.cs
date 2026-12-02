@@ -1,6 +1,7 @@
 using System;
 using System.Runtime.InteropServices;
 using System.Threading.Tasks;
+using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Threading;
@@ -66,18 +67,26 @@ public partial class MainWindow
     /// <summary>
     /// Raccourcis du mode édition (le deck en a le clavier), hors champ de saisie pour ne pas voler ceux du texte : Ctrl+Z / Ctrl+Y annuler et rétablir,
     /// Suppr supprimer le bouton, Ctrl+C / X / V / D copier, couper, coller, dupliquer, F2 modifier le titre, Entrée ouvrir le dossier ou régler l'action,
-    /// Alt+flèches déplacer le bouton dans la grille. Ils agissent sur la case sélectionnée ; aucun n'agit menu ou dialogue ouvert.
+    /// flèches changer de case sélectionnée (quand le clavier est sur la grille), Alt+flèches déplacer le bouton dans la grille, Échap terminer l'édition.
+    /// Ils agissent sur la case sélectionnée ; aucun n'agit menu ou dialogue ouvert.
     /// </summary>
     protected override void OnPreviewKeyDown(KeyEventArgs e)
     {
         base.OnPreviewKeyDown(e);
         if (!_editing || _vm.Editor is not { } editor || Keyboard.FocusedElement is TextBox || _vm.MenuOpen || _vm.HasDialog) return;
         var key = e.Key == Key.System ? e.SystemKey : e.Key;
-        if (HandleEditKey(editor, key, Keyboard.Modifiers, () => { if (DeckProps.TitleBox.IsVisible) { DeckProps.TitleBox.Focus(); DeckProps.TitleBox.SelectAll(); } })) e.Handled = true;
+        // Les flèches seules ne changent la sélection que si le clavier est sur la grille (ou nulle part) : dans le catalogue, elles parcourent la liste
+        bool gridFocused = Keyboard.FocusedElement is not DependencyObject focused || ReferenceEquals(focused, this) || DeckGrid.IsAncestorOf(focused);
+        if (HandleEditKey(editor, key, Keyboard.Modifiers, () => { if (DeckProps.TitleBox.IsVisible) { DeckProps.TitleBox.Focus(); DeckProps.TitleBox.SelectAll(); } },
+                gridFocused, () => _vm.EndEditCommand.Execute(null)))
+            e.Handled = true;
     }
 
-    /// <summary>Applique un raccourci du mode édition à l'éditeur ; false si la touche n'en est pas un (elle suit son cours).</summary>
-    internal static bool HandleEditKey(EditorViewModel editor, Key key, ModifierKeys modifiers, Action focusTitle)
+    /// <summary>
+    /// Applique un raccourci du mode édition à l'éditeur ; false si la touche n'en est pas un (elle suit son cours). <paramref name="gridFocused"/> : le clavier
+    /// est sur la grille (les flèches seules y changent la case sélectionnée) ; <paramref name="endEdit"/> : Échap termine l'édition (modifications gardées).
+    /// </summary>
+    internal static bool HandleEditKey(EditorViewModel editor, Key key, ModifierKeys modifiers, Action focusTitle, bool gridFocused = true, Action? endEdit = null)
     {
         bool ctrl = (modifiers & ModifierKeys.Control) != 0, alt = (modifiers & ModifierKeys.Alt) != 0;
         if (ctrl && !alt)
@@ -109,6 +118,11 @@ public partial class MainWindow
                 case Key.Delete: if (editor.SelectedIndex >= 0) editor.DeleteSelection(); return true;
                 case Key.F2: focusTitle(); return true;
                 case Key.Enter: if (editor.SelectedIndex >= 0) editor.OpenSelectedFolder(); return true;
+                case Key.Escape when endEdit != null: endEdit(); return true;
+                case Key.Left when gridFocused: editor.SelectNeighbor(-1, 0); return true;
+                case Key.Right when gridFocused: editor.SelectNeighbor(1, 0); return true;
+                case Key.Up when gridFocused: editor.SelectNeighbor(0, -1); return true;
+                case Key.Down when gridFocused: editor.SelectNeighbor(0, 1); return true;
             }
         }
         return false;
