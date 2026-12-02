@@ -4,6 +4,20 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.json` ajoutée, renommée ni supprimée à ce stade.
+
+### Modifié
+- **Le doigt est suivi tout de suite** : une touche, un onglet ou une entrée du catalogue montre l'état « appuyé » dès que le doigt se pose, et le perd s'il glisse,
+  balaie ou reste appuyé (appui long). Avant, rien ne bougeait avant le relâchement.
+- **Changement de page plus rapide** : les touches sont réutilisées d'une page à l'autre et les onglets ne sont plus recréés. Mesure hors écran (32 touches, 1920×1080) :
+  38 → 22 ms en médiane, 89 → 38 ms au pire.
+- **Onglets de pages** : l'onglet de la page affichée reste visible quand il y a beaucoup de pages, un fondu au bord signale les pages cachées, et la bande défile au doigt.
+- **Fil d'Ariane** : dans un dossier, la barre du haut affiche « Page › Dossier ».
+- Transition après un balayage raccourcie à 180 ms ; le réglage Windows « Effets d'animation » est suivi sans redémarrer.
+
+### Corrigé
+- Menu « Thème » : TIXIA fait partie du cycle et s'affiche sous son nom (il était présenté comme « Auto » et remplacé au premier appui).
+
 ## [1.5.2] — 2026-11-06
 
 ### Modifié
