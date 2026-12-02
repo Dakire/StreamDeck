@@ -239,7 +239,7 @@
           <!-- État d'exécution : anneau pendant une action longue, coche (réussie) ou alerte (échec, détail dans le message) -->
           <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="16" Background="{DynamicResource DeckTileRunningVeil}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Action en cours">
-            <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Foreground="White"/>
+            <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
           </Border>
           <Border Background="{DynamicResource DeckTileDoneVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                   Visibility="{Binding IsSuccess, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Action réussie">

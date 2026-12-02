@@ -640,7 +640,10 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
             var item = create();
             if (item is DeckTileViewModel created && key.Kind == "button") UpdateFace(created);
             if (item is PlacedTile placed) { placed.Cell = slot; placed.ColSpan = spanCols; placed.RowSpan = spanRows; }
-            if (at < Tiles.Count) { Tiles[at] = item; _tileKeys[at] = key; }
+            // Insertion puis retrait plutôt que remplacement : remplacé, le conteneur WPF gardait un instant le gabarit de l'ancienne case (une touche) et reliait
+            // ses liaisons à la nouvelle (une case vide), soit une vingtaine d'erreurs de liaison et de travail perdu par case changée de sorte (AUDIT-3 6.4).
+            // Dans cet ordre, la nouvelle tuile est déjà dans la grille quand le retrait libère les widgets qui n'y sont plus.
+            if (at < Tiles.Count) { Tiles.Insert(at, item); Tiles.RemoveAt(at + 1); _tileKeys[at] = key; }
             else { Tiles.Add(item); _tileKeys.Add(key); }
             at++;
         }

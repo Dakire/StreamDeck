@@ -103,15 +103,16 @@ public class LoadTests
             }
             for (int i = 0; i < 100; i++) _host.Run(() => Round(i));   // chauffe
             _host.Settle();
+            lock (_host.Bindings.Messages) _host.Bindings.Messages.Clear();
             var before = Snapshot();
 
             int rounds = ci ? 600 : 2000;
-            long slowest = 0;
+            var times = new System.Collections.Generic.List<double>(rounds);
             for (int i = 0; i < rounds; i++)
             {
                 long start = Stopwatch.GetTimestamp();
                 _host.Run(() => Round(i));
-                slowest = Math.Max(slowest, (long)Stopwatch.GetElapsedTime(start).TotalMilliseconds);
+                times.Add(Stopwatch.GetElapsedTime(start).TotalMilliseconds);
                 if (i % 50 == 0)
                 {
                     _host.Run(() =>
@@ -131,7 +132,12 @@ public class LoadTests
             Assert.True(growthMb < 40, $"mémoire : +{growthMb:0.0} Mo après la session");
             Assert.True(after.Threads - before.Threads < 25, $"threads : +{after.Threads - before.Threads}");
             Assert.True(after.Handles - before.Handles < 300, $"handles : +{after.Handles - before.Handles}");
-            Assert.True(slowest < 500, $"tour le plus lent (navigation, édition, mise en page) : {slowest} ms");
+            // 99e centile plutôt que maximum : une pause du ramasse-miettes ou une machine chargée ne doit pas faire échouer 2 000 tours
+            times.Sort();
+            double p99 = times[(int)(times.Count * 0.99)];
+            Assert.True(p99 < 250, $"99 % des tours (navigation, édition, mise en page) sous {p99:0} ms, le plus lent {times[^1]:0} ms");
+            // Une touche remplacée par une case vide ne doit jamais relier le gabarit d'une touche à une case vide (erreurs de liaison, travail perdu)
+            lock (_host.Bindings.Messages) Assert.True(_host.Bindings.Messages.Count == 0, $"{_host.Bindings.Messages.Count} erreurs de liaison, dont : {_host.Bindings.Messages.FirstOrDefault()}");
         }
         finally { _host.Run(win.Close); }
     }
