@@ -33,6 +33,22 @@ public interface IDisplayService
     event Action? Changed;
 }
 
+/// <summary>Quand demander dans le deck sur quel écran l'afficher (AUDIT-3 4.3). Logique pure.</summary>
+public static class ScreenPrompt
+{
+    /// <summary>
+    /// true s'il y a au moins deux écrans et, soit c'est le premier lancement, soit l'écran enregistré (identifiant ou numéro) n'est plus branché.
+    /// Le choix « automatique » sans écran enregistré ne déclenche rien après le premier lancement.
+    /// </summary>
+    public static bool ShouldAsk(IReadOnlyList<DisplayInfo> displays, int monitor, string? device, bool firstRun)
+    {
+        if (displays.Count < 2) return false;
+        if (firstRun) return true;
+        if (!string.IsNullOrEmpty(device)) return !displays.Any(d => string.Equals(d.Device, device, StringComparison.OrdinalIgnoreCase));
+        return monitor >= displays.Count;
+    }
+}
+
 /// <summary>Choix de l'écran du deck à partir de la configuration. Logique pure : testée sans écran réel.</summary>
 public static class DisplayResolver
 {

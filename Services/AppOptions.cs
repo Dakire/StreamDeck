@@ -16,7 +16,8 @@ public sealed record AppOptions(bool Simulate = false, bool OpenEditor = false)
 /// <summary>Configuration chargée au démarrage et message éventuel à afficher à l'utilisateur (migration, fichier invalide).</summary>
 /// <param name="Config">Configuration normalisée, ou la configuration par défaut si le fichier était invalide.</param>
 /// <param name="Message">Texte à afficher dans la barre d'état du deck, ou null.</param>
-public sealed record StartupResult(DeckConfig Config, string? Message);
+/// <param name="FirstRun">true au premier lancement (config.json absent) : le deck peut demander sur quel écran s'afficher.</param>
+public sealed record StartupResult(DeckConfig Config, string? Message, bool FirstRun = false);
 
 /// <summary>Grille automatique du deck pour l'écran actuel : l'éditeur s'en sert pour les profils en format « Automatique ».</summary>
 public sealed class GridState

@@ -65,7 +65,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         Topmost = _onTop;
         Root.SizeChanged += (_, _) => _vm.Resize(Root.ActualWidth, Root.ActualHeight);
         // Écran branché ou débranché : le deck suit (ou revient sur l'écran principal si le sien disparaît)
-        _displays.Changed += () => PlaceOnScreen(displayChanged: true);
+        _displays.Changed += () => { PlaceOnScreen(displayChanged: true); _vm.OfferScreenChoice(_displays.All()); };
+        // Premier lancement à plusieurs écrans, ou écran enregistré absent : le deck demande où s'afficher (AUDIT-3 4.3)
+        ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _vm.OfferScreenChoice(_displays.All()));
         _vm.Navigated += AnimateGridIn;
         _vm.Navigated += _ => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
         _vm.Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
