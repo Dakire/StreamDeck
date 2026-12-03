@@ -5,7 +5,7 @@
         xmlns:vm="clr-namespace:StreamDak.ViewModels"
         xmlns:b="clr-namespace:StreamDak.Behaviors"
         xmlns:controls="clr-namespace:StreamDak.Controls"
-        Title="Paramètres — StreamDak" Width="820" Height="860" MinWidth="560" MinHeight="520"
+        Title="Paramètres — StreamDak" Width="1000" Height="860" MinWidth="720" MinHeight="520"
         ExtendsContentIntoTitleBar="True" WindowBackdropType="Mica" WindowCornerPreference="Round"
         WindowStartupLocation="CenterOwner" ShowInTaskbar="True"
         FontFamily="Segoe UI Variable Text, Segoe UI" UseLayoutRounding="True">
@@ -20,7 +20,7 @@
       <Setter Property="Margin" Value="0,0,0,8"/>
     </Style>
     <Style x:Key="SectionTitle" TargetType="TextBlock">
-      <Setter Property="FontSize" Value="16"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
@@ -47,11 +47,44 @@
       <ui:TitleBar.Icon><ui:ImageIcon Source="{StaticResource StreamDakLogo}"/></ui:TitleBar.Icon>
     </ui:TitleBar>
 
-    <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
-      <StackPanel Margin="28,8,28,28" MaxWidth="760">
+    <!-- Navigation (AUDIT-3 3.4) : recherche qui filtre les sections, liste des sections à gauche (36 px), réglages à droite -->
+    <Grid Grid.Row="1">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="230"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <DockPanel Grid.Column="0" Margin="16,8,4,16">
+        <ui:TextBox DockPanel.Dock="Top" x:Name="SearchBox" Style="{StaticResource EditorInput}" PlaceholderText="Rechercher un réglage"
+                    Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" AutomationProperties.Name="Rechercher un réglage" Margin="0,0,0,8"
+                    Text="{Binding SettingsSearch, UpdateSourceTrigger=PropertyChanged}"/>
+        <TextBlock DockPanel.Dock="Top" Text="Aucun réglage ne correspond." Style="{StaticResource EditorHint}" Margin="6,2,0,6"
+                   Visibility="{Binding NoSectionFound, Converter={StaticResource BoolVis}}"/>
+        <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectionChanged="OnSectionSelected" Background="Transparent" BorderThickness="0"
+                 AutomationProperties.Name="Sections des paramètres" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+          <ListBox.ItemContainerStyle>
+            <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
+              <Setter Property="MinHeight" Value="36"/>
+              <Setter Property="Padding" Value="10,0"/>
+              <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
+              <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolVis}}"/>
+            </Style>
+          </ListBox.ItemContainerStyle>
+          <ListBox.ItemTemplate>
+            <DataTemplate DataType="{x:Type vm:SettingsSectionViewModel}">
+              <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="18" Margin="0,0,10,0" Foreground="{DynamicResource DeckDim}"/>
+                <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+              </StackPanel>
+            </DataTemplate>
+          </ListBox.ItemTemplate>
+        </ListBox>
+      </DockPanel>
+
+    <ScrollViewer x:Name="Scroller" Grid.Column="1" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly">
+      <StackPanel x:Name="CardsPanel" Margin="12,8,28,28" MaxWidth="760">
 
         <!-- Apparence -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="appearance" Visibility="{Binding [appearance].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Apparence" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="Thème" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
@@ -70,7 +103,7 @@
                     <Grid Width="130" Height="78">
                       <Border Background="{Binding Surface}" CornerRadius="6" Margin="8,8,8,30"/>
                       <Border Background="{Binding Accent}" CornerRadius="6" Width="34" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0"/>
-                      <TextBlock Text="{Binding Label}" Foreground="{Binding Text}" FontWeight="SemiBold" FontSize="12" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10,0,0,8"/>
+                      <TextBlock Text="{Binding Label}" Foreground="{Binding Text}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeCaption}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10,0,0,8"/>
                       <ui:SymbolIcon Symbol="Checkmark24" Foreground="{Binding Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
                                      Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}"/>
                     </Grid>
@@ -89,7 +122,7 @@
                         <Border Width="28" Height="28" CornerRadius="14" Background="{Binding Swatch}" BorderThickness="2" BorderBrush="{DynamicResource DeckLine}" VerticalAlignment="Center"/>
                         <TextBlock Text="{Binding Label}" FontWeight="SemiBold" Margin="10,0,10,0" VerticalAlignment="Center" MinWidth="70"/>
                         <TextBlock Text="{Binding Hex}" Foreground="{DynamicResource DeckDim}" VerticalAlignment="Center" Margin="0,0,10,0"/>
-                        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource DeckDim}" FontSize="12" VerticalAlignment="Center"/>
+                        <TextBlock Text="{Binding Status}" Foreground="{DynamicResource DeckDim}" FontSize="{StaticResource FontSizeCaption}" VerticalAlignment="Center"/>
                       </StackPanel>
                     </Expander.Header>
                     <StackPanel Margin="4,6,0,6">
@@ -108,7 +141,7 @@
                         <ui:Button Content="Réinitialiser" Icon="{ui:SymbolIcon ArrowUndo24}" Command="{Binding ResetCommand}" Style="{StaticResource EditorChip}" MinHeight="40" Margin="10,0,0,0"
                                    Visibility="{Binding IsCustom, Converter={StaticResource BoolVis}}"/>
                       </StackPanel>
-                      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DeckDanger}" FontSize="12" Margin="2,4,0,0" AutomationProperties.LiveSetting="Assertive"/>
+                      <TextBlock Text="{Binding Error}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" Margin="2,4,0,0" AutomationProperties.LiveSetting="Assertive"/>
                     </StackPanel>
                   </Expander>
                 </DataTemplate>
@@ -130,7 +163,7 @@
                     Visibility="{Binding ThemeEditor.HasWarnings, Converter={StaticResource BoolVis}}" AutomationProperties.LiveSetting="Polite">
               <StackPanel>
                 <TextBlock Text="Contraste insuffisant" FontWeight="SemiBold" Foreground="{DynamicResource DeckStatusText}"/>
-                <TextBlock Text="{Binding ThemeEditor.Warnings}" TextWrapping="Wrap" Foreground="{DynamicResource DeckStatusText}" FontSize="12"/>
+                <TextBlock Text="{Binding ThemeEditor.Warnings}" TextWrapping="Wrap" Foreground="{DynamicResource DeckStatusText}" FontSize="{StaticResource FontSizeCaption}"/>
               </StackPanel>
             </Border>
             <ui:ToggleSwitch Content="Réduire les animations" IsChecked="{Binding ReduceMotion, Mode=TwoWay}" Margin="0,6,0,0"
@@ -146,14 +179,14 @@
             <StackPanel Visibility="{Binding CustomBackground, Converter={StaticResource BoolVis}}">
               <ui:TextBox Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="#RRGGBB"
                           AutomationProperties.Name="Couleur de fond du deck en hexadécimal"/>
-              <TextBlock Text="{Binding BackgroundError}" Foreground="{DynamicResource DeckDanger}" FontSize="12" Margin="2,6,0,0"
+              <TextBlock Text="{Binding BackgroundError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" Margin="2,6,0,0"
                          AutomationProperties.LiveSetting="Assertive"/>
             </StackPanel>
           </StackPanel>
         </Border>
 
         <!-- Deck -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="deck" Visibility="{Binding [deck].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Affichage du deck" Style="{StaticResource SectionTitle}"/>
             <ui:ToggleSwitch Content="Plein écran sur l'écran du deck" IsChecked="{Binding Fullscreen, Mode=TwoWay}"/>
@@ -184,7 +217,7 @@
         </Border>
 
         <!-- Périphériques -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="devices" Visibility="{Binding [devices].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Périphériques" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="Écran du deck" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
@@ -219,7 +252,7 @@
         </Border>
 
         <!-- Démarrage -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="startup" Visibility="{Binding [startup].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Démarrage" Style="{StaticResource SectionTitle}"/>
             <ui:ToggleSwitch Content="Lancer StreamDak à l'ouverture de session Windows" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"/>
@@ -227,7 +260,7 @@
         </Border>
 
         <!-- Mises à jour -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="updates" Visibility="{Binding [updates].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel DataContext="{Binding Updates}">
             <TextBlock Text="Mises à jour" Style="{StaticResource SectionTitle}"/>
             <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8" TextWrapping="Wrap">
@@ -249,7 +282,7 @@
             <!-- Version disponible : notes, puis Installer maintenant / Plus tard / Ignorer cette version -->
             <Border BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,1,0,0" Margin="0,12,0,0" Padding="0,12,0,0" Visibility="{Binding ShowDetails, Converter={StaticResource BoolVis}}">
               <StackPanel>
-                <TextBlock FontWeight="SemiBold" FontSize="16" TextWrapping="Wrap">
+                <TextBlock FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}" TextWrapping="Wrap">
                   <Run Text="Version "/><Run Text="{Binding NewVersionText, Mode=OneWay}"/><Run Text=" disponible"/>
                 </TextBlock>
                 <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap">
@@ -300,7 +333,7 @@
         </Border>
 
         <!-- Intégrations -->
-        <Border Style="{StaticResource SettingsCard}" Visibility="{Binding Integrations.Count, Converter={StaticResource CountVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="integrations" Visibility="{Binding [integrations].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Intégrations" Style="{StaticResource SectionTitle}"/>
             <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8"
@@ -336,11 +369,11 @@
                         </Button>
                         <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Symbol}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center"/>
                         <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="14" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
                           <Grid AutomationProperties.LiveSetting="Polite">
                             <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
                             <ui:SymbolIcon Symbol="{Binding StatusSymbol}" FontSize="14" Margin="0,2,6,0" Foreground="{DynamicResource DeckDim}" VerticalAlignment="Top"/>
-                            <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource DeckDim}" FontSize="12" TextWrapping="Wrap"/>
+                            <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource DeckDim}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap"/>
                           </Grid>
                         </StackPanel>
                         <ui:ToggleSwitch Grid.Column="3" IsChecked="{Binding IsEnabled, Mode=TwoWay}" OnContent="Activé" OffContent="Désactivé"
@@ -377,7 +410,7 @@
         </Border>
 
         <!-- Toucher -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="touch" Visibility="{Binding [touch].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Toucher" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="Pages web « toucher pour activer » : fin d'activation après (secondes, 5 à 300)" Style="{StaticResource EditorCaption}" Margin="0,8,0,6" TextWrapping="Wrap"/>
@@ -402,7 +435,7 @@
         </Border>
 
         <!-- Sauvegardes -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="backups" Visibility="{Binding [backups].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Sauvegardes" Style="{StaticResource SectionTitle}"/>
             <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8"
@@ -460,7 +493,7 @@
         </Border>
 
         <!-- Raccourcis -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="shortcuts" Visibility="{Binding [shortcuts].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Raccourcis clavier de l'éditeur" Style="{StaticResource SectionTitle}"/>
             <ItemsControl x:Name="ShortcutList" Focusable="False" AutomationProperties.Name="Liste des raccourcis clavier">
@@ -479,12 +512,23 @@
         </Border>
 
         <!-- Diagnostic -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="diagnostic" Visibility="{Binding [diagnostic].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Diagnostic" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="{Binding ConsumptionText}" TextWrapping="Wrap" AutomationProperties.Name="Consommation de mémoire"/>
             <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Pauses de l'interface de 200 ms ou plus, tâches longues, état des intégrations et derniers avertissements. Le texte copié ne contient aucun secret."/>
+            <TextBlock Text="Niveau du journal" Style="{StaticResource EditorCaption}" Margin="0,4,0,6"/>
+            <ComboBox ItemsSource="{Binding LogLevelOptions, Mode=OneTime}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Left" MinWidth="280"
+                      AutomationProperties.Name="Niveau du journal">
+              <ComboBox.Style>
+                <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+                  <Style.Triggers><DataTrigger Binding="{Binding LogLevelLocked}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+                </Style>
+              </ComboBox.Style>
+            </ComboBox>
+            <TextBlock Style="{StaticResource EditorHint}" Margin="0,4,0,8"
+                       Text="Détaillé : pour comprendre un problème, le journal grossit plus vite (1 Mo au plus, 3 fichiers). Imposé par la variable STREAMDAK_LOG_LEVEL s'il est grisé."/>
             <WrapPanel>
               <ui:Button Content="Copier le diagnostic" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyDiagnosticCommand}" Style="{StaticResource EditorChip}"/>
               <ui:Button Content="Actualiser" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshDiagnosticCommand}" Style="{StaticResource EditorChip}"/>
@@ -497,7 +541,7 @@
         </Border>
 
         <!-- À propos -->
-        <Border Style="{StaticResource SettingsCard}">
+        <Border Style="{StaticResource SettingsCard}" Tag="about" Visibility="{Binding [about].IsVisible, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="À propos" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource DeckTextSoft}" TextWrapping="Wrap"/>
@@ -506,5 +550,34 @@
         </Border>
       </StackPanel>
     </ScrollViewer>
+    </Grid>
+
+    <!-- Boîte de dialogue dans la fenêtre (AUDIT-3 3.5) : voile, puis la carte ; Échap annule -->
+    <Grid Grid.Row="0" Grid.RowSpan="2" Background="{DynamicResource DeckScrim}" Visibility="{Binding HasDialog, Converter={StaticResource BoolVis}}">
+      <Border DataContext="{Binding Dialog}" x:Name="DialogCard" MaxWidth="520" Margin="32" HorizontalAlignment="Center" VerticalAlignment="Center"
+              Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1" CornerRadius="20" Padding="24,20,24,18"
+              AutomationProperties.Name="{Binding Title}">
+        <Border.InputBindings>
+          <KeyBinding Key="Escape" Command="{Binding CancelCommand}"/>
+        </Border.InputBindings>
+        <StackPanel>
+          <TextBlock Text="{Binding Title}" Style="{StaticResource TextTitle}" TextWrapping="Wrap" AutomationProperties.HeadingLevel="Level1"/>
+          <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,8,0,0">
+            <TextBlock Text="{Binding Message}" Style="{StaticResource TextBody}" TextWrapping="Wrap"/>
+          </ScrollViewer>
+          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
+            <ui:Button Content="Annuler" Command="{Binding CancelCommand}" MinHeight="36" MinWidth="100" Padding="16,0" Margin="0,0,8,0"/>
+            <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinHeight="36" MinWidth="100" Padding="16,0">
+              <ui:Button.Style>
+                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                  <Setter Property="Appearance" Value="Primary"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding IsDanger}" Value="True"><Setter Property="Appearance" Value="Danger"/></DataTrigger></Style.Triggers>
+                </Style>
+              </ui:Button.Style>
+            </ui:Button>
+          </StackPanel>
+        </StackPanel>
+      </Border>
+    </Grid>
   </Grid>
 </ui:FluentWindow>

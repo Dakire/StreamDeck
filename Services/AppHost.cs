@@ -78,13 +78,30 @@ public static class AppHost
     /// Niveau du journal : variable <c>STREAMDAK_LOG_LEVEL</c> (<c>warning</c> pour un journal plus court, <c>info</c> par défaut). Les diagnostics détaillés
     /// restent derrière leurs propres variables (<c>STREAMDAK_TOUCHLOG=1</c> pour le toucher) : jamais des milliers de lignes par défaut.
     /// </summary>
-    internal static Serilog.Events.LogEventLevel LogLevelFromEnvironment() =>
-        Environment.GetEnvironmentVariable("STREAMDAK_LOG_LEVEL")?.Trim().ToLowerInvariant() switch
-        {
-            "warning" or "warn" => Serilog.Events.LogEventLevel.Warning,
-            "error" => Serilog.Events.LogEventLevel.Error,
-            _ => Serilog.Events.LogEventLevel.Information,
-        };
+    internal static Serilog.Events.LogEventLevel LogLevelFromEnvironment() => ToSerilog(LogLevels.Effective(LogLevelVariable, null));
+
+    /// <summary>Variable d'environnement du niveau du journal (prioritaire sur la configuration).</summary>
+    internal static string? LogLevelVariable => Environment.GetEnvironmentVariable("STREAMDAK_LOG_LEVEL");
+
+    /// <summary>Interrupteur du niveau : le réglage des paramètres s'applique sans redémarrer.</summary>
+    internal static readonly Serilog.Core.LoggingLevelSwitch LogLevelSwitch = new();
+
+    static Serilog.Events.LogEventLevel ToSerilog(string? level) => level switch
+    {
+        LogLevels.Debug => Serilog.Events.LogEventLevel.Debug,
+        LogLevels.Warning => Serilog.Events.LogEventLevel.Warning,
+        "error" => Serilog.Events.LogEventLevel.Error,
+        _ => Serilog.Events.LogEventLevel.Information,
+    };
+
+    /// <summary>Applique le niveau de la configuration (<c>LogLevel</c>), sauf si la variable d'environnement en impose un.</summary>
+    public static void ApplyLogLevel(string? configured)
+    {
+        var level = ToSerilog(LogLevels.Effective(LogLevelVariable, configured));
+        if (LogLevelSwitch.MinimumLevel == level) return;
+        LogLevelSwitch.MinimumLevel = level;
+        Log.Info($"Niveau du journal : {level}");
+    }
 
     /// <summary>
     /// Construit le conteneur : journal, configuration, document, plateforme (réelle ou simulée), moteur d'actions,
@@ -95,8 +112,9 @@ public static class AppHost
     public static ServiceProvider Build(AppOptions options)
     {
         var clock = System.Diagnostics.Stopwatch.StartNew();
+        LogLevelSwitch.MinimumLevel = LogLevelFromEnvironment();
         var serilog = new LoggerConfiguration()
-            .MinimumLevel.Is(LogLevelFromEnvironment())
+            .MinimumLevel.ControlledBy(LogLevelSwitch)
             // Écriture asynchrone : un Log.* depuis le thread d'interface ne fait plus d'accès disque (file bornée, les plus anciens messages sont perdus si le disque bloque)
             .WriteTo.Async(a => a.File(new RedactingFormatter("{Timestamp:yyyy-MM-dd HH:mm:ss.fff} {Level:u3} {Message:lj}{NewLine}{Exception}"),
                 Path.Combine(ConfigStore.Dir, LogFileName), fileSizeLimitBytes: LogMaxBytes, rollOnFileSizeLimit: true,
@@ -106,7 +124,7 @@ public static class AppHost
         long tLog = clock.ElapsedMilliseconds;
 
         var services = new ServiceCollection();
-        services.AddLogging(b => b.AddSerilog(serilog, dispose: true));
+        services.AddLogging(b => Microsoft.Extensions.Logging.LoggingBuilderExtensions.SetMinimumLevel(b, Microsoft.Extensions.Logging.LogLevel.Trace).AddSerilog(serilog, dispose: true));   // Serilog décide (LogLevelSwitch)
 
         services.AddSingleton(options);
         services.AddSingleton(_ => StartupLoader.Load());
@@ -186,6 +204,10 @@ public static class AppHost
         // dans cet ordre, avant l'ouverture de la première fenêtre
         Log.Info($"Démarrage (dossier {ConfigStore.Dir}{(options.Simulate ? ", simulation" : "")})");
         ActionValidator.Keyboard = sp.GetRequiredService<PlatformServices>().Keyboard;
+        // Niveau du journal choisi dans les paramètres, et suivi au rechargement à chaud de config.json
+        var document = sp.GetRequiredService<DeckDocument>();
+        ApplyLogLevel(document.Config.LogLevel);
+        document.Changed += _ => ApplyLogLevel(document.Config.LogLevel);
         // Catalogue : les catégories d'intégrations suivent l'ordre choisi dans les paramètres
         foreach (var integration in IntegrationOrder.Sort(sp.GetServices<IIntegration>(), sp.GetRequiredService<DeckDocument>().Config.IntegrationOrder, i => i.Id))
         {

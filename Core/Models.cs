@@ -14,6 +14,12 @@ public class DeckConfig
     /// <summary>Identifiant Windows de l'écran choisi (\\.\DISPLAY2) : prioritaire sur <see cref="Monitor"/>, dont l'index change quand on rebranche un écran.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? MonitorDevice { get; set; }
+    /// <summary>
+    /// Niveau du journal choisi dans Paramètres › Diagnostic : <c>debug</c>, <c>warning</c> ; absent = information. La variable d'environnement
+    /// <c>STREAMDAK_LOG_LEVEL</c> reste prioritaire (AUDIT-3, lot 7).
+    /// </summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? LogLevel { get; set; }
     /// <summary>true = plein écran sur l'écran cible ; false = fenêtre (utile pour tester).</summary>
     public bool Fullscreen { get; set; } = true;
     /// <summary>true = reste au-dessus des autres fenêtres. Par défaut non.</summary>
