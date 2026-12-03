@@ -26,7 +26,15 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.j
   modification ; le démarrage suivant le signale une fois.
 - Le journal et Paramètres › Diagnostic donnent le délai entre le lancement et le premier affichage du deck.
 
+### Ajouté
+- **Retour arrière au premier démarrage** : après une mise à jour, si la nouvelle version s'arrête ou n'affiche pas le deck dans les 90 s, l'ancienne est
+  restaurée et relancée ; un bandeau l'explique et cette version n'est plus proposée (ADR 0038).
+- Signature Azure Trusted Signing préparée (`installer/sign.ps1`, workflow de publication), inactive tant qu'aucun compte n'est configuré.
+- Liste de contrôle de publication dans `docs/RELEASING.md`.
+
 ### Corrigé
+- **Mise à jour automatique** : elle remettait le lancement avec Windows (coupé dans les paramètres) et recréait le raccourci du Bureau supprimé, si ces cases
+  avaient été cochées à l'installation. L'installateur silencieux ne rejoue plus ces tâches.
 - Menu « Thème » : TIXIA fait partie du cycle et s'affiche sous son nom (il était présenté comme « Auto » et remplacé au premier appui).
 - **config.json impossible à écrire** (lecture seule, disque plein) : l'écriture était retentée toutes les 300 ms et chaque échec remplissait le journal.
   L'attente double maintenant jusqu'à 30 s, un seul message dit quoi faire, et le retour à la normale est annoncé. Rien n'est perdu.
