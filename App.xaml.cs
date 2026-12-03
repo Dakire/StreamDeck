@@ -48,6 +48,7 @@ public partial class App : Application
                 using var self = System.Diagnostics.Process.GetCurrentProcess();
                 StartupMilliseconds = (long)(DateTime.Now - self.StartTime).TotalMilliseconds;
                 Log.Info($"Deck affiché {StartupMilliseconds} ms après le lancement");
+                _services?.GetRequiredService<UpdateService>().ConfirmStarted();   // premier démarrage après une mise à jour : pas de retour arrière (AUDIT-3 8.2)
             };
             MainWindow.Show();
         }

@@ -41,5 +41,6 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0034](0034-schema-de-config-propose-themes-et-gestes.md) | Schéma de `config.json` proposé : thèmes personnalisés, délai des pages web, déplacement au toucher | Acceptée |
 | [0035](0035-palettes-en-couches-animations-et-poignees.md) | Palettes en couches, animations d'ouverture, changement de page au bord, poignées visibles | Acceptée |
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
+| [0038](0038-retour-arriere-au-premier-demarrage.md) | Mise à jour : tâches non rejouées, retour arrière au premier démarrage raté, signature Azure préparée | Acceptée |
 
 Modèle d'une nouvelle décision : contexte, décision, conséquences, statut et date.

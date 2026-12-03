@@ -106,7 +106,8 @@ Aucun autre `ServerCertificateCustomValidationCallback`.
 Seules les adresses de fichiers de la release du dépôt configuré sont suivies (HTTPS, hôte `github.com`, chemin `/{owner}/{repo}/releases/download/{tag}/{fichier}`) ; les redirections
 ne mènent qu'à `github.com` ou `*.githubusercontent.com`. `checksums.txt` est obligatoire, la somme SHA-256 est recalculée sur le fichier entier (un fichier différent est supprimé),
 la signature Authenticode est vérifiée par Windows (`WinVerifyTrust`) : signature invalide = refus, application signée = même éditeur exigé. Aucun jeton GitHub stocké. L'installation ne part
-que d'un clic de l'utilisateur ; elle passe par un script PowerShell fixe (jamais téléchargé) avec sauvegarde et restauration. **Non signé aujourd'hui** : l'intégrité repose alors sur
+que d'un clic de l'utilisateur ; elle passe par un script PowerShell fixe (jamais téléchargé) avec sauvegarde et restauration, y compris quand la nouvelle version n'affiche pas son deck dans les 90 s
+(ADR 0038 : la version est alors ignorée). Signature Azure Trusted Signing préparée, inactive sans compte. **Non signé aujourd'hui** : l'intégrité repose alors sur
 `checksums.txt`, publié par la même release que l'installateur : il protège d'une corruption ou d'un miroir, **pas d'un compte GitHub compromis** (seule la signature de code le ferait).
 
 ### Pages web cachées (badges)
