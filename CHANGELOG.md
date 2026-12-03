@@ -4,7 +4,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
-Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.json` ajoutée, renommée ni supprimée à ce stade.
+Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Une clé facultative ajoutée à `config.json` : `LogLevel` (aucune renommée ni supprimée).
 
 ### Modifié
 - **Le doigt est suivi tout de suite** : une touche, un onglet ou une entrée du catalogue montre l'état « appuyé » dès que le doigt se pose, et le perd s'il glisse,
@@ -31,8 +31,14 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Aucune clé de `config.j
   restaurée et relancée ; un bandeau l'explique et cette version n'est plus proposée (ADR 0038).
 - Signature Azure Trusted Signing préparée (`installer/sign.ps1`, workflow de publication), inactive tant qu'aucun compte n'est configuré.
 - Liste de contrôle de publication dans `docs/RELEASING.md`.
+- **Paramètres** : liste des sections à gauche, recherche qui filtre les réglages, confirmations affichées dans la fenêtre (plus de boîte séparée),
+  niveau du journal réglable (clé facultative `LogLevel`).
+- **Choix de l'écran** : au premier lancement avec plusieurs écrans, ou quand l'écran enregistré a disparu, le deck demande où s'afficher.
 
 ### Corrigé
+- **Thème clair** : le voile de survol et d'appui des touches et des boutons était blanc, donc invisible sur une touche claire ; il prend
+  la couleur du contenu. Les cases « Retour » et les icônes des touches neutres suivent le thème ; l'icône d'une touche très claire passe en noir.
+- Typographie unifiée : six tailles nommées au lieu de dix-sept tailles en dur (écarts de 1 à 2 px).
 - **Mise à jour automatique** : elle remettait le lancement avec Windows (coupé dans les paramètres) et recréait le raccourci du Bureau supprimé, si ces cases
   avaient été cochées à l'installation. L'installateur silencieux ne rejoue plus ces tâches.
 - Menu « Thème » : TIXIA fait partie du cycle et s'affiche sous son nom (il était présenté comme « Auto » et remplacé au premier appui).

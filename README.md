@@ -118,7 +118,10 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
   La saisie est un brouillon : l'aperçu suit chaque caractère, mais la configuration n'est écrite qu'à la validation, en une seule
   modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant.
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
-  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis.
+  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. Liste des sections à gauche,
+  recherche (« journal », « écran », sans accent) ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
+- Au premier lancement avec plusieurs écrans, ou si l'écran enregistré n'est plus branché alors qu'un autre l'est, le deck demande sur quel écran
+  s'afficher (menu dans le deck).
 
 Toucher un bouton en mode édition ne l'exécute jamais.
 
@@ -269,6 +272,7 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `Version` | Version du format (`2`) | `2` |
 | `Monitor` | Index de l'écran, `-1` = premier écran secondaire | `-1` |
 | `MonitorDevice` | Identifiant Windows de l'écran choisi (`\\.\DISPLAY2`), prioritaire sur `Monitor` dont l'index change au rebranchement ; facultatif | absent |
+| `LogLevel` | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = normal. La variable `STREAMDAK_LOG_LEVEL` reste prioritaire ; facultatif | absent |
 | `Fullscreen` | Plein écran sur l'écran cible | `true` |
 | `AlwaysOnTop` | Reste au-dessus des autres fenêtres | `false` |
 | `Columns` / `Rows` | Taille de la grille pour les profils en format automatique, `0` = selon l'écran | `0` |
