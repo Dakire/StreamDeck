@@ -88,6 +88,30 @@
             </StackPanel>
           </Border>
 
+          <!-- Bascule à deux états (ADR 0042) : second aspect ; chaque appui bascule, ou l'état suit une valeur d'intégration -->
+          <Border Style="{StaticResource Card}">
+            <StackPanel>
+              <ui:ToggleSwitch Content="Bascule à deux états" IsChecked="{Binding IsToggle}" MinHeight="36" AutomationProperties.Name="Bascule à deux états"/>
+              <StackPanel Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
+                <TextBlock Text="Titre de l'état B" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="Titre de l'état B"/>
+                <TextBlock Text="Icône de l'état B" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltIcon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. MicOff24 ou 🔇"
+                            AutomationProperties.Name="Icône de l'état B"/>
+                <TextBlock Text="Couleur de l'état B" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. #BE123C"
+                            AutomationProperties.Name="Couleur de l'état B"/>
+                <TextBlock Text="Suivre une valeur (facultatif)" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding ToggleSource, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. discord.mute"
+                            AutomationProperties.Name="Valeur d'intégration suivie"/>
+                <ui:TextBox Text="{Binding ToggleOnValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,6,0,0" PlaceholderText="Valeur de l'état B (true par défaut)"
+                            AutomationProperties.Name="Valeur qui donne l'état B"/>
+                <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
+                           Text="Sans valeur suivie, chaque appui réussi passe à l'autre état. Avec une valeur (même nom que dans un titre), l'état B s'affiche quand elle vaut la valeur indiquée."/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
           <!-- Raccourci clavier global : déclenche ce bouton depuis n'importe quelle application -->
           <Border Style="{StaticResource Card}">
             <StackPanel>

@@ -249,6 +249,48 @@ public class DeckButton
     /// <summary>Hauteur d'un widget en cases (0 ou 1 : une case). Les cases recouvertes en dessous doivent être vides.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int RowSpan { get; set; }
+    /// <summary>Bascule à deux états (micro coupé / actif…) : second aspect, actions, et éventuellement la valeur d'intégration suivie. Absent : bouton ordinaire.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DeckButtonStates? States { get; set; }
+}
+
+/// <summary>
+/// Bascule à deux états (AUDIT-3 lot 9, clé facultative validée le 2 décembre 2026, ADR 0042). L'état A est le bouton lui-même ; l'état B
+/// (<see cref="Alternate"/>) remplace ce qu'il renseigne. Sans <see cref="Source"/>, chaque appui réussi fait passer à l'autre état, mémorisé hors de
+/// <c>config.json</c> (<c>state.json</c>) ; avec une source, l'état suit la valeur d'une intégration (« discord.mute »).
+/// </summary>
+public class DeckButtonStates
+{
+    /// <summary>Identifiant stable de la bascule (clé de <c>state.json</c>) ; créé par <c>ConfigNormalizer</c> s'il manque.</summary>
+    public string Id { get; set; } = "";
+    /// <summary>Aspect et actions de l'état B ; un champ absent reprend celui du bouton.</summary>
+    public DeckButtonState Alternate { get; set; } = new();
+    /// <summary>Valeur d'intégration suivie (« intégration.clé », comme dans un titre) : l'état B est affiché quand elle vaut <see cref="OnValue"/>.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Source { get; set; }
+    /// <summary>Valeur de la source qui donne l'état B (absente : « true », « 1 » ou « on »).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OnValue { get; set; }
+}
+
+/// <summary>Ce que l'état B d'une bascule change : chaque champ absent reprend celui du bouton.</summary>
+public class DeckButtonState
+{
+    /// <summary>Titre de l'état B.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Label { get; set; }
+    /// <summary>Icône de l'état B (nom Fluent, emoji ou texte).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Icon { get; set; }
+    /// <summary>Couleur de fond de l'état B.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Color { get; set; }
+    /// <summary>Couleur du texte de l'état B.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? TextColor { get; set; }
+    /// <summary>Actions lancées par un appui dans l'état B (absent : les mêmes que l'état A, cas d'un raccourci qui bascule déjà tout seul).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public List<DeckAction>? Actions { get; set; }
 }
 
 /// <summary>Une étape d'un bouton. <see cref="Type"/> est l'un des identifiants de <see cref="ActionTypes"/>.</summary>

@@ -144,8 +144,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     public MainViewModel(IShell shell, DeckDocument doc, ActionEngine engine, AppOptions options, StartupResult startup,
         GridState grid, IAppWindows windows, ConfigPersistence persistence, IntegrationManager integrations,
         Func<IEditorShell, EditorViewModel> editorFactory, WidgetRegistry widgets, NotificationProviders notifications, UpdateService updates,
-        StreamDak.Hotkeys.IHotkeyService hotkeys)
+        StreamDak.Hotkeys.IHotkeyService hotkeys, ToggleStateStore toggles)
     {
+        _toggles = toggles;
         StatusBar = new StatusBarViewModel(Announce);
         StatusBar.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);   // mêmes noms que les propriétés relayées
         _updates = updates;
@@ -716,11 +717,14 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         ActionResult result;
         try
         {
-            var run = _engine.RunAsync(def, this);
+            // Bascule : les actions de l'état affiché ; sans source suivie, un appui réussi passe à l'autre état (mémorisé hors de config.json)
+            bool alternate = def.States != null && IsAlternate(def);
+            var run = _engine.RunAsync(ToggleStates.Effective(def, alternate), this);
             if (await Task.WhenAny(run, Task.Delay(RunningDelay)) != run) tile.RunState = TileRunState.Running;
             result = await run;
         }
         finally { tile.InFlight = false; }
+        if (result.Ok && def.States is { Source: null } toggle) _toggles.Set(toggle.Id, !_toggles.Get(toggle.Id));
         UpdateFace(tile);          // un minuteur vient peut-être de démarrer ou de s'arrêter
         UpdateLiveTimer();
         if (result.Outcome == ActionOutcome.Cancelled) { tile.RunState = TileRunState.Idle; return; }
@@ -797,13 +801,20 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         return BadgeText(provider);
     }
 
+    readonly ToggleStateStore _toggles;
+
+    /// <summary>true si cette bascule est dans son état B (source suivie, ou état mémorisé).</summary>
+    bool IsAlternate(DeckButton def) => ToggleStates.IsAlternate(def, _integrations.GetValue, _toggles);
+
     void UpdateFace(DeckTileViewModel tile)
     {
-        var def = tile.Button;
-        if (def == null) return;
+        var shownDef = tile.Button;
+        if (shownDef == null) return;
+        bool? toggle = shownDef.States != null ? IsAlternate(shownDef) : null;
+        var def = toggle == true ? ToggleStates.Effective(shownDef, true) : shownDef;   // bascule : l'aspect de l'état B
         var countdowns = _engine.Context.Countdowns;
         var left = countdowns.Remaining(def);
-        var state = def.IsFolder ? null : def.Actions.Select(_integrations.StateOf).FirstOrDefault(s => s != null);
+        var state = toggle ?? (def.IsFolder ? null : def.Actions.Select(_integrations.StateOf).FirstOrDefault(s => s != null));
         var badge = NotificationCount(def);
         bool unavailable = !def.IsFolder && def.Actions.Any(_integrations.IsUnavailable);
         tile.Face = TileFaceData.From(def, left is { } t ? Countdowns.Format(t) : null, countdowns.Progress(def), _integrations.GetValue, state, badge, unavailable);
@@ -825,7 +836,8 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         {
             lock (_refreshGate) _integrationRefreshPending = false;
             foreach (var t in Tiles.OfType<DeckTileViewModel>())
-                if (t.Button is { IsFolder: false } b && (LabelTemplate.ValueKeys(b.Label).Count > 0 || b.Actions.Any(a => _integrations.Find(a.Type) != null) || NotificationSource(b) != null))
+                if (t.Button is { IsFolder: false } b && (LabelTemplate.ValueKeys(b.Label).Count > 0 || b.Actions.Any(a => _integrations.Find(a.Type) != null) || NotificationSource(b) != null
+                    || b.States?.Source != null))
                     UpdateFace(t);
             foreach (var agenda in Tiles.OfType<AgendaWidgetViewModel>()) RefreshAgenda(agenda);
             foreach (var meter in Tiles.OfType<SystemMeterWidgetViewModel>()) RefreshSystem(meter);

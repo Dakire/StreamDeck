@@ -67,6 +67,20 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [ObservableProperty] string _title = "";
     [ObservableProperty] bool _showTitle = true;
     [ObservableProperty] string _globalHotkey = "";
+
+    // ---------- bascule à deux états (clé States, ADR 0042) ----------
+    /// <summary>true : le bouton a un état B (aspect, et éventuellement valeur d'intégration suivie).</summary>
+    [ObservableProperty] bool _isToggle;
+    /// <summary>Titre de l'état B.</summary>
+    [ObservableProperty] string _altTitle = "";
+    /// <summary>Icône de l'état B (vide : celle du bouton).</summary>
+    [ObservableProperty] string _altIcon = "";
+    /// <summary>Couleur de l'état B (vide : celle du bouton).</summary>
+    [ObservableProperty] string _altColor = "";
+    /// <summary>Valeur d'intégration suivie (« discord.mute ») ; vide : chaque appui bascule.</summary>
+    [ObservableProperty] string _toggleSource = "";
+    /// <summary>Valeur qui donne l'état B (vide : true, 1 ou on).</summary>
+    [ObservableProperty] string _toggleOnValue = "";
     [ObservableProperty] string _globalHotkeyError = "";
     [ObservableProperty] string? _titlePosition;
     [ObservableProperty] string _icon = "";
@@ -180,6 +194,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             Title = b.Label; ShowTitle = !b.HideTitle; TitlePosition = b.TitlePosition;
             GlobalHotkey = b.GlobalHotkey ?? ""; GlobalHotkeyError = "";
             Icon = b.Icon; Color = b.Color; TextColor = b.TextColor ?? "";
+            IsToggle = b.States != null;
+            AltTitle = b.States?.Alternate.Label ?? ""; AltIcon = b.States?.Alternate.Icon ?? ""; AltColor = b.States?.Alternate.Color ?? "";
+            ToggleSource = b.States?.Source ?? ""; ToggleOnValue = b.States?.OnValue ?? "";
             ImageName = b.ImagePath; ImageFit = b.ImageFit ?? "cover";
             ColorError = TextColorError = "";
             if (!b.IsFolder)
@@ -371,6 +388,31 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         var combo = StreamDak.Hotkeys.GlobalHotkeyPlan.Normalize(value);
         Draft("hotkey", "Raccourci global", b => b.GlobalHotkey = combo);
     }
+
+    partial void OnIsToggleChanged(bool value)
+    {
+        if (_loading) return;
+        ApplyNow(b =>
+        {
+            if (!value) { b.States = null; return; }
+            b.States ??= new DeckButtonStates { Id = ToggleStates.NewId(), Alternate = new DeckButtonState { Label = b.Label } };
+        }, value ? "Bascule à deux états" : "Retirer la bascule");
+        if (value && AltTitle.Length == 0) { _loading = true; AltTitle = _target?.States?.Alternate.Label ?? ""; _loading = false; }
+    }
+
+    void DraftToggle(string key, string label, Action<DeckButtonStates> edit) =>
+        Draft(key, label, b => { if (b.States != null) edit(b.States); });
+
+    partial void OnAltTitleChanged(string value) => DraftToggle("altTitle", "Titre de l'état B", s => s.Alternate.Label = value);
+    partial void OnAltIconChanged(string value) => DraftToggle("altIcon", "Icône de l'état B", s => s.Alternate.Icon = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnAltColorChanged(string value)
+    {
+        if (_loading) return;
+        if (value.Length > 0 && !Theme.TryBrush(value, out _)) { DropDraft("altColor"); return; }
+        DraftToggle("altColor", "Couleur de l'état B", s => s.Alternate.Color = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+    partial void OnToggleSourceChanged(string value) => DraftToggle("toggleSource", "Valeur suivie", s => s.Source = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnToggleOnValueChanged(string value) => DraftToggle("toggleOn", "Valeur de l'état B", s => s.OnValue = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
 
     partial void OnShowTitleChanged(bool value) => ApplyNow(b => b.HideTitle = !value, value ? "Afficher le titre" : "Masquer le titre");
 

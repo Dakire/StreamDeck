@@ -130,6 +130,7 @@ public static class AppHost
         services.AddSingleton(_ => StartupLoader.Load());
         services.AddSingleton(sp => StartupLoader.CreateDocument(sp.GetRequiredService<StartupResult>()));
         services.AddSingleton<GridState>();
+        services.AddSingleton(_ => new ToggleStateStore(ConfigStore.Dir));   // états des bascules : state.json, hors config.json
 
         services.AddSingleton(_ => CreatePlatform(options));
         // Raccourcis globaux : simulés avec --simulate (aucune touche réellement réservée), sinon RegisterHotKey sur un thread dédié
