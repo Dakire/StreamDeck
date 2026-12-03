@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.0] — 2026-12-03
+
 Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Deux clés facultatives ajoutées à `config.json` : `LogLevel` et `States` sur un bouton (aucune renommée ni supprimée).
 
 ### Modifié
