@@ -138,11 +138,11 @@ Dependabot propose les mises à jour des actions et des paquets NuGet (`.github/
 | Paquet | Version | Rôle | Remarque |
 |---|---|---|---|
 | CommunityToolkit.Mvvm | 8.4.2 | MVVM | Microsoft |
-| Microsoft.Extensions.DependencyInjection | 10.0.14 | DI | Microsoft |
-| Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 10.0.0, 7.0.0, 2.1.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
-| Microsoft.Web.WebView2 | 1.0.4314.35 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
+| Microsoft.Extensions.DependencyInjection | 11.0.0 | DI | Microsoft |
+| Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 11.0.0, 7.0.0, 2.1.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
+| Microsoft.Web.WebView2 | 1.0.4370.26 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
 | WPF-UI | 4.3.0 | thème Fluent | lepoco, licence MIT |
-| System.Diagnostics.PerformanceCounter, System.Security.Cryptography.ProtectedData | 10.0.0 | relevés système, DPAPI | Microsoft |
+| System.Diagnostics.PerformanceCounter, System.Security.Cryptography.ProtectedData | 11.0.0 | relevés système, DPAPI | Microsoft |
 
 Aucun paquet suspect (pas de nom approchant d'un paquet connu, pas de paquet inutilisé). Tests : xunit, Microsoft.NET.Test.Sdk.
 
@@ -151,7 +151,9 @@ Aucun paquet suspect (pas de nom approchant d'un paquet connu, pas de paquet inu
 `Directory.Build.props` : `Nullable` activé, `AnalysisLevel=latest-recommended`, **`AnalysisModeSecurity=All`** (toutes les règles de sécurité
 CA2xxx, CA3xxx, CA5xxx en erreur, `TreatWarningsAsErrors`), style appliqué à la compilation. Résultat : 0 avertissement.
 
-### Audit 3 (4 novembre 2026)
+### Revue de sécurité du 4 novembre 2026 (ADR 0030)
+
+À ne pas confondre avec `docs/AUDIT-3.md` (mission v2.0, décembre 2026), résumé plus bas.
 
 Corrigé : confirmation d'import étendue, hôtes Hue et OBS à l'import, droits des pages web par hôte exact, images décodées après contrôle de taille, redirections HTTP non suivies
 (les en-têtes personnalisés et le corps ne partent plus vers un autre hôte), empreinte des plugins unique et couvrant `deps.json`. Détail : ADR 0030.
@@ -162,12 +164,21 @@ Corrigé ensuite (même jour) :
 - **API locale** : le document est lu sur le thread d'interface (`IApiShell.Read`), et la boucle d'acceptation survit à toute erreur (nouvel essai, journal).
 - **Inno Setup** épinglé à la version 6.7.1 dans `release.yml`.
 
+### Mission v2.0 (décembre 2026, `docs/AUDIT-3.md`)
+
+- **Webhooks et jetons masqués à l'export** (Q1, option 2) : dans un `.streamdak`, les URL de webhook Discord, Slack et Teams, les en-têtes `Authorization`,
+  `X-Api-Key`, `Cookie` et les paramètres d'URL `token`, `key`, `secret`, `password`, `sig` sont remplacés par `A_RESSAISIR`. L'import le signale, le bouton
+  est marqué en erreur et l'action refuse de partir tant que la valeur n'est pas ressaisie. `config.json` local et les sauvegardes locales restent en clair.
+- **Pages web** : boîtes JavaScript, identifiants et liens vers des programmes passent par le deck ou sont refusés ; iframes filtrées (ADR 0041).
+- **Mises à jour** : retour arrière si la nouvelle version n'affiche pas son deck, version alors ignorée ; signature Azure préparée (ADR 0038).
+- **Rapports de plantage** locaux (`crashes\`, 5 au plus) : même filtre `LogRedactor` que le journal, rien n'est envoyé.
+
 ## Reste à traiter
 
-1. **Signature de code** : l'exécutable et l'installateur ne sont pas signés (SmartScreen avertira). Le script de signature est prêt, il faut un certificat.
+1. **Signature de code** : l'exécutable et l'installateur ne sont pas signés (SmartScreen avertira). Azure Trusted Signing est préparé (`installer/sign.ps1`, `release.yml`, ADR 0038) : il faut un compte.
 2. **Historique git** : retirer les binaires `bin/Release/net9.0-windows/` des deux anciens commits demande une réécriture d'historique.
 3. **Plugins** : la liste d'autorisation protège d'un ajout à l'insu de l'utilisateur, pas d'un attaquant qui écrit déjà dans `%APPDATA%\StreamDak` (hors modèle de menace).
-4. **URL de webhook** (Discord, Slack…) en clair dans `config.json` et les exports (action `http`) : à traiter avec un champ secret, ce qui change le format.
+4. **URL de webhook** (Discord, Slack…) : masquées à l'export depuis la v2.0, mais toujours en clair dans `config.json` et les sauvegardes locales. Un champ secret (DPAPI) changerait le format : proposé pour la v2.1.
 5. **Journal** : `LogRedactor` est un filet par motifs ; il ne couvre ni les toasts ni les réponses de l'API locale. Le diagnostic copié le traverse.
 6. **Non vérifié ici** : le comportement de DPAPI sur un profil itinérant ou après changement de mot de passe Windows (le secret devient illisible
    et est ignoré avec un avertissement, sans valeur journalisée : il faut le ressaisir).
