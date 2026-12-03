@@ -29,6 +29,9 @@ public interface ISettingsShell : IConfirm
     string? PickOpenFile(string title, string filter);
     /// <summary>Choisit un fichier à écrire ; null si l'utilisateur annule.</summary>
     string? PickSaveFile(string title, string filter, string defaultName);
+
+    /// <summary>Confirmation avec aperçu (restauration d'une sauvegarde) : par défaut, la confirmation simple.</summary>
+    Task<bool> ConfirmWithPreviewAsync(DeckDialogViewModel box) => ConfirmAsync(box.Title, box.Message, box.ConfirmText, box.IsDanger);
 }
 
 /// <summary>Section des paramètres : entrée de la liste de gauche, masquée par la recherche si elle ne correspond pas.</summary>
@@ -131,10 +134,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     public bool HasDialog => Dialog != null;
 
     /// <summary>Affiche une confirmation dans la fenêtre et attend la réponse (une seule à la fois : la précédente est abandonnée).</summary>
-    public async Task<bool> ConfirmInWindowAsync(string title, string message, string confirmText, bool danger)
+    public Task<bool> ConfirmInWindowAsync(string title, string message, string confirmText, bool danger) =>
+        ShowInWindowAsync(DeckDialogViewModel.Confirmation(title, message, confirmText, danger));
+
+    /// <summary>Affiche cette boîte dans la fenêtre et attend la réponse (true : validée).</summary>
+    public async Task<bool> ShowInWindowAsync(DeckDialogViewModel dialog)
     {
         Dialog?.Abandon();
-        var dialog = DeckDialogViewModel.Confirmation(title, message, confirmText, danger);
         Dialog = dialog;
         try { return await dialog.Result != null; }
         finally { if (Dialog == dialog) Dialog = null; }
@@ -526,11 +532,34 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         if (await TransferService.ImportConfigAsync(_shell, _doc, path)) { _loading = false; Load(); }
     }
 
+    /// <summary>
+    /// Aperçu avant restauration (lot 9) : ce qui change (profils, pages, boutons) et la première page de la sauvegarde, dans la fenêtre des paramètres.
+    /// Une sauvegarde illisible est signalée sans rien remplacer.
+    /// </summary>
+    internal static DeckDialogViewModel? RestorePreview(DeckConfig current, string path, DateTime time)
+    {
+        DeckConfig backup;
+        try { backup = ConfigStore.LoadBackup(path); }
+        catch (Exception ex) when (ex is System.IO.InvalidDataException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            Notifier.Error("Sauvegarde illisible : " + ex.Message);
+            return null;
+        }
+        var diff = ConfigDiff.Compare(current, backup);
+        var profile = backup.Profiles.FirstOrDefault(p => string.Equals(p.Name, backup.ActiveProfile, StringComparison.OrdinalIgnoreCase)) ?? backup.Profiles.FirstOrDefault();
+        int columns = Math.Clamp(profile?.Columns > 0 ? profile.Columns : 5, 1, 8), rows = Math.Clamp(profile?.Rows > 0 ? profile.Rows : 3, 1, 4);
+        var buttons = profile?.Pages.FirstOrDefault()?.Buttons ?? new();
+        var tiles = Enumerable.Range(0, columns * rows)
+            .Select(i => i < buttons.Count && buttons[i] is { Blank: false } b ? TileFaceData.From(b) : TileFaceData.Empty).ToList();
+        var title = profile == null ? "Aperçu" : $"{profile.Name} · {profile.Pages.FirstOrDefault()?.Name ?? "Page"}";
+        return DeckDialogViewModel.Preview("Restaurer une sauvegarde",
+            $"Sauvegarde du {time:d MMMM yyyy à HH:mm}.\n{diff.Text}\nLa configuration actuelle est sauvegardée avant, et tu peux annuler.",
+            "Restaurer", tiles, columns, title);
+    }
+
     async Task RestoreAsync(string path, DateTime time)
     {
-        if (!await _shell.ConfirmAsync("Restaurer une sauvegarde",
-                $"Remplacer la configuration actuelle par la sauvegarde du {time:d MMMM yyyy à HH:mm} ? La configuration actuelle est sauvegardée avant, et tu peux annuler.",
-                "Restaurer", danger: true)) return;
+        if (RestorePreview(_doc.Config, path, time) is not { } preview || !await _shell.ConfirmWithPreviewAsync(preview)) return;
         TransferService.RestoreBackup(_doc, path);
         Load();
     }

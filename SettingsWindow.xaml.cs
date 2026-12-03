@@ -116,6 +116,14 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         return await answer;
     }
 
+    /// <inheritdoc/>
+    public async Task<bool> ConfirmWithPreviewAsync(DeckDialogViewModel box)
+    {
+        var answer = _vm.ShowInWindowAsync(box);
+        await Dispatcher.InvokeAsync(() => DialogOk.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        return await answer;
+    }
+
     /// <summary>Une section choisie dans la liste : la page défile jusqu'à sa carte (en haut de la zone visible).</summary>
     void OnSectionSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {

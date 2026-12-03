@@ -565,6 +565,22 @@
           <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" Focusable="False" Margin="0,8,0,0">
             <TextBlock Text="{Binding Message}" Style="{StaticResource TextBody}" TextWrapping="Wrap"/>
           </ScrollViewer>
+          <!-- Aperçu avant restauration : première page de la sauvegarde, dessinée comme dans le deck -->
+          <StackPanel Visibility="{Binding HasPreview, Converter={StaticResource BoolVis}}" Margin="0,12,0,0">
+            <TextBlock Text="{Binding PreviewTitle}" Style="{StaticResource EditorCaption}"/>
+            <ItemsControl ItemsSource="{Binding PreviewTiles}" Focusable="False" AutomationProperties.Name="Aperçu de la sauvegarde">
+              <ItemsControl.ItemsPanel>
+                <ItemsPanelTemplate><UniformGrid Columns="{Binding PreviewColumns}"/></ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+              <ItemsControl.ItemTemplate>
+                <DataTemplate>
+                  <Border Height="64" Margin="3" CornerRadius="10" Background="{Binding Background}" BorderBrush="{Binding Border}" BorderThickness="1">
+                    <controls:TileFace Face="{Binding}"/>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+          </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
             <ui:Button Content="Annuler" Command="{Binding CancelCommand}" MinHeight="36" MinWidth="100" Padding="16,0" Margin="0,0,8,0"/>
             <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinHeight="36" MinWidth="100" Padding="16,0">

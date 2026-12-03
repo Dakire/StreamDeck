@@ -59,6 +59,19 @@ public sealed partial class DeckDialogViewModel : ObservableObject
     public static DeckDialogViewModel Credentials(string title, string message) =>
         new(title, message, "Se connecter", true, true, false, "", true) { ShowPassword = true, InputLabel = "Identifiant" };
 
+    /// <summary>Tuiles de l'aperçu (restauration d'une sauvegarde : sa première page), ou null.</summary>
+    public System.Collections.Generic.IReadOnlyList<TileFaceData>? PreviewTiles { get; private init; }
+    /// <summary>Colonnes de l'aperçu.</summary>
+    public int PreviewColumns { get; private init; } = 1;
+    /// <summary>Titre de l'aperçu (profil · page).</summary>
+    public string PreviewTitle { get; private init; } = "";
+    /// <summary>true si un aperçu est affiché.</summary>
+    public bool HasPreview => PreviewTiles is { Count: > 0 };
+
+    /// <summary>Confirmation avec aperçu d'une grille de boutons.</summary>
+    public static DeckDialogViewModel Preview(string title, string message, string confirmText, System.Collections.Generic.IReadOnlyList<TileFaceData> tiles, int columns, string previewTitle) =>
+        new(title, message, confirmText, false, true, true, "", true) { PreviewTiles = tiles, PreviewColumns = columns, PreviewTitle = previewTitle };
+
     /// <summary>Boîte d'information à un seul bouton.</summary>
     public static DeckDialogViewModel Information(string title, string message) =>
         new(title, message, "Fermer", false, false, false, "", true);
