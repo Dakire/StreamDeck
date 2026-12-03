@@ -33,6 +33,9 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Une clé facultative ajo
 - Liste de contrôle de publication dans `docs/RELEASING.md`.
 - **Paramètres** : liste des sections à gauche, recherche qui filtre les réglages, confirmations affichées dans la fenêtre (plus de boîte séparée),
   niveau du journal réglable (clé facultative `LogLevel`).
+- **Pages web** : les boîtes `alert`, `confirm` et `prompt` et les demandes d'identifiant s'affichent dans le dialogue du deck (plus de fenêtre
+  qui prend le focus) ; un lien vers Teams, Zoom, Slack, Discord ou Spotify est confirmé dans le deck, les autres programmes sont refusés ;
+  les cadres internes suivent le filtre http/https de la page.
 - **Sélection multiple** en mode édition : bouton *Sélectionner* (au doigt) ou Ctrl / Maj + clic ; déplacer vers une autre page ou un dossier,
   recolorer, copier, dupliquer ou supprimer plusieurs boutons, chaque fois en une seule étape d'annulation.
 - **Choix de l'écran** : au premier lancement avec plusieurs écrans, ou quand l'écran enregistré a disparu, le deck demande où s'afficher.

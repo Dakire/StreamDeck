@@ -146,6 +146,9 @@ sur plusieurs cases (de 1 × 1 à 5 × 3, réglable dans les propriétés ; les 
   masque temporairement la page ; la page n'est **pas rechargée** quand tu changes de page du deck (le cadre est gardé, 6 au plus) ; **zoom** avec − / + / « 100 % » dans la barre, au pincement
 du doigt ou à Ctrl + molette, mémorisé. **Notifications, micro et caméra** sont autorisés aux pages `https` du même site que l'adresse saisie (rappels de
 Google Agenda, Meet) ; tout autre droit est refusé, et Windows doit aussi autoriser micro et caméra aux applications de bureau.
+Les boîtes d'une page (`alert`, `confirm`, `prompt`) et une demande d'identifiant (authentification HTTP) s'affichent dans le dialogue du deck,
+jamais dans une fenêtre (trois boîtes par minute au plus ; l'identifiant n'est jamais enregistré). Un lien vers Teams, Zoom, Slack, Discord ou Spotify
+depuis le site saisi (en https) est proposé après confirmation, une fois par session ; tout autre lien vers un programme est refusé.
 **Interaction avec la souris et le doigt** (propriétés du widget, ou *Page* › *Interaction avec la page*) : *Toucher direct* (défaut : la page réagit **dès le premier toucher**, ADR 0037),
 *Toucher pour activer* (la page s'affiche sans rien capter ; un premier toucher ou un clic l'active, avec un **liseré d'accent** ; elle redevient inactive par un toucher hors de la tuile,
 au changement de page ou de dossier, ou après 30 s sans geste, ADR 0032 ; utile pour protéger la page d'un défilement accidentel) ou *Passive* (affichage seul ; bouton *Interagir* pour s'en servir).

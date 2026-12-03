@@ -110,9 +110,19 @@ que d'un clic de l'utilisateur ; elle passe par un script PowerShell fixe (jamai
 (ADR 0038 : la version est alors ignorée). Signature Azure Trusted Signing préparée, inactive sans compte. **Non signé aujourd'hui** : l'intégrité repose alors sur
 `checksums.txt`, publié par la même release que l'installateur : il protège d'une corruption ou d'un miroir, **pas d'un compte GitHub compromis** (seule la signature de code le ferait).
 
+### Pages web visibles : boîtes, programmes, identifiants (ADR 0041)
+
+Les boîtes JavaScript (`alert`, `confirm`, `prompt`) passent par le dialogue du deck : le texte est **affiché, jamais interprété**, une boîte à la fois,
+trois par minute au plus (au-delà : refus silencieux). Aucune fenêtre WebView2 ne s'ouvre. Un lien vers un programme n'est jamais lancé par WebView2 :
+liste fermée (`msteams`, `zoommtg`, `slack`, `discord`, `spotify`), depuis une page https du site saisi, confirmation dans le deck la première fois
+de la session (rien de mémorisé) ; `ms-settings`, `ms-msdt`, `search-ms`, `file` et tout autre schéma sont refusés. Les cadres internes (iframes)
+ont le même filtre http/https que la page. Authentification HTTP : identifiant et mot de passe saisis dans le dialogue du deck, remis à la page,
+ni enregistrés ni journalisés. Erreur de certificat : la page d'erreur de WebView2, sans contournement.
+
 ### Pages web cachées (badges)
 
-Mêmes garde-fous que les cadres visibles (ADR 0017, 0018) : profil WebView2 de StreamDak, aucun objet hôte, permissions refusées **sans être mémorisées dans le profil** (elles ne bloquent pas le cadre visible du même site), téléchargements et nouvelles fenêtres bloqués, son coupé, mémoire basse.
+Mêmes garde-fous que les cadres visibles (ADR 0017, 0018), et en plus : boîtes JavaScript refusées sans rien afficher, aucun programme lancé,
+aucune demande d'identifiants, cadres internes filtrés (ADR 0041) ; profil WebView2 de StreamDak, aucun objet hôte, permissions refusées **sans être mémorisées dans le profil** (elles ne bloquent pas le cadre visible du même site), téléchargements et nouvelles fenêtres bloqués, son coupé, mémoire basse.
 Seule différence : quand un observateur est installé (mode `selector`, Google Chat), `IsWebMessageEnabled` est actif sur cette seule session ; le message est refusé s'il ne vient pas d'un document de l'hôte du service ou s'il n'a pas la forme `{"type":"streamdak.badge","count":N}` (N entier de 0 à 999 999).
 Le script de lecture n'existe que pour les services à sélecteur CSS : lecture seule, sélecteur passé comme chaîne JSON. Une expression régulière saisie est interrompue après 100 ms.
 
