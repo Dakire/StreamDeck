@@ -120,6 +120,9 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
   deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. Liste des sections à gauche,
   recherche (« journal », « écran », sans accent) ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
+- **Bascule à deux états** (inspecteur › *Bascule à deux états*) : second titre, icône et couleur ; chaque appui bascule, ou l'état suit une valeur
+  d'intégration (« discord.mute »). Exemple : micro actif / coupé.
+- **Restaurer une sauvegarde** (Paramètres › Sauvegardes) : un aperçu montre d'abord ce qui change (profils, pages, boutons) et la première page de la sauvegarde.
 - **Sélection multiple** (mode édition) : *Sélectionner* dans le dock, puis chaque toucher ajoute ou retire un bouton (ou Ctrl / Maj + clic).
   La barre du dock propose *Déplacer vers…* (autre page, dossier, dossier parent), *Couleur*, *Copier*, *Dupliquer* et *Supprimer* ;
   chaque action s'annule en une fois (« Annuler : Supprimer 3 boutons »).
@@ -260,6 +263,7 @@ Dossier : `%APPDATA%\StreamDak` (ou le dossier de la variable d'environnement `S
 | `config.json` | Configuration, créée au premier lancement. Surveillée : toute modification enregistrée est appliquée sans redémarrer. |
 | `Icons\` | Images des boutons (PNG, nommées d'après leur contenu). |
 | `Backups\` | Sauvegardes automatiques (15 conservées). |
+| `state.json` | État des bascules à deux états (hors `config.json` et hors historique d'annulation). |
 | `config.v1.backup.json` | Copie intacte de l'ancien fichier, faite une seule fois lors du passage aux profils. |
 | `streamdak.log` | Journal : démarrage (avec le temps de chaque étape et le délai jusqu'au premier affichage du deck), erreurs, actions en échec, changements d'écran. 1 Mo par fichier, 3 fichiers conservés (`streamdak.log`, `streamdak_001.log`…). |
 | `crashes\` | Rapports de plantage (5 au plus), sans secret, jamais envoyés : le démarrage suivant les signale une fois. |
@@ -315,6 +319,7 @@ Un profil contient des `Pages` ; une page, des `Buttons` dans l'ordre de la gril
 | `IsFolder`, `Children` | Dossier et son contenu |
 | `Blank` | Case vide qui garde la position de ses voisines |
 | `GlobalHotkey` | Raccourci clavier global qui déclenche le bouton depuis n'importe quelle application (`ctrl+alt+f1`, `f13`) ; un modificateur obligatoire sauf F13 à F24 ; facultatif |
+| `States` | Bascule à deux états ; facultatif. `Id` (créé s'il manque), `Alternate` (état B : `Label`, `Icon`, `Color`, `TextColor`, `Actions`, chacun facultatif : absent = celui du bouton), `Source` (valeur d'intégration suivie, `discord.mute`) et `OnValue` (valeur de l'état B, `true` par défaut). Sans `Source`, chaque appui réussi bascule ; l'état est gardé dans `state.json`, jamais dans `config.json` |
 
 **Ancien format** : un `config.json` sans `Version`, avec `Pages` à la racine, se charge tel quel. Il est converti en un profil
 « Principal » et réécrit au nouveau format, après copie dans `config.v1.backup.json`. Aucune clé n'est supprimée ni renommée,

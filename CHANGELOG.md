@@ -4,7 +4,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
-Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Une clé facultative ajoutée à `config.json` : `LogLevel` (aucune renommée ni supprimée).
+Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Deux clés facultatives ajoutées à `config.json` : `LogLevel` et `States` sur un bouton (aucune renommée ni supprimée).
 
 ### Modifié
 - **Le doigt est suivi tout de suite** : une touche, un onglet ou une entrée du catalogue montre l'état « appuyé » dès que le doigt se pose, et le perd s'il glisse,
@@ -33,6 +33,10 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Une clé facultative ajo
 - Liste de contrôle de publication dans `docs/RELEASING.md`.
 - **Paramètres** : liste des sections à gauche, recherche qui filtre les réglages, confirmations affichées dans la fenêtre (plus de boîte séparée),
   niveau du journal réglable (clé facultative `LogLevel`).
+- **Bascule à deux états** : un bouton peut avoir un second aspect (micro actif / coupé) ; chaque appui bascule, ou l'état suit une valeur
+  d'intégration. Clé facultative `States` ; l'état est gardé dans `state.json`, hors de `config.json`.
+- **Aperçu avant restauration** d'une sauvegarde : différences (profils, pages, boutons) et première page.
+- **Exports** : URL de webhook et jetons des requêtes web masqués (`A_RESSAISIR`), signalés à l'import ; l'action refuse de partir tant qu'ils ne sont pas ressaisis.
 - **Pages web** : les boîtes `alert`, `confirm` et `prompt` et les demandes d'identifiant s'affichent dans le dialogue du deck (plus de fenêtre
   qui prend le focus) ; un lien vers Teams, Zoom, Slack, Discord ou Spotify est confirmé dans le deck, les autres programmes sont refusés ;
   les cadres internes suivent le filtre http/https de la page.

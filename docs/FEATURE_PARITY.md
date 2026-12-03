@@ -1,6 +1,6 @@
 # Matrice de parité fonctionnelle
 
-État au 4 novembre 2026 (disposition du mode édition corrigée). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
+État au 3 décembre 2026 (mission v2.0, `docs/AUDIT-3.md`). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
 Les tests cités sont dans `tests/StreamDak.Tests`.
 
 ## P0 — Version opérationnelle
@@ -21,23 +21,24 @@ Les tests cités sont dans `tests/StreamDak.Tests`.
 | Fonction | StreamDak | Écart / suite | Validation |
 |---|---|---|---|
 | Dossiers et pages | **Fait** : dossiers imbriqués (8 niveaux), pages masquées, sous-pages automatiques | — | `DeckDocumentTests` |
-| Macros / séquences | **Fait** : étapes ordonnées, pause, arrêt à la première erreur (étape signalée), délai maximal par étape, annulation | Répétitions et conditions : non | `ActionEngineTests` |
+| Macros / séquences | **Fait** : étapes ordonnées, pause, arrêt à la première erreur (étape signalée), délai maximal par étape, annulation | Répétitions et conditions : proposées pour la v2.1 | `ActionEngineTests` |
 | Retour d'exécution | **Fait** : anneau « en cours » après 250 ms, coche, alerte + message | — | `DeckTilesShowRunState…` |
-| Contrôle audio | **Fait** : touches média, micro (couper / rétablir / bascule), volume précis (Core Audio) | Choix du périphérique : non | `ActionEngineTests` (simulé) ; manuel sur Windows |
+| Contrôle audio | **Fait** : touches média, micro (couper / rétablir / bascule), volume précis (Core Audio), choix du périphérique (`AudioDeviceAction`) | — | `ActionEngineTests` (simulé) ; manuel sur Windows |
 | Contrôle multimédia | **Fait** (touches média) | — | `ActionEngineTests` |
 | Requêtes HTTP / webhooks | **Fait** : GET, POST, PUT, PATCH, DELETE (JSON / texte), en-têtes personnalisés, 10 s maximum, erreur HTTP signalée | — | `ActionEngineTests` (serveur factice) |
-| Infos dynamiques | **Fait** : `{time}`, `{date}`, formats .NET, minuteur avec progression | État de services, indicateurs système, API : non | `LabelTemplateTests` |
+| Infos dynamiques | **Fait** : `{time}`, `{date}`, formats .NET, minuteur avec progression, valeurs d'intégration ; widgets processeur, mémoire, disque, réseau, ping, état de services | — | `LabelTemplateTests` |
 | Profil automatique par application | **Fait** (nom du programme au premier plan, par événement `SetWinEventHook`) | — | Manuel |
 | Raccourcis globaux (déclencher une touche depuis le clavier) | **Fait** : `GlobalHotkey` par bouton, `IHotkeyService` / `RegisterHotKey`, doublons et conflits signalés | Test réel à faire à la main (voir le bilan) | `AuditFixesTests` (plan, doublures) |
 | Démarrage automatique | **Fait** (clé Run de l'utilisateur) | — | Manuel |
-| Import / export | **Fait** : `.streamdak` (profil ou configuration complète), contrôles de sécurité | Import de profils Elgato : non (format non documenté) | `PackageTests` |
+| Import / export | **Fait** : `.streamdak` (profil ou configuration complète), contrôles de sécurité, secrets des requêtes web masqués ; sauvegardes avec aperçu avant restauration | Import de profils Elgato : non (format non documenté) | `PackageTests` |
 
 ## P2 — Extensibilité
 
 | Fonction | StreamDak | Approche envisagée |
 |---|---|---|
-| Plugins | Non | Étape 1 : actions « script » paramétrées, décrites par un manifeste JSON local (aucun code téléchargé). Étape 2 : processus séparés pilotés en JSON sur l'entrée/sortie standard, avec `IActionHandler` côté moteur. |
-| États multiples (bascule) | Non | Clé facultative `States` sur le bouton (changement de format à valider). |
+| Plugins | **Fait** (locaux) : assemblies du dossier `Plugins`, liste d'autorisation et empreinte (ADR 0011, 0030) | Manifeste JSON d'actions `script` paramétrées : proposé pour la v2.1 |
+| États multiples (bascule) | **Fait** : deux états, appui ou valeur d'intégration suivie (clé `States`, ADR 0042) | Plus de deux états : non |
+| Sélection multiple (édition) | **Fait** : *Sélectionner* ou Ctrl / Maj + clic, actions groupées en une annulation (ADR 0040) | Glisser de groupe : non (décision) |
 | Linux | Préparé (voir `ARCHITECTURE.md`) | Front Avalonia sur `Core/`, adaptateurs X11 / Wayland. |
 | Mode simulation | **Fait** : `--simulate` | — |
 
