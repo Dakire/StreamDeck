@@ -90,6 +90,8 @@ public sealed partial class DeckDocument
     public DeckConfig Config { get; private set; }
     /// <summary>Presse-papiers interne (copie indépendante d'un bouton), partagé par le deck et l'éditeur.</summary>
     public DeckButton? Clipboard { get; private set; }
+    /// <summary>Boutons copiés ensemble (sélection multiple), dans l'ordre de la grille ; null après une copie simple.</summary>
+    public IReadOnlyList<DeckButton>? ClipboardGroup { get; private set; }
 
     /// <summary>Chaque modification, après coup : sauvegarde automatique, deck, éditeur et paramètres s'y abonnent.</summary>
     public event Action<DocumentChange>? Changed;
@@ -415,6 +417,7 @@ public sealed partial class DeckDocument
         var b = Get(place, index);
         if (b == null) return false;
         Clipboard = ConfigStore.Clone(b);
+        ClipboardGroup = null;
         return true;
     }
 
@@ -425,7 +428,7 @@ public sealed partial class DeckDocument
         if (b == null) return OpResult.Fail("Rien à couper");
         var copy = ConfigStore.Clone(b);
         var result = ClearButton(place, index, "Couper le bouton");
-        if (result.Ok) Clipboard = copy;
+        if (result.Ok) { Clipboard = copy; ClipboardGroup = null; }
         return result;
     }
 
@@ -433,6 +436,7 @@ public sealed partial class DeckDocument
     public OpResult Paste(Place place, int index)
     {
         if (Clipboard == null) return OpResult.Fail("Le presse-papiers est vide");
+        if (ClipboardGroup is { Count: > 1 } group) return PasteGroup(place, index, group);
         var copy = ConfigStore.Clone(Clipboard);
         return PutButton(place, index, copy, "Coller le bouton");
     }
@@ -479,6 +483,125 @@ public sealed partial class DeckDocument
             }
             return OpResult.Success(startIndex);
         });
+    }
+
+    // ---------- sélection multiple : une seule étape d'annulation par opération (AUDIT-3 2.1) ----------
+
+    /// <summary>« 3 boutons », « 1 bouton ».</summary>
+    public static string Buttons(int count) => count == 1 ? "1 bouton" : $"{count} boutons";
+
+    List<int> Occupied(Place place, IEnumerable<int> indices) => indices.Distinct().Where(i => Get(place, i) != null).OrderBy(i => i).ToList();
+
+    /// <summary>Vide toutes ces cases ; les voisines gardent leur position.</summary>
+    public OpResult ClearButtons(Place place, IEnumerable<int> indices)
+    {
+        var at = Occupied(place, indices);
+        if (at.Count == 0) return OpResult.Fail("Rien à supprimer");
+        return Edit($"Supprimer {Buttons(at.Count)}", _ =>
+        {
+            var list = Container(place)!;
+            foreach (var i in at) Put(list, i, null);
+            Trim(list);
+            return OpResult.Success(at[0]);
+        });
+    }
+
+    /// <summary>Donne la même couleur de fond à tous ces boutons.</summary>
+    public OpResult RecolorButtons(Place place, IEnumerable<int> indices, string color)
+    {
+        var at = Occupied(place, indices);
+        if (at.Count == 0) return OpResult.Fail("Aucun bouton");
+        return Edit($"Couleur de {Buttons(at.Count)}", _ =>
+        {
+            foreach (var i in at) Get(place, i)!.Color = color;
+            return OpResult.Success(at[0]);
+        });
+    }
+
+    /// <summary>Copie ces boutons (dans l'ordre de la grille) dans le presse-papiers ; false s'il n'y en a aucun.</summary>
+    public bool CopyButtons(Place place, IEnumerable<int> indices)
+    {
+        var at = Occupied(place, indices);
+        if (at.Count == 0) return false;
+        var copies = at.Select(i => ConfigStore.Clone(Get(place, i)!)).ToList();
+        Clipboard = copies[0];
+        ClipboardGroup = copies.Count > 1 ? copies : null;
+        return true;
+    }
+
+    /// <summary>Colle un groupe : le premier à <paramref name="index"/> (case remplacée), les suivants dans les cases libres qui suivent.</summary>
+    OpResult PasteGroup(Place place, int index, IReadOnlyList<DeckButton> group) =>
+        Edit($"Coller {Buttons(group.Count)}", _ =>
+        {
+            var list = Container(place);
+            if (list == null || index < 0) return OpResult.Fail("Emplacement introuvable");
+            Put(list, index, ConfigStore.Clone(group[0]));
+            int at = index;
+            foreach (var b in group.Skip(1))
+            {
+                at = FirstEmptyIndex(place, at + 1);
+                Put(list, at, ConfigStore.Clone(b));
+            }
+            return OpResult.Success(index);
+        });
+
+    /// <summary>Copie ces boutons dans les cases libres qui suivent le dernier ; le résultat porte l'index de la première copie.</summary>
+    public OpResult DuplicateButtons(Place place, IEnumerable<int> indices)
+    {
+        var at = Occupied(place, indices);
+        if (at.Count == 0) return OpResult.Fail("Rien à dupliquer");
+        var copies = at.Select(i => ConfigStore.Clone(Get(place, i)!)).ToList();
+        return Edit($"Dupliquer {Buttons(at.Count)}", _ =>
+        {
+            var list = Container(place)!;
+            int first = -1, from = at[^1] + 1;
+            foreach (var b in copies)
+            {
+                int free = FirstEmptyIndex(place, from);
+                Put(list, free, b);
+                if (first < 0) first = free;
+                from = free + 1;
+            }
+            return OpResult.Success(first);
+        });
+    }
+
+    /// <summary>
+    /// Déplace ces boutons vers une autre grille (page, dossier, profil), dans ses premières cases libres et dans l'ordre. Refuse de déplacer un dossier
+    /// dans lui-même ou dans l'un de ses sous-dossiers.
+    /// </summary>
+    public OpResult MoveButtonsTo(Place src, IEnumerable<int> indices, Place dst)
+    {
+        var at = Occupied(src, indices);
+        if (at.Count == 0) return OpResult.Fail("Rien à déplacer");
+        if (src.Equals(dst)) return OpResult.Fail("Même emplacement");
+        if (at.Any(i => IsInside(dst, src, i))) return OpResult.Fail("Un dossier ne peut pas être déplacé dans lui-même");
+        if (Container(dst) == null) return OpResult.Fail("Emplacement introuvable");
+        return Edit($"Déplacer {Buttons(at.Count)}", _ =>
+        {
+            var from = Container(src)!;
+            var moved = at.Select(i => Take(from, i)!).ToList();
+            foreach (var i in at) Put(from, i, null);
+            Trim(from);
+            var to = Container(dst)!;
+            int first = -1, next = 0;
+            foreach (var b in moved)
+            {
+                int free = FirstEmptyIndex(dst, next);
+                Put(to, free, b);
+                if (first < 0) first = free;
+                next = free + 1;
+            }
+            return OpResult.Success(first);
+        });
+    }
+
+    /// <summary>true si <paramref name="dst"/> est le dossier <paramref name="index"/> de <paramref name="src"/> ou l'un de ses descendants.</summary>
+    static bool IsInside(Place dst, Place src, int index)
+    {
+        if (!string.Equals(dst.Profile, src.Profile, StringComparison.OrdinalIgnoreCase) || dst.Page != src.Page) return false;
+        var prefix = src.Path.Append(index).ToList();
+        return dst.Path.Count >= prefix.Count && dst.Path.Take(prefix.Count).SequenceEqual(prefix);
     }
 
     // ---------- favoris et récents ----------
