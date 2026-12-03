@@ -93,7 +93,7 @@ public partial class WebWidgetView : UserControl
         bool shown = _frame != null;
         if (shown) Unmount();   // la liste réutilise la vue pour une autre tuile : son cadre est rangé, celui de la nouvelle tuile est repris
         Attach();
-        if (shown && IsLoaded) Mount();
+        if (shown && IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
     }
 
     void Attach()
@@ -127,7 +127,7 @@ public partial class WebWidgetView : UserControl
             {
                 Unmount();   // le cadre mort est rangé puis écarté par Take
                 Attach();
-                if (IsLoaded) Mount();
+                if (IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
             }
             else Web?.CoreWebView2?.Reload();
         }
@@ -158,11 +158,11 @@ public partial class WebWidgetView : UserControl
     {
         if (_frame != null) return;
         Attach();
-        Mount();
+        FireAndForget.Run(MountAsync(), "Ouverture d'une page web");   // une erreur imprévue est journalisée, jamais fatale
     }
 
     /// <summary>Affiche le cadre de la tuile : celui qui était rangé (page déjà chargée), sinon un nouveau qui charge la page.</summary>
-    async void Mount()
+    async Task MountAsync()
     {
         if (_vm is not { Source: { } source } vm) return;
         _key = vm.FrameKey;
@@ -215,6 +215,18 @@ public partial class WebWidgetView : UserControl
         settings.IsStatusBarEnabled = false;
         settings.IsGeneralAutofillEnabled = false;
         settings.IsPasswordAutosaveEnabled = false;
+        settings.AreDefaultScriptDialogsEnabled = false;    // alert, confirm, prompt : dans le dialogue du deck, jamais une fenêtre (AUDIT-3 7.1)
+        core.ScriptDialogOpening += (_, a) => FireAndForget.Run(OnScriptDialogAsync(frame, a), "boîte de la page web");
+        core.LaunchingExternalUriScheme += (_, a) => FireAndForget.Run(OnExternalSchemeAsync(frame, a), "lien vers un programme");
+        core.BasicAuthenticationRequested += (_, a) => FireAndForget.Run(OnBasicAuthenticationAsync(frame, a), "identifiants de la page web");
+        core.FrameNavigationStarting += (_, a) =>
+        {
+            // Cadres internes (iframes) : même filtre que le cadre principal (AUDIT-3 7.3)
+            if (WebPagePolicy.IsFrameAddressAllowed(a.Uri)) return;
+            a.Cancel = true;
+            Log.Info($"Widget page web : cadre interne vers {HostOf(a.Uri)} REFUSÉ (ni http ni https)");
+        };
+        // Erreur de certificat : WebView2 affiche sa page d'erreur sans contournement possible, c'est le comportement voulu (ServerCertificateErrorDetected non géré)
         core.NewWindowRequested += (_, a) =>
         {
             // Jamais de fenêtre ni d'onglet. Un lien « nouvel onglet » (target="_blank", window.open) du même site ou vers une page de connexion s'ouvre
@@ -255,6 +267,116 @@ public partial class WebWidgetView : UserControl
             if (a.IsSuccess) frame.Vm?.Recover();
             else if (a.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) frame.Vm?.Fail("La page n'a pas pu être chargée : vérifie l'adresse et la connexion.");
         };
+    }
+
+    /// <summary>
+    /// <c>alert</c>, <c>confirm</c>, <c>prompt</c> (Q2, option 3) : le texte de la page est affiché dans le dialogue du deck, jamais interprété ; une seule boîte
+    /// à la fois, trois par minute au plus. Sans deck (cadre rangé) ou au-delà de la limite : refus silencieux (Annuler, texte vide).
+    /// </summary>
+    static async Task OnScriptDialogAsync(WebFrame frame, CoreWebView2ScriptDialogOpeningEventArgs a)
+    {
+        var deferral = a.GetDeferral();
+        try
+        {
+            if (frame.Vm is not { DialogRequested: { } show } vm || !vm.Dialogs.TryTake(DateTime.UtcNow))
+            {
+                Log.Info($"Widget page web : boîte {a.Kind} de {HostOf(a.Uri)} refusée");
+                return;
+            }
+            var host = HostOf(a.Uri);
+            var message = a.Message.Length > 2000 ? a.Message[..2000] + "…" : a.Message;
+            switch (a.Kind)
+            {
+                case CoreWebView2ScriptDialogKind.Alert:
+                    await show(DeckDialogViewModel.Information($"Message de {host}", message));
+                    a.Accept();
+                    break;
+                case CoreWebView2ScriptDialogKind.Confirm:
+                case CoreWebView2ScriptDialogKind.Beforeunload:
+                    if (await show(DeckDialogViewModel.Confirmation($"{host} demande", message, "OK", danger: false)) != null) a.Accept();
+                    break;
+                case CoreWebView2ScriptDialogKind.Prompt:
+                    if (await show(DeckDialogViewModel.Input($"{host} demande", message, a.DefaultText ?? "", "OK", allowEmpty: true)) is { } text)
+                    {
+                        a.ResultText = text;
+                        a.Accept();
+                    }
+                    break;
+            }
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            Log.Warn("Widget page web : boîte de la page interrompue : " + ex.Message);
+        }
+        finally { deferral.Complete(); }
+    }
+
+    /// <summary>Programmes confirmés pendant cette session (« hôte|schéma ») : pas de seconde question, rien n'est retenu après la fermeture (Q3).</summary>
+    static readonly System.Collections.Generic.HashSet<string> ConfirmedApps = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// Lien vers un programme (Q3, option 3) : la boîte du navigateur n'est jamais montrée. Liste fermée de programmes, depuis une page https du site
+    /// saisi, confirmé dans le deck la première fois de la session ; tout le reste est refusé et dit dans la tuile.
+    /// </summary>
+    static async Task OnExternalSchemeAsync(WebFrame frame, CoreWebView2LaunchingExternalUriSchemeEventArgs a)
+    {
+        a.Cancel = true;   // l'application lance elle-même le programme confirmé : WebView2 n'ouvre jamais sa propre boîte
+        if (!Uri.TryCreate(a.Uri, UriKind.Absolute, out var target)) return;
+        if (!WebPagePolicy.MayLaunch(target, a.InitiatingOrigin, frame.Source, out var app) || frame.Vm is not { DialogRequested: { } show } vm)
+        {
+            Log.Info($"Widget page web : lien vers un programme ({target.Scheme}:) depuis {HostOf(a.InitiatingOrigin)} refusé");
+            Notifier.Info("Ce lien ouvre un programme : refusé dans le deck");
+            return;
+        }
+        var deferral = a.GetDeferral();
+        try
+        {
+            var key = frame.Source.Host + "|" + target.Scheme;
+            if (!ConfirmedApps.Contains(key))
+            {
+                if (await show(DeckDialogViewModel.Confirmation($"Ouvrir {app} ?", $"{frame.Source.Host} veut ouvrir {app}.", $"Ouvrir {app}", danger: false)) == null) return;
+                ConfirmedApps.Add(key);
+            }
+            Log.Info($"Widget page web : {app} ouvert depuis {frame.Source.Host}");
+            vm.ExternalLaunchRequested?.Invoke(target);
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            Log.Warn("Widget page web : lien vers un programme interrompu : " + ex.Message);
+        }
+        finally { deferral.Complete(); }
+    }
+
+    /// <summary>
+    /// Authentification HTTP « de base » d'un cadre visible : identifiant et mot de passe saisis dans le dialogue du deck, remis à la page, jamais
+    /// enregistrés ni journalisés. Sans deck : annulée (la page affiche son refus).
+    /// </summary>
+    static async Task OnBasicAuthenticationAsync(WebFrame frame, CoreWebView2BasicAuthenticationRequestedEventArgs a)
+    {
+        var deferral = a.GetDeferral();
+        try
+        {
+            if (frame.Vm is not { DialogRequested: { } show })
+            {
+                a.Cancel = true;
+                return;
+            }
+            var host = HostOf(a.Uri);
+            var box = DeckDialogViewModel.Credentials($"Connexion à {host}", string.IsNullOrWhiteSpace(a.Challenge) ? "Ce site demande un identifiant." : $"Ce site demande un identifiant ({a.Challenge}).");
+            if (await show(box) is { } user)
+            {
+                a.Response.UserName = user;
+                a.Response.Password = box.Password;
+                Log.Info($"Widget page web : identifiants transmis à {host}");
+            }
+            else a.Cancel = true;
+            box.Password = "";
+        }
+        catch (Exception ex) when (ex is COMException or InvalidOperationException or ObjectDisposedException)
+        {
+            Log.Warn("Widget page web : authentification interrompue : " + ex.Message);
+        }
+        finally { deferral.Complete(); }
     }
 
     /// <summary>

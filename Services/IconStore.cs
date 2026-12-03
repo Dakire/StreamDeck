@@ -106,6 +106,26 @@ public static class IconStore
         return StoreBytes(EncodePng(source));
     }
 
+    /// <summary>
+    /// Recadre une image enregistrée en carré centré (le côté = la plus petite dimension) et enregistre le résultat sous un nouveau nom ; l'image
+    /// d'origine reste en place (annuler la modification du bouton la retrouve). Retourne null si l'image est déjà carrée ou illisible.
+    /// </summary>
+    public static string? CropSquare(string? name)
+    {
+        if (!IsValidName(name) || Resolve(name) is not { } path || !File.Exists(path)) return null;
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var frame = DecodeLargest(stream);
+        int side = Math.Min(frame.PixelWidth, frame.PixelHeight);
+        if (side <= 0 || frame.PixelWidth == frame.PixelHeight) return null;
+        var square = new CroppedBitmap(frame, new System.Windows.Int32Rect((frame.PixelWidth - side) / 2, (frame.PixelHeight - side) / 2, side, side));
+        square.Freeze();
+        return Store(square);
+    }
+
+    /// <summary>true si l'image enregistrée n'est pas carrée (le recadrage a un sens) ; false si absente ou illisible.</summary>
+    public static bool IsNotSquare(string? name) =>
+        Load(name) is BitmapSource b && b.PixelWidth != b.PixelHeight;
+
     /// <summary>Encode une image en PNG (sans la redimensionner).</summary>
     public static byte[] EncodePng(BitmapSource source)
     {

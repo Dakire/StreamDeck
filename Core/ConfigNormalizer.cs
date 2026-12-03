@@ -68,8 +68,14 @@ public static class ConfigNormalizer
             NormalizePages(profile, warnings);
         }
 
+        // Bascules : un identifiant par bascule (deux boutons copiés l'un de l'autre ne partagent pas leur état)
+        var toggleIds = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var b in cfg.Profiles.SelectMany(p => p.Pages).SelectMany(p => DeckDocument.AllButtons(p.Buttons)))
+            if (b.States is { } s && !toggleIds.Add(s.Id)) { s.Id = ToggleStates.NewId(); toggleIds.Add(s.Id); }
+
         if (cfg.Monitor < -1) cfg.Monitor = -1;
         if (string.IsNullOrWhiteSpace(cfg.MonitorDevice)) cfg.MonitorDevice = null;
+        cfg.LogLevel = LogLevels.Normalize(cfg.LogLevel);
         cfg.Columns = Math.Clamp(cfg.Columns, 0, 20);
         cfg.Rows = Math.Clamp(cfg.Rows, 0, 20);
         cfg.Spacing = double.IsFinite(cfg.Spacing) ? Math.Clamp(cfg.Spacing, 0, 80) : 14;
@@ -136,6 +142,27 @@ public static class ConfigNormalizer
         }
     }
 
+    /// <summary>Bascule à deux états : retirée d'un dossier ou d'un widget, champs vides ramenés à « absent », identifiant créé s'il manque.</summary>
+    static void NormalizeStates(DeckButton b)
+    {
+        if (b.States is not { } s) return;
+        if (b.IsFolder || b.Widget != null) { b.States = null; return; }
+        s.Alternate ??= new DeckButtonState();
+        var alt = s.Alternate;
+        if (string.IsNullOrWhiteSpace(alt.Icon)) alt.Icon = null;
+        if (string.IsNullOrWhiteSpace(alt.Color)) alt.Color = null;
+        if (string.IsNullOrWhiteSpace(alt.TextColor)) alt.TextColor = null;
+        if (alt.Actions != null)
+        {
+            alt.Actions = alt.Actions.Where(a => a != null).ToList();
+            foreach (var a in alt.Actions) { a.Type ??= ""; a.Value ??= ""; }
+            if (alt.Actions.Count == 0) alt.Actions = null;
+        }
+        s.Source = string.IsNullOrWhiteSpace(s.Source) ? null : s.Source.Trim();
+        s.OnValue = string.IsNullOrWhiteSpace(s.OnValue) ? null : s.OnValue.Trim();
+        if (string.IsNullOrWhiteSpace(s.Id) || s.Id.Length > 64) s.Id = ToggleStates.NewId();
+    }
+
     /// <summary>Répare une liste de boutons (valeurs nulles, positions de titre ou d'image inconnues, dossiers trop profonds dont le contenu est remonté) ; <paramref name="depth"/> : profondeur du dossier courant.</summary>
     public static List<DeckButton> NormalizeButtons(List<DeckButton>? buttons, int depth, List<string> warnings)
     {
@@ -153,6 +180,7 @@ public static class ConfigNormalizer
             if (string.IsNullOrWhiteSpace(b.ImagePath)) b.ImagePath = null;
             if (string.IsNullOrWhiteSpace(b.TextColor)) b.TextColor = null;
             NormalizeWidget(b);
+            NormalizeStates(b);
 
             if (b.IsFolder)
             {

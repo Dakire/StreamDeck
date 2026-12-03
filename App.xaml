@@ -3,7 +3,8 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:vm="clr-namespace:StreamDak.ViewModels"
-             xmlns:controls="clr-namespace:StreamDak.Controls">
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:b="clr-namespace:StreamDak.Behaviors">
   <Application.Resources>
     <ResourceDictionary>
     <ResourceDictionary.MergedDictionaries>
@@ -19,7 +20,7 @@
     <!-- ===== Deck tactile ===== -->
 
     <!-- Touche du deck (MD3) : corps teinté (Background) et liseré de sa couleur (BorderBrush), sans ombre : l'élévation se lit par le ton.
-         Couches d'état : survol 8 %, appui 12 %. L'appui répond immédiatement (50 ms) : l'action part au relâchement, l'animation ne la retarde jamais. -->
+         Couches d'état : survol 8 %, appui 12 %, de la couleur du contenu (Foreground : texte de la touche), visibles sur une touche claire comme sombre. L'appui répond immédiatement (50 ms) : l'action part au relâchement, l'animation ne la retarde jamais. -->
     <Style x:Key="DeckButton" TargetType="Button">
       <Setter Property="Focusable" Value="False"/>
       <Setter Property="Foreground" Value="White"/>
@@ -32,12 +33,36 @@
               <Grid.RenderTransform><ScaleTransform x:Name="Scale" ScaleX="1" ScaleY="1"/></Grid.RenderTransform>
               <Border x:Name="Card" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
-              <Border x:Name="Hover" CornerRadius="{TemplateBinding Tag}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Hover" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
               <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
+                <Trigger.EnterActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="0.96" Duration="0:0:0.05"/>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="0.96" Duration="0:0:0.05"/>
+                      <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0.12" Duration="0:0:0.05"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.EnterActions>
+                <Trigger.ExitActions>
+                  <BeginStoryboard>
+                    <Storyboard>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleX" To="1" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="Scale" Storyboard.TargetProperty="ScaleY" To="1" Duration="0:0:0.22">
+                        <DoubleAnimation.EasingFunction><BackEase EasingMode="EaseOut" Amplitude="0.5"/></DoubleAnimation.EasingFunction>
+                      </DoubleAnimation>
+                      <DoubleAnimation Storyboard.TargetName="Press" Storyboard.TargetProperty="Opacity" To="0" Duration="0:0:0.25"/>
+                    </Storyboard>
+                  </BeginStoryboard>
+                </Trigger.ExitActions>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Trigger.EnterActions>
                   <BeginStoryboard>
                     <Storyboard>
@@ -83,14 +108,18 @@
             <Grid>
               <Border x:Name="Card" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="1"/>
-              <Border x:Name="Hover" CornerRadius="{TemplateBinding Tag}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Hover" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
               <ContentPresenter HorizontalAlignment="Stretch" VerticalAlignment="Stretch"/>
-              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
               <Border x:Name="PressRing" CornerRadius="{TemplateBinding Tag}" BorderBrush="{DynamicResource DeckFocus}" BorderThickness="3"
                       Visibility="Collapsed" IsHitTestVisible="False"/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Press" Property="Opacity" Value="0.2"/>
+                <Setter TargetName="PressRing" Property="Visibility" Value="Visible"/>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Setter TargetName="Press" Property="Opacity" Value="0.2"/>
                 <Setter TargetName="PressRing" Property="Visibility" Value="Visible"/>
               </Trigger>
@@ -120,7 +149,7 @@
             <Grid>
               <Border CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Background}"
                       BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"/>
-              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="White" Opacity="0" IsHitTestVisible="False"/>
+              <Border x:Name="Press" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
               <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}"
                                 VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
             </Grid>
@@ -129,6 +158,9 @@
                 <Setter TargetName="Press" Property="Opacity" Value="0.08"/>
               </Trigger>
               <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Press" Property="Opacity" Value="0.18"/>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Setter TargetName="Press" Property="Opacity" Value="0.18"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -153,6 +185,9 @@
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">
+                <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource DeckAccentText}"/>
+              </Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True">
                 <Setter TargetName="Frame" Property="Stroke" Value="{DynamicResource DeckAccentText}"/>
               </Trigger>
             </ControlTemplate.Triggers>
@@ -182,7 +217,7 @@
       <Setter Property="CornerRadius" Value="18"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="Margin" Value="0,0,5,5"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
     </Style>
 
@@ -226,21 +261,21 @@
 
     <Style x:Key="EditorCaption" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="2,6,0,3"/>
     </Style>
 
     <Style x:Key="EditorHint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
-      <Setter Property="FontSize" Value="11"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
       <Setter Property="Margin" Value="2,2,0,0"/>
     </Style>
 
     <Style x:Key="EditorInput" TargetType="ui:TextBox" BasedOn="{StaticResource {x:Type ui:TextBox}}">
       <Setter Property="MinHeight" Value="36"/>
-      <Setter Property="FontSize" Value="13"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
       <Setter Property="Padding" Value="10,5"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
     </Style>

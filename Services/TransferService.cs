@@ -22,8 +22,8 @@ public static class TransferService
     {
         try
         {
-            ProfilePackage.ExportProfile(profile, path);
-            Notifier.Success($"Profil « {profile.Name} » exporté");
+            int masked = ProfilePackage.ExportProfile(profile, path);
+            Notifier.Success($"Profil « {profile.Name} » exporté" + MaskedNote(masked));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
@@ -36,14 +36,22 @@ public static class TransferService
     {
         try
         {
-            ProfilePackage.ExportConfig(cfg, path);
-            Notifier.Success("Configuration exportée");
+            int masked = ProfilePackage.ExportConfig(cfg, path);
+            Notifier.Success("Configuration exportée" + MaskedNote(masked));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Notifier.Error("Export impossible : " + ex.Message);
         }
     }
+
+    /// <summary>Complément du bandeau d'export quand des secrets ont été masqués.</summary>
+    internal static string MaskedNote(int masked) => masked switch
+    {
+        0 => "",
+        1 => " (1 adresse ou jeton secret masqué : à ressaisir après import)",
+        _ => $" ({masked} adresses ou jetons secrets masqués : à ressaisir après import)",
+    };
 
     /// <summary>Importe un profil. Retourne le nom du profil ajouté, ou null (annulé ou refusé : l'erreur est notifiée).</summary>
     public static async Task<string?> ImportProfileAsync(IConfirm ui, DeckDocument doc, string path)

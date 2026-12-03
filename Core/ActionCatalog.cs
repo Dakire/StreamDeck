@@ -259,17 +259,93 @@ public static class ActionCatalog
         lock (Gate) return Extra.GetValueOrDefault(id);
     }
 
-    /// <summary>Recherche instantanée : tous les mots doivent figurer dans le nom, la description, la catégorie ou les mots-clés (sans accents ni casse).</summary>
-    public static IEnumerable<CatalogAction> Search(string? query, IEnumerable<CatalogAction>? source = null)
+    /// <summary>
+    /// Recherche instantanée, triée par pertinence (<see cref="Rank"/>) : chaque mot doit figurer dans le nom, la description, la catégorie ou les
+    /// mots-clés, sans accents ni casse, avec une faute de frappe tolérée sur les mots d'au moins 4 lettres (2 à partir de 8).
+    /// </summary>
+    public static IEnumerable<CatalogAction> Search(string? query, IEnumerable<CatalogAction>? source = null) => Rank(query, source);
+
+    /// <summary>Texte replié d'une entrée, calculé une fois par entrée (pas à chaque frappe).</summary>
+    sealed record Folded(string Name, string[] NameWords, string Hay, string[] HayWords);
+
+    static readonly System.Runtime.CompilerServices.ConditionalWeakTable<CatalogAction, Folded> FoldedCache = new();
+
+    static Folded FoldedOf(CatalogAction a) => FoldedCache.GetValue(a, x =>
+    {
+        var name = Fold(x.Name);
+        var hay = Fold($"{x.Name} {x.Description} {x.Category} {x.Keywords}");
+        return new Folded(name, Words(name), hay, Words(hay));
+    });
+
+    static readonly char[] WordSeparators = new[] { ' ', '-', '\'', '’', '/', '.', ',', '(', ')', ':', '«', '»' };
+
+    static string[] Words(string folded) => folded.Split(WordSeparators, StringSplitOptions.RemoveEmptyEntries);
+
+    /// <summary>
+    /// Entrées qui correspondent à <paramref name="query"/>, les plus pertinentes d'abord : mot exact du nom, début d'un mot du nom, nom, autre texte,
+    /// puis mot à une faute près. À score égal, l'ordre du catalogue est gardé. Une requête vide rend tout, dans l'ordre du catalogue.
+    /// </summary>
+    public static IReadOnlyList<CatalogAction> Rank(string? query, IEnumerable<CatalogAction>? source = null)
     {
         source ??= All;
-        var words = Fold(query ?? "").Split(' ', StringSplitOptions.RemoveEmptyEntries);
-        if (words.Length == 0) return source;
-        return source.Where(a =>
+        var words = Words(Fold(query ?? ""));
+        if (words.Length == 0) return source.ToList();
+        var scored = new List<(CatalogAction Action, int Score, int Order)>();
+        int order = 0;
+        foreach (var a in source)
         {
-            var hay = Fold($"{a.Name} {a.Description} {a.Category} {a.Keywords}");
-            return words.All(hay.Contains);
-        });
+            var f = FoldedOf(a);
+            int total = 0;
+            foreach (var w in words)
+            {
+                int score = WordScore(w, f);
+                if (score == 0) { total = 0; break; }
+                total += score;
+            }
+            if (total > 0) scored.Add((a, total, order));
+            order++;
+        }
+        return scored.OrderByDescending(x => x.Score).ThenBy(x => x.Order).Select(x => x.Action).ToList();
+    }
+
+    /// <summary>
+    /// Pertinence d'un mot de la requête pour une entrée (0 : absent) : mot exact du nom, début d'un mot du nom, nom, début d'un autre mot, autre texte,
+    /// puis mot du nom à une faute près, enfin autre mot à une faute près (une faute dans le nom compte plus qu'une faute dans la description).
+    /// </summary>
+    static int WordScore(string w, Folded f)
+    {
+        if (f.NameWords.Contains(w)) return 12;
+        if (f.NameWords.Any(n => n.StartsWith(w, StringComparison.Ordinal))) return 10;
+        if (f.Name.Contains(w, StringComparison.Ordinal)) return 8;
+        if (f.HayWords.Any(n => n.StartsWith(w, StringComparison.Ordinal))) return 6;
+        if (f.Hay.Contains(w, StringComparison.Ordinal)) return 4;
+        int tolerance = w.Length >= 8 ? 2 : w.Length >= 4 ? 1 : 0;
+        if (tolerance == 0) return 0;
+        bool Near(string n) => Math.Abs(n.Length - w.Length) <= tolerance && EditDistance(n, w, tolerance) <= tolerance;
+        if (f.NameWords.Any(Near)) return 3;
+        return f.HayWords.Any(Near) ? 1 : 0;
+    }
+
+    /// <summary>Distance d'édition (insertion, suppression, substitution, inversion de deux lettres voisines), arrêtée au-delà de <paramref name="max"/>.</summary>
+    public static int EditDistance(string a, string b, int max = int.MaxValue)
+    {
+        var d = new int[a.Length + 1, b.Length + 1];
+        for (int i = 0; i <= a.Length; i++) d[i, 0] = i;
+        for (int j = 0; j <= b.Length; j++) d[0, j] = j;
+        for (int i = 1; i <= a.Length; i++)
+        {
+            int rowMin = int.MaxValue;
+            for (int j = 1; j <= b.Length; j++)
+            {
+                int cost = a[i - 1] == b[j - 1] ? 0 : 1;
+                int v = Math.Min(Math.Min(d[i - 1, j] + 1, d[i, j - 1] + 1), d[i - 1, j - 1] + cost);
+                if (i > 1 && j > 1 && a[i - 1] == b[j - 2] && a[i - 2] == b[j - 1]) v = Math.Min(v, d[i - 2, j - 2] + 1);
+                d[i, j] = v;
+                rowMin = Math.Min(rowMin, v);
+            }
+            if (rowMin > max) return max + 1;
+        }
+        return d[a.Length, b.Length];
     }
 
     /// <summary>Texte sans accents ni majuscules, pour une recherche tolérante (« reseau » trouve « Réseau »).</summary>

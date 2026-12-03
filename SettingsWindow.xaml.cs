@@ -3,7 +3,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
 using Microsoft.Extensions.DependencyInjection;
-using StreamDak.Controls;
 using StreamDak.ViewModels;
 
 namespace StreamDak;
@@ -109,8 +108,37 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
     bool _closed;
 
     /// <inheritdoc/>
-    public Task<bool> ConfirmAsync(string title, string message, string confirmText, bool danger = false) =>
-        Task.FromResult(PromptWindow.Confirm(this, title, message, confirmText, danger));
+    public async Task<bool> ConfirmAsync(string title, string message, string confirmText, bool danger = false)
+    {
+        // Dans la fenêtre (AUDIT-3 3.5) : plus de fenêtre modale séparée ; le bouton de validation reçoit le focus clavier
+        var answer = _vm.ConfirmInWindowAsync(title, message, confirmText, danger);
+        await Dispatcher.InvokeAsync(() => DialogOk.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        return await answer;
+    }
+
+    /// <inheritdoc/>
+    public async Task<bool> ConfirmWithPreviewAsync(DeckDialogViewModel box)
+    {
+        var answer = _vm.ShowInWindowAsync(box);
+        await Dispatcher.InvokeAsync(() => DialogOk.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
+        return await answer;
+    }
+
+    /// <summary>Une section choisie dans la liste : la page défile jusqu'à sa carte (en haut de la zone visible).</summary>
+    void OnSectionSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        if (SectionList.SelectedItem is SettingsSectionViewModel section) ScrollToSection(section.Id);
+    }
+
+    /// <summary>Fait défiler jusqu'à la carte d'une section ; false si elle est masquée ou introuvable.</summary>
+    internal bool ScrollToSection(string id)
+    {
+        var card = CardsPanel.Children.OfType<FrameworkElement>().FirstOrDefault(c => Equals(c.Tag, id));
+        if (card is not { Visibility: Visibility.Visible }) return false;
+        var top = card.TransformToAncestor(CardsPanel).Transform(new Point()).Y;
+        Scroller.ScrollToVerticalOffset(Math.Max(0, top - 8));
+        return true;
+    }
 
     /// <inheritdoc/>
     public string? PickOpenFile(string title, string filter)

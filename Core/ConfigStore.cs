@@ -77,7 +77,8 @@ public static class ConfigStore
     /// <param name="Config">Configuration normalisée.</param>
     /// <param name="Migrated">true si l'ancien format vient d'être converti (et réécrit).</param>
     /// <param name="Warnings">Réparations effectuées, à signaler à l'utilisateur.</param>
-    public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings);
+    /// <param name="Created">true si config.json n'existait pas : premier lancement (configuration par défaut).</param>
+    public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings, bool Created = false);
 
     static string? _lastWrittenHash;
 
@@ -92,7 +93,7 @@ public static class ConfigStore
         {
             var def = DefaultConfig();
             Save(def);
-            return new LoadResult(def, false, Array.Empty<string>());
+            return new LoadResult(def, false, Array.Empty<string>(), Created: true);
         }
         var text = File.ReadAllText(FilePath);
         var cfg = Parse(text, out var info);

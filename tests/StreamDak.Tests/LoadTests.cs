@@ -1,6 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Linq;
+using Microsoft.Extensions.DependencyInjection;
 using StreamDak.ViewModels;
 using Xunit;
 
@@ -70,5 +71,70 @@ public class LoadTests
         // Un changement de page reste court ; la fermeture d'une fenêtre (Mica, ramasse-miettes d'une suite chargée) est jugée plus largement
         Assert.True(slowestPage < 250, $"changement de page le plus lent : {slowestPage} ms");
         Assert.True(slowestClose < 1500, $"fermeture de fenêtre la plus lente : {slowestClose} ms");
+    }
+
+    /// <summary>
+    /// Session longue simulée (AUDIT-3 6.4) : vraie fenêtre du deck hors écran (mise en page comprise), changements de page et éditions par milliers,
+    /// rechargements à chaud répétés, deck masqué puis réaffiché (veille et réveil), écrans qui changent. Les ressources doivent rester stables.
+    /// </summary>
+    [Fact]
+    public void ALongSessionWithRenderingReloadsSleepAndScreenChangesKeepsResourcesStable()
+    {
+        var cfg = ConfigStore.DefaultConfig();
+        cfg.Fullscreen = false;
+        _host.Reset(cfg);
+        var win = _host.Run(() =>
+        {
+            var w = new MainWindow(_host.Services) { WindowStartupLocation = System.Windows.WindowStartupLocation.Manual, Left = -30000, Top = -30000, Width = 1280, Height = 720, ShowInTaskbar = false };
+            w.Show();
+            return w;
+        });
+        _host.Settle();
+        try
+        {
+            var vm = _host.Run(() => (MainViewModel)win.DataContext);
+            bool ci = Environment.GetEnvironmentVariable("CI") == "true";
+            void Round(int i)
+            {
+                var tabs = vm.Tabs.ToList();
+                tabs[i % tabs.Count].Command.Execute(null);
+                if (i % 4 == 0) _host.Document.UpdateButton(new Place("Principal", 0), 0, b => b.Label = "Lecture " + (i % 7), "Titre");
+                ((System.Windows.FrameworkElement)win.Content).UpdateLayout();
+            }
+            for (int i = 0; i < 100; i++) _host.Run(() => Round(i));   // chauffe
+            _host.Settle();
+            lock (_host.Bindings.Messages) _host.Bindings.Messages.Clear();
+            var before = Snapshot();
+
+            int rounds = ci ? 600 : 2000;
+            // Pas de seuil de durée ici : dans la suite complète, les fenêtres et decks laissés par d'autres scénarios partagent le fil d'interface et faussent
+            // la mesure (moins de 50 ms seul, plusieurs centaines dans la suite). La durée d'un changement de page est mesurée isolément par
+            // BenchmarkTests.DeckNavigationBenchmark et, côté ViewModel, par le test ci-dessus.
+            for (int i = 0; i < rounds; i++)
+            {
+                _host.Run(() => Round(i));
+                if (i % 50 == 0)
+                {
+                    _host.Run(() =>
+                    {
+                        _host.Persistence.Flush();
+                        _host.Persistence.ReloadFromDisk();                      // rechargement à chaud
+                        vm.SetActive(false);                                     // deck masqué (veille)
+                        vm.SetActive(true);                                      // réveil
+                        _host.Services.GetRequiredService<DisplayService>().RaiseChanged();   // écran branché ou débranché
+                    });
+                }
+            }
+            for (int i = 0; i < 3; i++) _host.Settle();
+            var after = Snapshot();
+
+            double growthMb = (after.Memory - before.Memory) / 1048576.0;
+            Assert.True(growthMb < 40, $"mémoire : +{growthMb:0.0} Mo après la session");
+            Assert.True(after.Threads - before.Threads < 25, $"threads : +{after.Threads - before.Threads}");
+            Assert.True(after.Handles - before.Handles < 300, $"handles : +{after.Handles - before.Handles}");
+            // Une touche remplacée par une case vide ne doit jamais relier le gabarit d'une touche à une case vide (erreurs de liaison, travail perdu)
+            lock (_host.Bindings.Messages) Assert.True(_host.Bindings.Messages.Count == 0, $"{_host.Bindings.Messages.Count} erreurs de liaison, dont : {_host.Bindings.Messages.FirstOrDefault()}");
+        }
+        finally { _host.Run(win.Close); }
     }
 }

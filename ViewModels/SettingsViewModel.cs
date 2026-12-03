@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using Wpf.Ui.Controls;
 using System.Windows.Input;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
@@ -27,6 +29,28 @@ public interface ISettingsShell : IConfirm
     string? PickOpenFile(string title, string filter);
     /// <summary>Choisit un fichier à écrire ; null si l'utilisateur annule.</summary>
     string? PickSaveFile(string title, string filter, string defaultName);
+
+    /// <summary>Confirmation avec aperçu (restauration d'une sauvegarde) : par défaut, la confirmation simple.</summary>
+    Task<bool> ConfirmWithPreviewAsync(DeckDialogViewModel box) => ConfirmAsync(box.Title, box.Message, box.ConfirmText, box.IsDanger);
+}
+
+/// <summary>Section des paramètres : entrée de la liste de gauche, masquée par la recherche si elle ne correspond pas.</summary>
+public sealed partial class SettingsSectionViewModel : ObservableObject
+{
+    /// <summary>Section : identifiant (liaison), titre, icône et mots-clés de la recherche.</summary>
+    public SettingsSectionViewModel(string id, string title, SymbolRegular symbol, string keywords) { Id = id; Title = title; Symbol = symbol; Keywords = keywords; }
+    /// <summary>Identifiant stable.</summary>
+    public string Id { get; }
+    /// <summary>Titre affiché.</summary>
+    public string Title { get; }
+    /// <summary>Icône de la liste.</summary>
+    public SymbolRegular Symbol { get; }
+    /// <summary>Mots-clés : ce que contient la section (réglages, synonymes).</summary>
+    public string Keywords { get; }
+    /// <summary>false si la recherche l'écarte, ou si la section n'a rien à montrer (<see cref="Available"/>).</summary>
+    [ObservableProperty] bool _isVisible = true;
+    /// <summary>false : section sans contenu (aucune intégration chargée), jamais affichée.</summary>
+    public bool Available { get; set; } = true;
 }
 
 /// <summary>Réglages de l'application. Tout ce qui est affiché agit réellement : chaque changement est appliqué tout de suite et enregistré.</summary>
@@ -59,6 +83,68 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] bool _liftDragEnabled = true;
     [ObservableProperty] bool _swipePagesEnabled = true;
     [ObservableProperty] double? _liftDelayMs = ThemeOverrideKeys.DefaultLiftDelayMs;
+    [ObservableProperty] int _logLevelIndex;
+
+    /// <summary>Niveaux du journal proposés (Paramètres › Diagnostic), dans l'ordre de <see cref="LogLevelValues"/>.</summary>
+    public static IReadOnlyList<string> LogLevelOptions { get; } = new[] { "Normal (informations)", "Détaillé (débogage)", "Court (avertissements et erreurs)" };
+    static readonly string?[] LogLevelValues = { null, LogLevels.Debug, LogLevels.Warning };
+    /// <summary>true si la variable <c>STREAMDAK_LOG_LEVEL</c> impose le niveau : le choix est grisé et l'explique.</summary>
+    public bool LogLevelLocked { get; } = !string.IsNullOrWhiteSpace(AppHost.LogLevelVariable);
+
+    // ---------- navigation et recherche (AUDIT-3 3.4) ----------
+
+    /// <summary>Sections des paramètres, dans l'ordre de la page : liste de gauche et filtre de la recherche.</summary>
+    public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = new SettingsSectionViewModel[]
+    {
+        new("appearance", "Apparence", SymbolRegular.PaintBrush24, "thème sombre clair amoled couleurs fond d'écran image animations icônes emoji"),
+        new("deck", "Affichage du deck", SymbolRegular.Grid24, "écran plein écran premier plan colonnes lignes espacement grille moniteur"),
+        new("devices", "Périphériques", SymbolRegular.Desktop24, "écrans moniteurs branchés tablette"),
+        new("startup", "Démarrage", SymbolRegular.Power24, "lancer avec windows ouverture de session"),
+        new("updates", "Mises à jour", SymbolRegular.ArrowSync24, "version nouvelle bêta installer rechercher automatique"),
+        new("integrations", "Intégrations", SymbolRegular.PlugConnected24, "obs twitch discord hue elgato sonar notion google teams connecteur jeton compte"),
+        new("touch", "Toucher", SymbolRegular.HandLeft24, "appui long glisser balayage pages délai web économie"),
+        new("backups", "Sauvegardes", SymbolRegular.History24, "restaurer exporter importer copie nombre"),
+        new("shortcuts", "Raccourcis clavier", SymbolRegular.Keyboard24, "clavier éditeur touches ctrl"),
+        new("diagnostic", "Diagnostic", SymbolRegular.Stethoscope24, "journal log niveau débogage mémoire pauses copier"),
+        new("about", "À propos", SymbolRegular.Info24, "version dossier configuration"),
+    };
+
+    /// <summary>Section par identifiant (liaison XAML : <c>{Binding [deck].IsVisible}</c>).</summary>
+    public SettingsSectionViewModel this[string id] => Sections.First(s => s.Id == id);
+
+    /// <summary>Texte de la recherche : ne garde que les sections dont le titre ou les mots-clés contiennent tous les mots (accents et casse ignorés).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSectionFound))] string _settingsSearch = "";
+
+    /// <summary>true si la recherche ne trouve aucune section.</summary>
+    public bool NoSectionFound => Sections.All(s => !s.IsVisible);
+
+    partial void OnSettingsSearchChanged(string value)
+    {
+        var words = ActionCatalog.Fold(value).Split(' ', StringSplitOptions.RemoveEmptyEntries);
+        foreach (var section in Sections)
+        {
+            var hay = ActionCatalog.Fold(section.Title + " " + section.Keywords);
+            section.IsVisible = section.Available && words.All(w => hay.Contains(w, StringComparison.Ordinal));
+        }
+    }
+
+    /// <summary>Boîte de dialogue affichée dans la fenêtre des paramètres (jamais une fenêtre modale séparée, AUDIT-3 3.5).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDialog))] DeckDialogViewModel? _dialog;
+    /// <summary>true si une boîte est affichée.</summary>
+    public bool HasDialog => Dialog != null;
+
+    /// <summary>Affiche une confirmation dans la fenêtre et attend la réponse (une seule à la fois : la précédente est abandonnée).</summary>
+    public Task<bool> ConfirmInWindowAsync(string title, string message, string confirmText, bool danger) =>
+        ShowInWindowAsync(DeckDialogViewModel.Confirmation(title, message, confirmText, danger));
+
+    /// <summary>Affiche cette boîte dans la fenêtre et attend la réponse (true : validée).</summary>
+    public async Task<bool> ShowInWindowAsync(DeckDialogViewModel dialog)
+    {
+        Dialog?.Abandon();
+        Dialog = dialog;
+        try { return await dialog.Result != null; }
+        finally { if (Dialog == dialog) Dialog = null; }
+    }
 
     /// <summary>Éditeur de thème : thèmes prédéfinis, couleurs, aperçu, avertissements.</summary>
     public ThemeEditorViewModel ThemeEditor { get; }
@@ -136,6 +222,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             var k = key;
             ThemeChoices.Add(new ChoiceViewModel(label, () => SetTheme(k)));
         }
+        this["integrations"].Available = Integrations.Count > 0;
+        OnSettingsSearchChanged("");
         Load();
         RefreshDiagnostic();
         _doc.Changed += OnChanged;
@@ -145,6 +233,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Se désabonne du document et des écrans (fermeture de la fenêtre).</summary>
     public void Dispose()
     {
+        Dialog?.Abandon();
         _doc.Changed -= OnChanged;
         _displays.Changed -= RefreshDevices;
         ThemeEditor.Dispose();
@@ -175,6 +264,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             SwipePagesEnabled = !c.SwipePagesDisabled;
             LiftDelayMs = ThemeOverrideKeys.LiftDelay(c);
             EmojiIcons = c.IconStyle == "emoji";
+            LogLevelIndex = Math.Max(0, Array.IndexOf(LogLevelValues, LogLevels.Normalize(c.LogLevel)));
             CustomBackground = !string.Equals(c.Background, Theme.DefaultBackground, StringComparison.OrdinalIgnoreCase);
             Background = c.Background;
             BackgroundError = "";
@@ -273,6 +363,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     partial void OnAlwaysOnTopChanged(bool value) => Set(c => c.AlwaysOnTop = value, "Toujours au premier plan");
     partial void OnReduceMotionChanged(bool value) => Set(c => c.ReduceMotion = value, "Animations");
     partial void OnEconomyModeChanged(bool value) => Set(c => c.EconomyMode = value, "Mode économie");
+    partial void OnLogLevelIndexChanged(int value)
+    {
+        if (_loading || value < 0 || value >= LogLevelValues.Length) return;
+        var level = LogLevelValues[value];
+        Set(c => c.LogLevel = level, "Niveau du journal");
+        AppHost.ApplyLogLevel(level);
+    }
     partial void OnWebIdleSecondsChanged(double? value)
     {
         if (_loading) return;
@@ -327,6 +424,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             WorkingSetBytes = self.WorkingSet64,
             WebView = WindowsPlatform.MeasureChildProcesses("msedgewebview2"),
             Uptime = DateTime.Now - Started,
+            StartupMilliseconds = App.StartupMilliseconds,
             EconomyMode = _doc.Config.EconomyMode,
             Pauses = UiPauses.Snapshot(),
             Integrations = _integrationManager.Integrations
@@ -434,11 +532,34 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         if (await TransferService.ImportConfigAsync(_shell, _doc, path)) { _loading = false; Load(); }
     }
 
+    /// <summary>
+    /// Aperçu avant restauration (lot 9) : ce qui change (profils, pages, boutons) et la première page de la sauvegarde, dans la fenêtre des paramètres.
+    /// Une sauvegarde illisible est signalée sans rien remplacer.
+    /// </summary>
+    internal static DeckDialogViewModel? RestorePreview(DeckConfig current, string path, DateTime time)
+    {
+        DeckConfig backup;
+        try { backup = ConfigStore.LoadBackup(path); }
+        catch (Exception ex) when (ex is System.IO.InvalidDataException or System.IO.IOException or UnauthorizedAccessException)
+        {
+            Notifier.Error("Sauvegarde illisible : " + ex.Message);
+            return null;
+        }
+        var diff = ConfigDiff.Compare(current, backup);
+        var profile = backup.Profiles.FirstOrDefault(p => string.Equals(p.Name, backup.ActiveProfile, StringComparison.OrdinalIgnoreCase)) ?? backup.Profiles.FirstOrDefault();
+        int columns = Math.Clamp(profile?.Columns > 0 ? profile.Columns : 5, 1, 8), rows = Math.Clamp(profile?.Rows > 0 ? profile.Rows : 3, 1, 4);
+        var buttons = profile?.Pages.FirstOrDefault()?.Buttons ?? new();
+        var tiles = Enumerable.Range(0, columns * rows)
+            .Select(i => i < buttons.Count && buttons[i] is { Blank: false } b ? TileFaceData.From(b) : TileFaceData.Empty).ToList();
+        var title = profile == null ? "Aperçu" : $"{profile.Name} · {profile.Pages.FirstOrDefault()?.Name ?? "Page"}";
+        return DeckDialogViewModel.Preview("Restaurer une sauvegarde",
+            $"Sauvegarde du {time:d MMMM yyyy à HH:mm}.\n{diff.Text}\nLa configuration actuelle est sauvegardée avant, et tu peux annuler.",
+            "Restaurer", tiles, columns, title);
+    }
+
     async Task RestoreAsync(string path, DateTime time)
     {
-        if (!await _shell.ConfirmAsync("Restaurer une sauvegarde",
-                $"Remplacer la configuration actuelle par la sauvegarde du {time:d MMMM yyyy à HH:mm} ? La configuration actuelle est sauvegardée avant, et tu peux annuler.",
-                "Restaurer", danger: true)) return;
+        if (RestorePreview(_doc.Config, path, time) is not { } preview || !await _shell.ConfirmWithPreviewAsync(preview)) return;
         TransferService.RestoreBackup(_doc, path);
         Load();
     }

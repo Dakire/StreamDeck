@@ -46,10 +46,31 @@ jobs:
           "version=$version" >> $env:GITHUB_OUTPUT
           "prerelease=$($version.Contains('-').ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
 
-      # Tests, publication des deux variantes, installateurs, artifacts/installer/checksums.txt (SHA-256)
+      # Signature Azure Trusted Signing (AUDIT-3 Q4) : préparée, inactive tant que la variable de dépôt TRUSTED_SIGNING_ACCOUNT n'est pas définie.
+      # À l'activation : variables TRUSTED_SIGNING_ENDPOINT, TRUSTED_SIGNING_ACCOUNT, TRUSTED_SIGNING_PROFILE ; secrets AZURE_TENANT_ID, AZURE_CLIENT_ID,
+      # AZURE_CLIENT_SECRET (application Entra avec le rôle « Trusted Signing Certificate Profile Signer »). Voir docs/RELEASING.md.
+      - name: Client Azure Trusted Signing
+        if: ${{ vars.TRUSTED_SIGNING_ACCOUNT != '' }}
+        shell: pwsh
+        run: |
+          nuget install Microsoft.Trusted.Signing.Client -Version 1.0.86 -OutputDirectory "$env:RUNNER_TEMP\tsc" -NonInteractive
+          $dlib = Get-ChildItem "$env:RUNNER_TEMP\tsc" -Recurse -Filter Azure.CodeSigning.Dlib.dll | Where-Object { $_.FullName -match '\x64\' } | Select-Object -First 1
+          if (-not $dlib) { throw 'Azure.CodeSigning.Dlib.dll introuvable dans le paquet' }
+          "TRUSTED_SIGNING_DLIB=$($dlib.FullName)" >> $env:GITHUB_ENV
+
+      # Tests, publication des deux variantes, installateurs (signés si le compte est configuré), artifacts/installer/checksums.txt (SHA-256)
       - name: Construire (tests, installateurs, sommes SHA-256)
         shell: pwsh
-        run: ./build.ps1 -Version '${{ steps.version.outputs.version }}'
+        env:
+          TRUSTED_SIGNING_ENDPOINT: ${{ vars.TRUSTED_SIGNING_ENDPOINT }}
+          TRUSTED_SIGNING_ACCOUNT: ${{ vars.TRUSTED_SIGNING_ACCOUNT }}
+          TRUSTED_SIGNING_PROFILE: ${{ vars.TRUSTED_SIGNING_PROFILE }}
+          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
+          AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
+          AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
+        run: |
+          if ($env:TRUSTED_SIGNING_ACCOUNT) { ./build.ps1 -Version '${{ steps.version.outputs.version }}' -Sign }
+          else { ./build.ps1 -Version '${{ steps.version.outputs.version }}' }
 
       - name: Contrôler les sommes
         shell: pwsh

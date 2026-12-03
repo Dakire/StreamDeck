@@ -122,7 +122,7 @@ locale sont décrits dans `docs/plugins.md` et `docs/local-api.md` (ADR 0012).
 | Intégrations système | `Core/Actions/Platform.cs` → `Platform/Windows/` | `IKeyboardService`, `IAppLauncher`, `IWindowService`, `IAudioService`. Les ViewModels et le moteur n'appellent jamais Win32 : le compilateur l'interdit (types internes). |
 | Écrans | `Core/Displays.cs`, `Services/DisplayService.cs` | `DisplayResolver` (logique pure, testée) choisit l'écran ; `IDisplayService` fournit les écrans et signale les changements. Placement en pixels physiques dans `MainWindow.xaml.cs` (`SetWindowPos`). |
 | Rendu des touches | `ViewModels/TileFaceData.cs`, `Controls/TileFace` | Le modèle ne connaît pas le rendu ; la variante (standard, média, navigation, affichage, image) est déduite du contenu. Image en icône : zone bornée par `Core/IconLayout`, décodée à la taille d'affichage (`IconStore.LoadForDisplay`, ADR 0036). |
-| Gestes | `Core/SwipeGesture.cs`, `MainWindow.Touch.cs`, `ViewModels/MainViewModel.Swipe.cs` | Balayage des pages : reconnaissance pure (seuils regroupés), suivi du doigt par la fenêtre, navigation par la commande des onglets. `MainWindow.HandleTouch` rejoue un geste dans les tests. |
+| Gestes | `Core/SwipeGesture.cs`, `MainWindow.Touch.cs`, `ViewModels/MainViewModel.Swipe.cs` | Balayage des pages : reconnaissance pure (seuils regroupés), suivi du doigt par la fenêtre, navigation par la commande des onglets. `MainWindow.HandleTouch` rejoue un geste dans les tests. Retour visuel dès la pose du doigt : `Behaviors/TouchPress` (le deck pose l'état « appuyé », WPF ne voit pas le toucher). |
 | Thème | `Theme.cs` | Palettes claire / sombre (contrastes testés), brushes `Deck*` publiées en `DynamicResource`, corps teinté des touches. |
 | Identifiants du format | `Core/ActionTypes.cs` | `ActionTypes`, `PageTargets`, `AudioCommands` : clés stables de `config.json`, figées par un test. |
 | Journal | `Core/Log.cs`, `Services/AppHost.cs` | Façade `Log` (Core) branchée sur Serilog ; `ILogger<T>` dans les services injectés. `streamdak.log` (1 Mo, 3 fichiers) : démarrage, erreurs, échecs d'action, changements d'écran. |
@@ -177,6 +177,12 @@ sequenceDiagram
 Tant que cette identité ne change pas, la tuile existante est gardée et seule sa face est recalculée. Une modification
 faite dans l'éditeur ne régénère donc que les cases touchées. Mesure hors écran, 32 touches : 135 ms → 12 ms par
 modification. Un changement de thème recrée toutes les tuiles.
+
+Changement de page, de sous-page ou de dossier : une touche, une case vide ou une case « + » d'une seule cellule est **réutilisée** pour la même
+case de la nouvelle vue (`DeckTileViewModel.Rebind`) ; seuls son bouton et sa face changent, le conteneur WPF reste en place. Les commandes des
+tuiles ne capturent pas leur case : elles la retrouvent à l'appui (`TryGetSlot`). Une tuile qui affiche un retour d'exécution, soulevée ou glissée
+n'est jamais réutilisée. Les widgets sont recréés. Les onglets de pages ne sont recréés que si la liste des pages ou un badge change ; sinon seul
+l'onglet actif change (`TabViewModel.IsActive`). Mesure : `BenchmarkTests.DeckNavigationBenchmark` (variable `STREAMDAK_BENCH`).
 
 ## Widgets
 

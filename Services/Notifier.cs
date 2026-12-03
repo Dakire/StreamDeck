@@ -28,6 +28,8 @@ public static class Notifier
     public static void Post(Notice notice) => Posted?.Invoke(notice);
     /// <summary>Information neutre.</summary>
     public static void Info(string message) => Post(new Notice(message, NoticeKind.Info));
+    /// <summary>Information avec un bouton (« Paramètres » pour aller régler ce qui manque).</summary>
+    public static void Info(string message, string actionText, Action action) => Post(new Notice(message, NoticeKind.Info, actionText, action));
     /// <summary>Confirmation, avec un bouton facultatif (souvent « Annuler »).</summary>
     public static void Success(string message, string? actionText = null, Action? action = null) => Post(new Notice(message, NoticeKind.Success, actionText, action));
     /// <summary>Avertissement (action faite, mais à vérifier).</summary>

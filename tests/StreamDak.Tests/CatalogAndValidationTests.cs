@@ -244,6 +244,24 @@ public class ResourceTests
         Assert.Empty(bad);
     }
 
+    /// <summary>
+    /// AUDIT-3 3.1 : un texte du XAML prend une des six tailles nommées (Themes/Tokens.xaml). Seules exceptions : l'emoji (une icône) et les chiffres des widgets,
+    /// mis à l'échelle par leur Viewbox.
+    /// </summary>
+    [Fact]
+    public void NoTextBlockHasAHardCodedFontSize()
+    {
+        var rx = new Regex(@"<TextBlock\b[^>]*?\bFontSize=""(\d+(?:\.\d+)?)""", RegexOptions.Singleline);
+        var allowed = new[] { ("EditorShared.xaml", "Emoji"), ("WidgetTemplates.xaml", "Time"), ("WidgetTemplates.xaml", "Headline") };
+        var bad = new System.Collections.Generic.List<string>();
+        foreach (var file in Directory.EnumerateFiles(RepoRoot(), "*.xaml", SearchOption.AllDirectories)
+                     .Where(f => !f.Contains(@"\obj\") && !f.Contains(@"\bin\") && !f.Contains(@"\tests\") && !f.Contains(@"\.claude\")))
+            foreach (Match m in rx.Matches(File.ReadAllText(file)))
+                if (!allowed.Any(a => Path.GetFileName(file) == a.Item1 && m.Value.Contains("{Binding " + a.Item2 + "}", StringComparison.Ordinal)))
+                    bad.Add($"{Path.GetFileName(file)} : FontSize={m.Groups[1].Value}");
+        Assert.Empty(bad);
+    }
+
     [Fact]
     public void EverySymbolUsedInCSharpExists()
     {

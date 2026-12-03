@@ -66,6 +66,16 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
     public string TitleMode { get; init; } = "stack";
     /// <summary>Couleur de l'icône (sur la pastille).</summary>
     public Brush Foreground { get; init; } = Brushes.White;
+
+    /// <summary>
+    /// Icône sur la pastille d'une touche colorée : blanche, sauf sur une couleur si claire que le blanc ne s'y lit plus (contraste sous 2:1, AUDIT-3 3.6),
+    /// où elle passe en noir.
+    /// </summary>
+    internal static Brush IconOn(string color)
+    {
+        try { return Theme.Contrast("#FFFFFF", color.Trim()) < 2 ? Brushes.Black : Brushes.White; }
+        catch (FormatException) { return Brushes.White; }
+    }
     /// <summary>Couleur du titre (sur le corps de la touche).</summary>
     public Brush LabelBrush { get; init; } = Brushes.White;
     /// <summary>Corps de la touche : surface teintée par la couleur du bouton.</summary>
@@ -160,6 +170,7 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
         }
         var kind = KindOf(b, image != null || iconImage != null, timer != null);
         Brush body, border, plate;
+        bool neutral = false;
         try
         {
             body = Theme.TileFill(b.Color, kind == TileKind.Navigation ? 0.55 : 1);
@@ -170,13 +181,15 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
         {
             // Couleur absente ou invalide : touche neutre
             body = Theme.B(Theme.SurfaceHi); border = Theme.B(Theme.Current.Line); plate = Theme.B(Theme.Current.Grip);
+            neutral = true;
         }
         bool custom = Theme.TryBrush(b.TextColor, out var fgBrush);
         return new TileFaceData
         {
             Label = DisplayLabel(b, DateTime.Now, timer, values), State = state, Unavailable = unavailable, Icon = b.Icon, Symbol = symbol, HasSymbol = hasSymbol,
             ShowTitle = !b.HideTitle, TitleMode = b.TitlePosition ?? "stack",
-            Foreground = custom ? fgBrush : Brushes.White,
+            // Icône sur la pastille : blanc sur une couleur de touche ; sur la pastille neutre, la couleur la plus lisible (AUDIT-3 3.2 : blanc illisible en thème clair)
+            Foreground = custom ? fgBrush : neutral ? Theme.B(ThemeCustom.OnColor(Theme.Current.Grip)) : IconOn(b.Color),
             LabelBrush = custom ? fgBrush : image != null ? Brushes.White : Theme.B(Theme.Current.Text),
             Background = body, Border = border, Plate = plate, ImageBrush = image, IconImage = iconImage, IsFolder = b.IsFolder,
             Kind = kind, Steps = b.IsFolder ? 0 : b.Actions.Count,

@@ -269,7 +269,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             }
 
             ProgressText = "Installation : l'application va se fermer puis se relancer…";
-            _applier.Launch(new UpdatePlan(installer, _env.AppDir.TrimEnd('\\'), _env.ExePath, _env.ProcessId, _env.WorkDir, sha256));
+            _applier.Launch(new UpdatePlan(installer, _env.AppDir.TrimEnd('\\'), _env.ExePath, _env.ProcessId, _env.WorkDir, sha256, release.Tag));
             launched = true;
         }
         catch (OperationCanceledException) { ErrorText = "Téléchargement annulé : il reprendra où il en était."; }
@@ -302,10 +302,26 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             var reason = File.ReadAllText(marker).Trim();
             File.Delete(marker);
             ErrorText = "La dernière mise à jour a échoué : l'ancienne version a été restaurée. " + reason;
+            // Une version installée qui n'a pas démarré est ignorée : seule une version suivante sera proposée (pas de boucle installation / retour arrière)
+            var rejected = Path.Combine(_env.WorkDir, UpdateApplier.RejectedMarker);
+            if (File.Exists(rejected))
+            {
+                var tag = File.ReadAllText(rejected).Trim();
+                File.Delete(rejected);
+                if (tag.Length > 0)
+                {
+                    _state.IgnoredVersion = tag;
+                    _state.Save(_env.ConfigDir);
+                    ErrorText += $" La version {tag} ne sera plus proposée.";
+                }
+            }
             Log.Warn("Mises à jour : échec de la précédente installation : " + reason);
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { /* rien à dire si le marqueur est illisible */ }
     }
+
+    /// <summary>Le deck est affiché : la version qui vient d'être installée a démarré (l'applicateur ne fait pas de retour arrière).</summary>
+    public void ConfirmStarted() => UpdateApplier.ConfirmStarted(_env.WorkDir);
 
     /// <summary>Supprime les téléchargements des versions déjà installées (ou plus anciennes) : le dossier de travail ne grossit pas.</summary>
     void CleanOldDownloads()

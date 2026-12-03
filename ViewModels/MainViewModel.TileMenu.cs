@@ -15,6 +15,36 @@ public partial class MainViewModel
     /// <summary>Niveaux de menu ouverts (le dernier est affiché) ; vide quand la feuille montre le menu général.</summary>
     readonly List<SpecLevel> _specTrail = new();
     bool _hintShown;
+    bool _firstRun;
+    bool _screenAsked;
+
+    /// <summary>
+    /// Au premier lancement avec plusieurs écrans, ou quand l'écran enregistré a disparu alors qu'un autre est branché : menu « Sur quel écran afficher
+    /// le deck ? » dans la feuille du deck (jamais une fenêtre, AUDIT-3 4.3). Une fois par situation : redemandé seulement si l'écran revient puis repart.
+    /// true si le menu est ouvert.
+    /// </summary>
+    public bool OfferScreenChoice(IReadOnlyList<DisplayInfo> displays)
+    {
+        var c = _doc.Config;
+        if (!ScreenPrompt.ShouldAsk(displays, c.Monitor, c.MonitorDevice, _firstRun))
+        {
+            if (!_firstRun) _screenAsked = false;   // l'écran est revenu : une prochaine disparition redemandera
+            return false;
+        }
+        if (_screenAsked || MenuOpen || IsEdit || Dialog != null) return false;
+        _screenAsked = true;
+        _firstRun = false;
+        var items = displays.Select(d =>
+        {
+            var target = d;
+            return new MenuItemSpec(target.ToString(), () =>
+                _doc.UpdateSettings(cfg => { cfg.Monitor = target.Index; cfg.MonitorDevice = target.Device; }, "Écran du deck"),
+                target.Primary ? SymbolRegular.Desktop24 : SymbolRegular.DesktopArrowRight24);
+        }).ToList();
+        items.Add(new MenuItemSpec("Garder cet écran (modifiable dans les paramètres)", () => { }, SymbolRegular.Checkmark24));
+        OpenSpecMenu("Sur quel écran afficher le deck ?", items);
+        return true;
+    }
 
     partial void OnMenuOpenChanged(bool value)
     {
@@ -28,11 +58,25 @@ public partial class MainViewModel
     /// </summary>
     (TileKey Key, Func<object> Create) FreeTile(Place place, int at, bool welcome)
     {
+        // Les commandes retrouvent leur case à l'appui : la tuile peut être réutilisée pour la même case d'une autre page (voir CanReuse)
         if (IsEdit)
-            return (new TileKey("add", place, at, null, null, false, true),
-                () => new AddTileViewModel { Click = new RelayCommand(() => SelectTile(place, at)), Edit = new RelayCommand(() => OpenTileMenu(place, at)) });
+            return (new TileKey("add", place, at, null, null, false, true), () =>
+            {
+                AddTileViewModel? add = null;
+                add = new AddTileViewModel
+                {
+                    Click = new RelayCommand(() => { if (TryGetSlot(add!, out var p, out var i)) SelectTile(p, i); }),
+                    Edit = new RelayCommand(() => { if (TryGetSlot(add!, out var p, out var i)) OpenTileMenu(p, i); }),
+                };
+                return add;
+            });
         if (welcome) return (new TileKey("welcome", place, at, null, null, false, false), () => new WelcomeTileViewModel { Click = new RelayCommand(() => OpenTileMenu(place, at)) });
-        return (new TileKey("spacer", place, at, null, null, false, false), () => new SpacerTileViewModel { Edit = new RelayCommand(() => OpenTileMenu(place, at)) });
+        return (new TileKey("spacer", place, at, null, null, false, false), () =>
+        {
+            SpacerTileViewModel? spacer = null;
+            spacer = new SpacerTileViewModel { Edit = new RelayCommand(() => { if (TryGetSlot(spacer!, out var p, out var i)) OpenTileMenu(p, i); }) };
+            return spacer;
+        });
     }
 
     /// <summary>Indice affiché une fois par lancement, tant que la page est vide ou presque : jamais en permanence, jamais par-dessus un autre message.</summary>

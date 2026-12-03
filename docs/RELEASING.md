@@ -27,3 +27,31 @@ Une fois les releases signées, la mise à jour exige le même éditeur et refus
 
 **Dépôt des mises à jour** : `update.defaults.json` (livré avec l'application) désigne `Dakire/StreamDeck` ; un utilisateur ou un fork le change dans `%AppData%\StreamDak\update.json`
 (`{ "owner": "…", "repo": "…" }`), sans toucher au code.
+
+**Signature Azure Trusted Signing** (préparée, ADR 0038) : créer le compte et un profil de certificat « Public Trust », une application Entra avec le rôle
+« Trusted Signing Certificate Profile Signer », puis dans le dépôt les variables `TRUSTED_SIGNING_ENDPOINT`, `TRUSTED_SIGNING_ACCOUNT`, `TRUSTED_SIGNING_PROFILE` et
+les secrets `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`. Le workflow signe dès que `TRUSTED_SIGNING_ACCOUNT` existe. À partir de la première release
+signée, une release non signée ou d'un autre éditeur est refusée par la mise à jour : ne jamais revenir en arrière.
+
+## Liste de contrôle avant de poser le tag
+
+Automatique (le workflow refait les deux premiers) :
+
+- [ ] `dotnet build -c Release` sans avertissement, `dotnet test tests/StreamDak.Tests` au vert.
+- [ ] `./build.ps1` : deux installateurs et `checksums.txt`.
+- [ ] `CHANGELOG.md` : section `## [x.y.z] — AAAA-MM-JJ` complète ; `<Version>` à jour dans `Directory.Build.props`.
+
+À la main, sur un vrai poste (les tests rendent hors écran et ne remplacent pas ces vérifications) :
+
+- [ ] **Focus** : ouvrir le Bloc-notes, toucher une touche « raccourci » du deck : le texte arrive dans le Bloc-notes, le deck ne prend pas le focus. Idem pendant
+      qu'une page web est affichée dans le deck.
+- [ ] **Toucher** : appui (état « appuyé » visible), appui long (menu), balayage de page, défilement des onglets, glisser en mode édition. Le curseur de la souris ne bouge pas.
+- [ ] **Multi-écran** : deck en plein écran sur l'écran choisi ; débrancher puis rebrancher cet écran ; agrandir par Windows (Win+Haut).
+- [ ] **Édition** : entrer et sortir du mode édition au doigt et au clavier ; saisie dans l'inspecteur ; le focus revient à l'application précédente.
+- [ ] **Rechargement à chaud** : modifier `config.json` à la main, le deck suit sans redémarrer.
+- [ ] **Installation neuve** (self-contained et framework-dependent) sur un compte sans `%AppData%\StreamDak` : profil d'exemple, choix de l'écran s'il y en a plusieurs.
+- [ ] **Mise à jour depuis la version précédente** : *Installer maintenant* ; l'application se ferme et se relance dans la nouvelle version ; profils intacts ;
+      démarrage avec Windows et raccourci du Bureau dans l'état choisi avant (pas rejoués). Consulter `%LocalAppData%\StreamDak\updates\update.log`.
+- [ ] **Désinstallation** : le dossier d'installation disparaît, `%AppData%\StreamDak` reste.
+- [ ] **SmartScreen / signature** (si signé) : propriétés du fichier › Signatures numériques, éditeur attendu.
+- [ ] Release publiée : télécharger `checksums.txt` et un installateur, `Get-FileHash` concorde.

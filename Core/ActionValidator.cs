@@ -122,7 +122,8 @@ public static class ActionValidator
                 if (string.IsNullOrWhiteSpace(value)) Err("Indique le programme ou le titre de la fenêtre");
                 break;
             case ActionTypes.Http:
-                if (string.IsNullOrWhiteSpace(value) || value.Trim() is "https://" or "http://") Err("Indique l'adresse à appeler");
+                if (ExportRedactor.HasMarker(a)) Err("Adresse ou jeton masqué à l'export : ressaisis-le (A_RESSAISIR)");
+                else if (string.IsNullOrWhiteSpace(value) || value.Trim() is "https://" or "http://") Err("Indique l'adresse à appeler");
                 else if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var target) || target.Scheme is not ("http" or "https"))
                     Err("L'adresse doit commencer par http:// ou https://");
                 else if (target.Scheme == "http" && !target.IsLoopback)

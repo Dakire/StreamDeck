@@ -27,6 +27,23 @@ public sealed class ConfigPersistence : IDisposable
     string? _pendingJson;
     long _pendingVersion, _version, _writtenVersion;
     bool _writing;
+    int _failures;                     // échecs d'écriture consécutifs (une panne : lecture seule, disque plein, fichier verrouillé)
+
+    /// <summary>Délai de base entre deux écritures, et entre deux nouvelles tentatives après un échec (doublé à chaque échec).</summary>
+    public static readonly TimeSpan SaveDelay = TimeSpan.FromMilliseconds(300);
+    /// <summary>Plus long délai entre deux tentatives pendant une panne : le journal et le disque ne sont pas sollicités en boucle.</summary>
+    public static readonly TimeSpan MaxRetryDelay = TimeSpan.FromSeconds(30);
+
+    /// <summary>Délai avant la tentative suivante après <paramref name="failures"/> échecs consécutifs : 300 ms doublés, 30 s au plus.</summary>
+    public static TimeSpan RetryDelay(int failures) =>
+        TimeSpan.FromMilliseconds(Math.Min(MaxRetryDelay.TotalMilliseconds, SaveDelay.TotalMilliseconds * Math.Pow(2, Math.Clamp(failures, 0, 16))));
+
+    /// <summary>Message affiché quand config.json ne peut pas être écrit : ce qui se passe et quoi faire, sans texte technique.</summary>
+    public const string SaveFailedMessage =
+        "Impossible d'enregistrer la configuration (fichier en lecture seule, disque plein ou dossier inaccessible). Tes modifications sont gardées en mémoire et seront enregistrées dès que possible.";
+
+    /// <summary>Échecs d'écriture consécutifs (tests).</summary>
+    internal int ConsecutiveFailures { get { lock (_gate) return _failures; } }
 
     /// <summary>S'abonne au document et démarre la surveillance de <c>config.json</c>.</summary>
     public ConfigPersistence(DeckDocument doc, ILogger<ConfigPersistence> log)
@@ -34,7 +51,7 @@ public sealed class ConfigPersistence : IDisposable
         _doc = doc;
         _log = log;
         _doc.Changed += OnChanged;
-        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); QueueWrite(); };
+        _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); _saveTimer.Interval = SaveDelay; QueueWrite(); };
         _reloadTimer.Tick += async (_, _) => { _reloadTimer.Stop(); await ReloadIfExternalAsync(); };
         StartWatcher();
     }
@@ -62,8 +79,9 @@ public sealed class ConfigPersistence : IDisposable
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
-            ReportFailure(ex);
-            _saveTimer.Start();   // nouvel essai dans 300 ms
+            _dirty = true;
+            _saveTimer.Interval = RetryDelay(ReportFailure(ex));   // nouvel essai, de plus en plus espacé
+            _saveTimer.Start();
         }
     }
 
@@ -76,7 +94,7 @@ public sealed class ConfigPersistence : IDisposable
         if (json != null)
         {
             try { WriteSnapshot(json, version); }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { ReportFailure(ex); _dirty = true; return; }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _ = ReportFailure(ex); _dirty = true; return; }
         }
         lock (_ioGate) { /* attend la fin de l'écriture éventuellement en cours */ }
     }
@@ -114,14 +132,14 @@ public sealed class ConfigPersistence : IDisposable
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 lock (_gate) _writing = false;
-                ReportFailure(ex);
-                _ui.BeginInvoke(() => { _dirty = true; if (!_disposed) _saveTimer.Start(); });   // nouvel essai depuis le thread d'interface
+                ScheduleRetry(ReportFailure(ex));
                 return;
             }
             catch (Exception ex)
             {
+                // Erreur imprévue : même traitement qu'une panne d'écriture (nouvel essai), jamais une modification perdue en silence
                 lock (_gate) _writing = false;
-                _log.LogError(ex, "Écriture de config.json interrompue");
+                ScheduleRetry(ReportFailure(ex));
                 return;
             }
         }
@@ -134,17 +152,36 @@ public sealed class ConfigPersistence : IDisposable
             if (version < _writtenVersion) return;   // un instantané plus récent est déjà écrit
             ConfigStore.SaveJson(json);
             _writtenVersion = version;
-            _failureNotified = false;
+        }
+        bool recovered;
+        lock (_gate) { recovered = _failures > 0; _failures = 0; _failureNotified = false; }
+        if (recovered)
+        {
+            _log.LogInformation("Enregistrement de config.json rétabli");
+            _ui.BeginInvoke(() => Notifier.Success("Configuration de nouveau enregistrée"));
         }
     }
 
-    /// <summary>Une seule notification par panne (sinon une toast toutes les 300 ms tant que le disque refuse).</summary>
-    void ReportFailure(Exception ex)
+    /// <summary>Nouvel essai depuis le thread d'interface, après un délai qui grandit avec les échecs.</summary>
+    void ScheduleRetry(int failures) => _ui.BeginInvoke(() =>
     {
-        _log.LogError(ex, "Sauvegarde impossible");
+        _dirty = true;
+        if (_disposed) return;
+        _saveTimer.Stop();
+        _saveTimer.Interval = RetryDelay(failures);
+        _saveTimer.Start();
+    });
+
+    /// <summary>Une seule notification par panne (sinon une toast toutes les 300 ms tant que le disque refuse).</summary>
+    /// <summary>Compte l'échec ; journal et message une seule fois par panne (puis une ligne toutes les 100 tentatives). Retourne le nombre d'échecs consécutifs.</summary>
+    int ReportFailure(Exception ex)
+    {
         bool first;
-        lock (_gate) { first = !_failureNotified; _failureNotified = true; }
-        if (first) _ui.BeginInvoke(() => Notifier.Error("Sauvegarde impossible : " + ex.Message));
+        int failures;
+        lock (_gate) { first = !_failureNotified; _failureNotified = true; failures = ++_failures; }
+        if (first || failures % 100 == 0) _log.LogError(ex, "Sauvegarde impossible (tentative {Failures})", failures);
+        if (first) _ui.BeginInvoke(() => Notifier.Error(SaveFailedMessage));
+        return failures;
     }
 
     void StartWatcher()

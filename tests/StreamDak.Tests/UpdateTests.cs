@@ -1218,6 +1218,28 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public void AVersionThatDidNotStartIsIgnoredAfterTheRollback()
+    {
+        var work = Path.Combine(_root, "work");
+        File.WriteAllText(Path.Combine(work, UpdateApplier.FailedMarker), "La nouvelle version n'a pas affiché le deck en 90 s");
+        File.WriteAllText(Path.Combine(work, UpdateApplier.RejectedMarker), "v2.0.0\r\n");
+        var (service, _, _, _, _) = Create();
+        Assert.Contains("v2.0.0 ne sera plus proposée", service.ErrorText);
+        Assert.False(File.Exists(Path.Combine(work, UpdateApplier.RejectedMarker)));
+        Assert.Equal("v2.0.0", UpdateState.Load(Path.Combine(_root, "config")).IgnoredVersion);
+    }
+
+    [Fact]
+    public void TheDeckConfirmsTheFirstStartByRemovingThePendingMarker()
+    {
+        var work = Path.Combine(_root, "work");
+        File.WriteAllText(Path.Combine(work, UpdateApplier.PendingMarker), "v2.0.0");
+        Create().Service.ConfirmStarted();
+        Assert.False(File.Exists(Path.Combine(work, UpdateApplier.PendingMarker)));
+        Create().Service.ConfirmStarted();                                          // sans marqueur : rien à faire, pas d'erreur
+    }
+
+    [Fact]
     public async Task AnUnconfiguredServiceExplainsItselfAndMakesNoRequest()
     {
         File.Delete(Path.Combine(_root, "config", UpdateSettings.FileName));
@@ -1238,13 +1260,15 @@ public sealed class UpdateApplierTests : IDisposable
     public void Dispose() { try { Directory.Delete(_root, true); } catch (IOException) { } }
 
     /// <summary>Un « dossier d'installation » avec un fichier, un faux installateur (.cmd) qui le modifie puis rend le code demandé, un faux exécutable (.cmd) qui note sa relance.</summary>
-    (UpdatePlan Plan, string App, string Relaunched) Arrange(int installerExitCode)
+    (UpdatePlan Plan, string App, string Relaunched) Arrange(int installerExitCode, bool confirms = true)
     {
         var install = Path.Combine(_root, "install");
         var work = Path.Combine(_root, "work");
         Directory.CreateDirectory(install);
         File.WriteAllText(Path.Combine(install, "app.txt"), "ancienne version");
-        File.WriteAllText(Path.Combine(install, "StreamDak.cmd"), $"@echo relance> \"{Path.Combine(_root, "relaunched.txt")}\"\r\n");
+        // Le faux exécutable note sa relance et, comme le vrai quand le deck s'affiche, efface le marqueur de premier démarrage
+        var confirm = confirms ? $"@del \"{Path.Combine(work, UpdateApplier.PendingMarker)}\" 2>nul\r\n" : "";
+        File.WriteAllText(Path.Combine(install, "StreamDak.cmd"), $"@echo relance> \"{Path.Combine(_root, "relaunched.txt")}\"\r\n{confirm}");
         var setup = Path.Combine(_root, "Setup.cmd");
         File.WriteAllText(setup, $"@echo off\r\necho nouvelle version> \"{Path.Combine(install, "app.txt")}\"\r\necho %* > \"{Path.Combine(_root, "setup-args.txt")}\"\r\nexit /b {installerExitCode}\r\n");
         return (new UpdatePlan(setup, install, Path.Combine(install, "StreamDak.cmd"), 0, work), Path.Combine(install, "app.txt"), Path.Combine(_root, "relaunched.txt"));
@@ -1271,7 +1295,10 @@ public sealed class UpdateApplierTests : IDisposable
         var args = await File.ReadAllTextAsync(Path.Combine(_root, "setup-args.txt"));
         Assert.Contains("/SILENT", args);
         Assert.Contains("/NORESTART", args);
-        Assert.Contains($"/DIR=\"{plan.InstallDir}\"", args);                       // le dossier choisi est conservé
+        Assert.Contains($"/DIR=\"{plan.InstallDir}\"", args);
+        Assert.Contains("/MERGETASKS=\"!autostart,!desktopicon\"", args);           // démarrage avec Windows et raccourci du Bureau non rejoués (AUDIT-3 8.1)
+        Assert.False(File.Exists(Path.Combine(plan.WorkDir, UpdateApplier.PendingMarker)));
+        Assert.False(File.Exists(Path.Combine(plan.WorkDir, UpdateApplier.RejectedMarker)));                       // le dossier choisi est conservé
         Assert.Contains("update.log", string.Join(" ", Directory.GetFiles(plan.WorkDir).Select(Path.GetFileName)));
     }
 
@@ -1325,6 +1352,44 @@ public sealed class UpdateApplierTests : IDisposable
         var marker = Path.Combine(plan.WorkDir, UpdateApplier.FailedMarker);
         Assert.True(File.Exists(marker));
         Assert.Contains("code 5", await File.ReadAllTextAsync(marker));
+    }
+
+    [Fact]
+    public async Task ANewVersionThatStopsBeforeShowingTheDeckIsRolledBackAndRejected()
+    {
+        var (plan, app, relaunched) = Arrange(0, confirms: false);
+        using var process = UpdateApplier.Start(plan with { Tag = "v9.0.0", StartupTimeoutSeconds = 20 });
+        Assert.True(process.WaitForExit(60_000));
+        await WaitForFile(relaunched);
+
+        Assert.True("ancienne version" == (await File.ReadAllTextAsync(app)).Trim(), ApplierLog(plan));   // installée puis retirée
+        Assert.Contains("arrêtée avant d'afficher le deck", await File.ReadAllTextAsync(Path.Combine(plan.WorkDir, UpdateApplier.FailedMarker)));
+        Assert.Equal("v9.0.0", (await File.ReadAllTextAsync(Path.Combine(plan.WorkDir, UpdateApplier.RejectedMarker))).Trim());
+        Assert.False(File.Exists(Path.Combine(plan.WorkDir, UpdateApplier.PendingMarker)));
+    }
+
+    [Fact]
+    public async Task ANewVersionThatHangsIsStoppedAfterTheDelayThenRolledBack()
+    {
+        var (plan, app, _) = Arrange(0, confirms: false);
+        File.AppendAllText(plan.Exe, "@ping -n 30 127.0.0.1 >nul\r\n");                // reste ouvert sans jamais afficher le deck
+        var started = DateTime.UtcNow;
+        using var process = UpdateApplier.Start(plan with { Tag = "v9.0.0", StartupTimeoutSeconds = 3 });
+        Assert.True(process.WaitForExit(60_000));
+        Assert.True(DateTime.UtcNow - started < TimeSpan.FromSeconds(25), "le délai de premier démarrage doit borner l'attente");
+        Assert.True("ancienne version" == (await File.ReadAllTextAsync(app)).Trim(), ApplierLog(plan));
+        Assert.Contains("n'a pas affiché le deck en 3 s", await File.ReadAllTextAsync(Path.Combine(plan.WorkDir, UpdateApplier.FailedMarker)));
+        Assert.True(File.Exists(Path.Combine(plan.WorkDir, UpdateApplier.RejectedMarker)));
+    }
+
+    [Fact]
+    public async Task AFailedInstallerDoesNotRejectTheVersion()
+    {
+        var (plan, _, relaunched) = Arrange(5);
+        using var process = UpdateApplier.Start(plan with { Tag = "v9.0.0" });
+        Assert.True(process.WaitForExit(60_000));
+        await WaitForFile(relaunched);
+        Assert.False(File.Exists(Path.Combine(plan.WorkDir, UpdateApplier.RejectedMarker)));   // pas essayée : elle reste proposée
     }
 
     [Fact]

@@ -15,7 +15,7 @@
         <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
           <TextBlock Text="{Binding Time}" FontSize="64" FontWeight="SemiBold" Foreground="{Binding Face.LabelBrush}" HorizontalAlignment="Center"
                      FontFamily="Segoe UI Variable Display, Segoe UI" AutomationProperties.LiveSetting="Off"/>
-          <TextBlock Text="{Binding Date}" FontSize="20" Foreground="{DynamicResource DeckTextSoft}" HorizontalAlignment="Center"
+          <TextBlock Text="{Binding Date}" FontSize="{StaticResource FontSizeDisplay}" Foreground="{DynamicResource DeckTextSoft}" HorizontalAlignment="Center"
                      Visibility="{Binding ShowDate, Converter={StaticResource BoolVis}}"/>
         </StackPanel>
       </Viewbox>
@@ -53,7 +53,7 @@
           <StackPanel>
             <TextBlock Text="{Binding Headline}" FontSize="54" FontWeight="SemiBold" Foreground="{Binding Face.LabelBrush}"
                        FontFamily="Segoe UI Variable Display, Segoe UI" AutomationProperties.LiveSetting="Off"/>
-            <TextBlock Text="{Binding Detail}" FontSize="16" Foreground="{DynamicResource DeckTextSoft}"
+            <TextBlock Text="{Binding Detail}" FontSize="{StaticResource FontSizeTitle}" Foreground="{DynamicResource DeckTextSoft}"
                        Visibility="{Binding HasDetail, Converter={StaticResource BoolVis}}"/>
           </StackPanel>
         </Viewbox>
@@ -111,7 +111,7 @@
         <TextBlock Grid.Row="1" Text="{Binding Status}" TextWrapping="Wrap" TextAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"
                    FontSize="{Binding DataContext.L.BarFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                    Visibility="{Binding HasStatus, Converter={StaticResource BoolVis}}"/>
-        <TextBlock Grid.Row="2" Text="{Binding Detail}" FontSize="14" Foreground="{DynamicResource DeckTextSoft}" TextTrimming="CharacterEllipsis" MaxHeight="150"
+        <TextBlock Grid.Row="2" Text="{Binding Detail}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource DeckTextSoft}" TextTrimming="CharacterEllipsis" MaxHeight="150"
                    Visibility="{Binding HasDetail, Converter={StaticResource BoolVis}}"/>
         <ProgressBar Grid.Row="3" Minimum="0" Maximum="100" Value="{Binding Percent, Mode=OneWay, TargetNullValue=0}" Height="10" Margin="0,8,0,0" VerticalAlignment="Bottom"
                      Visibility="{Binding HasPercent, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Title}">
@@ -153,7 +153,7 @@
       <StackPanel Grid.Column="1" VerticalAlignment="Center">
         <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Foreground="{Binding Face.LabelBrush}" TextTrimming="CharacterEllipsis"
                    FontSize="{Binding DataContext.L.BarFont, RelativeSource={RelativeSource AncestorType=Window}}"/>
-        <TextBlock Text="{Binding Controls}" Foreground="{DynamicResource DeckTextSoft}" FontSize="12" TextTrimming="CharacterEllipsis" ToolTip="{Binding Controls}"
+        <TextBlock Text="{Binding Controls}" Foreground="{DynamicResource DeckTextSoft}" FontSize="{StaticResource FontSizeCaption}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Controls}"
                    Visibility="{Binding HasControls, Converter={StaticResource BoolVis}}"/>
       </StackPanel>
       <Ellipse Grid.Column="2" Width="10" Height="10" Margin="8,0,2,0" VerticalAlignment="Center" ToolTip="{Binding Availability}"

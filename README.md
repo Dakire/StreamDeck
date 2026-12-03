@@ -26,6 +26,8 @@ Télécharge `StreamDak-<version>-self-contained-Setup.exe` (runtime .NET inclus
 désinstallation propre ; **tes profils restent dans `%AppData%\StreamDak`**, jamais dans le dossier d'installation. Détails, choix d'Inno Setup, signature : [Installation](docs/INSTALLATION.md).
 Paramètres › **Mises à jour** : *Rechercher des mises à jour*, notes de version, *Installer maintenant* / *Plus tard* / *Ignorer cette version*, canal bêta, vérification
 automatique (une fois par jour, désactivable). Rien ne s'installe sans ton accord ; le fichier téléchargé est vérifié (SHA-256 de `checksums.txt`, signature) avant d'être lancé.
+Une mise à jour ne recoche ni le lancement avec Windows ni le raccourci du Bureau que tu as retirés. Si la nouvelle version n'affiche pas le deck dans les 90 s,
+l'ancienne est remise en place et relancée, et cette version n'est plus proposée (seule la suivante le sera).
 
 ## Widgets de données et badges
 
@@ -102,9 +104,11 @@ automatique (une fois par jour, désactivable). Rien ne s'installe sans ton acco
 
 **Le mode édition** (il n'y a plus de fenêtre d'édition : tout se passe autour de la grille du deck)
 
-- Panneau d'**actions** à droite (recherche instantanée, 8 catégories repliables, favoris, récentes) et **propriétés** du bouton sous la grille,
-  comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page, confirmation d'une suppression) s'affichent
-  elles aussi dans le deck : plus de fenêtre qui s'ouvre derrière lui ou sur un autre écran.
+- Panneau d'**actions** à droite (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, 8 catégories repliables, favoris,
+  récentes ; une action d'intégration non connectée ou désactivée est signalée) et **propriétés** du bouton sous la grille,
+  comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page) s'affichent elles aussi dans le deck : plus de fenêtre qui s'ouvre
+  derrière lui ou sur un autre écran. Supprimer un bouton, un dossier, une page ou un profil ne demande pas de confirmation : le bandeau propose *Annuler*.
+- Icônes : recherche en français (« micro », « dossier », « jeu ») ou en anglais, emoji par mots-clés, image importée recadrable au carré.
 - Dock en édition : annuler / rétablir (100 niveaux), *Page* (renommer, dupliquer, masquer, déplacer, supprimer la page), *Quitter* (sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
 - **Glisser une touche** (souris ou doigt) pour la déplacer : elle s'atténue, la case visée s'allume et une étiquette qui suit le pointeur dit ce que ferait le dépôt (déplacer, échanger, ranger dans le dossier).
   La pastille du profil ouvre ses options : changer de profil, format de la grille (3×2, 5×3, 6×3, 5×4, 8×4 ou automatique),
@@ -114,7 +118,16 @@ automatique (une fois par jour, désactivable). Rien ne s'installe sans ton acco
   La saisie est un brouillon : l'aperçu suit chaque caractère, mais la configuration n'est écrite qu'à la validation, en une seule
   modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant.
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
-  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis.
+  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. Liste des sections à gauche,
+  recherche (« journal », « écran », sans accent) ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
+- **Bascule à deux états** (inspecteur › *Bascule à deux états*) : second titre, icône et couleur ; chaque appui bascule, ou l'état suit une valeur
+  d'intégration (« discord.mute »). Exemple : micro actif / coupé.
+- **Restaurer une sauvegarde** (Paramètres › Sauvegardes) : un aperçu montre d'abord ce qui change (profils, pages, boutons) et la première page de la sauvegarde.
+- **Sélection multiple** (mode édition) : *Sélectionner* dans le dock, puis chaque toucher ajoute ou retire un bouton (ou Ctrl / Maj + clic).
+  La barre du dock propose *Déplacer vers…* (autre page, dossier, dossier parent), *Couleur*, *Copier*, *Dupliquer* et *Supprimer* ;
+  chaque action s'annule en une fois (« Annuler : Supprimer 3 boutons »).
+- Au premier lancement avec plusieurs écrans, ou si l'écran enregistré n'est plus branché alors qu'un autre l'est, le deck demande sur quel écran
+  s'afficher (menu dans le deck).
 
 Toucher un bouton en mode édition ne l'exécute jamais.
 
@@ -136,6 +149,9 @@ sur plusieurs cases (de 1 × 1 à 5 × 3, réglable dans les propriétés ; les 
   masque temporairement la page ; la page n'est **pas rechargée** quand tu changes de page du deck (le cadre est gardé, 6 au plus) ; **zoom** avec − / + / « 100 % » dans la barre, au pincement
 du doigt ou à Ctrl + molette, mémorisé. **Notifications, micro et caméra** sont autorisés aux pages `https` du même site que l'adresse saisie (rappels de
 Google Agenda, Meet) ; tout autre droit est refusé, et Windows doit aussi autoriser micro et caméra aux applications de bureau.
+Les boîtes d'une page (`alert`, `confirm`, `prompt`) et une demande d'identifiant (authentification HTTP) s'affichent dans le dialogue du deck,
+jamais dans une fenêtre (trois boîtes par minute au plus ; l'identifiant n'est jamais enregistré). Un lien vers Teams, Zoom, Slack, Discord ou Spotify
+depuis le site saisi (en https) est proposé après confirmation, une fois par session ; tout autre lien vers un programme est refusé.
 **Interaction avec la souris et le doigt** (propriétés du widget, ou *Page* › *Interaction avec la page*) : *Toucher direct* (défaut : la page réagit **dès le premier toucher**, ADR 0037),
 *Toucher pour activer* (la page s'affiche sans rien capter ; un premier toucher ou un clic l'active, avec un **liseré d'accent** ; elle redevient inactive par un toucher hors de la tuile,
 au changement de page ou de dossier, ou après 30 s sans geste, ADR 0032 ; utile pour protéger la page d'un défilement accidentel) ou *Passive* (affichage seul ; bouton *Interagir* pour s'en servir).
@@ -176,10 +192,12 @@ grille de boutons* pour revenir (les boutons de la page sont conservés). Les r�
 | `F2` | Modifier le titre |
 | `Entrée` | Ouvrir le dossier / configurer le bouton |
 | `Retour arrière` | Remonter d'un dossier |
+| Flèches | Sélectionner la case voisine (le clavier sur la grille) |
 | `Alt+flèches` | Déplacer le bouton (échange avec la voisine) |
 | `Ctrl+F` | Chercher dans le catalogue |
 | `Maj+F10`, touche Menu | Menu contextuel |
-| `Échap` | Fermer un menu, annuler un glisser-déposer |
+| `Ctrl` / `Maj` + clic | Ajouter un bouton à la sélection multiple ou l'en retirer |
+| `Échap` | Fermer un menu, annuler un glisser-déposer, quitter la sélection multiple ; sinon terminer l'édition (modifications gardées) |
 
 Ces raccourcis ne s'appliquent jamais pendant la saisie dans un champ de texte.
 
@@ -245,10 +263,14 @@ Dossier : `%APPDATA%\StreamDak` (ou le dossier de la variable d'environnement `S
 | `config.json` | Configuration, créée au premier lancement. Surveillée : toute modification enregistrée est appliquée sans redémarrer. |
 | `Icons\` | Images des boutons (PNG, nommées d'après leur contenu). |
 | `Backups\` | Sauvegardes automatiques (15 conservées). |
+| `state.json` | État des bascules à deux états (hors `config.json` et hors historique d'annulation). |
 | `config.v1.backup.json` | Copie intacte de l'ancien fichier, faite une seule fois lors du passage aux profils. |
-| `streamdak.log` | Journal : démarrage (avec le temps de chaque étape), erreurs, actions en échec, changements d'écran. 1 Mo par fichier, 3 fichiers conservés (`streamdak.log`, `streamdak_001.log`…). |
+| `streamdak.log` | Journal : démarrage (avec le temps de chaque étape et le délai jusqu'au premier affichage du deck), erreurs, actions en échec, changements d'écran. 1 Mo par fichier, 3 fichiers conservés (`streamdak.log`, `streamdak_001.log`…). |
+| `crashes\` | Rapports de plantage (5 au plus), sans secret, jamais envoyés : le démarrage suivant les signale une fois. |
 
-L'éditeur enregistre à chaque modification validée (écriture atomique : un arrêt en cours d'écriture ne corrompt pas le fichier).
+L'éditeur enregistre à chaque modification validée (écriture atomique : un arrêt en cours d'écriture ne corrompt pas le fichier). Si `config.json` ne peut pas
+être écrit (lecture seule, disque plein), les modifications restent en mémoire, un seul message le signale et l'écriture est retentée de plus en plus
+rarement (30 s au plus) jusqu'à ce qu'elle réussisse. Un dossier `Icons\` supprimé est recréé au besoin ; les boutons sans leur image prennent l'icône de leur action.
 Un fichier `config.json` invalide n'est jamais écrasé sans copie : il est conservé sous `config.invalide-<date>.json`.
 
 Le format complet (modèle, cycle de vie, migrations, exemple) est décrit dans [docs/configuration.md](docs/configuration.md).
@@ -261,6 +283,7 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `Version` | Version du format (`2`) | `2` |
 | `Monitor` | Index de l'écran, `-1` = premier écran secondaire | `-1` |
 | `MonitorDevice` | Identifiant Windows de l'écran choisi (`\\.\DISPLAY2`), prioritaire sur `Monitor` dont l'index change au rebranchement ; facultatif | absent |
+| `LogLevel` | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = normal. La variable `STREAMDAK_LOG_LEVEL` reste prioritaire ; facultatif | absent |
 | `Fullscreen` | Plein écran sur l'écran cible | `true` |
 | `AlwaysOnTop` | Reste au-dessus des autres fenêtres | `false` |
 | `Columns` / `Rows` | Taille de la grille pour les profils en format automatique, `0` = selon l'écran | `0` |
@@ -296,6 +319,7 @@ Un profil contient des `Pages` ; une page, des `Buttons` dans l'ordre de la gril
 | `IsFolder`, `Children` | Dossier et son contenu |
 | `Blank` | Case vide qui garde la position de ses voisines |
 | `GlobalHotkey` | Raccourci clavier global qui déclenche le bouton depuis n'importe quelle application (`ctrl+alt+f1`, `f13`) ; un modificateur obligatoire sauf F13 à F24 ; facultatif |
+| `States` | Bascule à deux états ; facultatif. `Id` (créé s'il manque), `Alternate` (état B : `Label`, `Icon`, `Color`, `TextColor`, `Actions`, chacun facultatif : absent = celui du bouton), `Source` (valeur d'intégration suivie, `discord.mute`) et `OnValue` (valeur de l'état B, `true` par défaut). Sans `Source`, chaque appui réussi bascule ; l'état est gardé dans `state.json`, jamais dans `config.json` |
 
 **Ancien format** : un `config.json` sans `Version`, avec `Pages` à la racine, se charge tel quel. Il est converti en un profil
 « Principal » et réécrit au nouveau format, après copie dans `config.v1.backup.json`. Aucune clé n'est supprimée ni renommée,
@@ -349,7 +373,7 @@ confirmation (en signalant les actions qui lancent des programmes ou des scripts
 | `samples/HelloPlugin` | Exemple de plugin |
 | `Services/` | `AppHost` (racine de composition, journal Serilog), `ConfigPersistence` (sauvegarde auto, rechargement à chaud), `AppearanceService`, `AppWindows`, `DisplayService`, `IconStore`, `DropPayload` (lecture d'un glisser-déposer), `ProfilePackage`, `TransferService`, `Notifier`, `Motion` |
 | `ViewModels/` | `MainViewModel` (deck ; menu des cases, glisser-déposer et mode édition en classes partielles), `EditorViewModel`, `PropertiesViewModel`, `CatalogViewModel`, `DeckDialogViewModel`, `SettingsViewModel`, `MenuSpec`, `CatalogMenu` |
-| `Controls/` | `TileFace` (rendu d'un bouton), `ContextMenuFactory`, `PromptWindow` (confirmations des paramètres), `PropertiesPanel` et `CatalogPanel` (panneaux d'édition du deck) |
+| `Controls/` | `TileFace` (rendu d'un bouton), `ContextMenuFactory`, `PropertiesPanel` et `CatalogPanel` (panneaux d'édition du deck) |
 | `MainWindow.xaml(.cs)` | Deck ; code-behind limité à Win32 et au placement multi-écran |
 | `SettingsWindow.xaml(.cs)` | Paramètres (dialogues, focus, clavier) |
 | `Theme.cs`, `Core/MaterialColor.cs`, `IconCatalog.cs`, `App.xaml` | Palettes Material Design 3 générées depuis une couleur source (contrastes vérifiés), icônes, styles |

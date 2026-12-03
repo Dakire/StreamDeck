@@ -44,6 +44,23 @@ public partial class SwatchViewModel : ObservableObject
     }
 }
 
+/// <summary>Emoji proposé dans le sélecteur d'icônes de l'éditeur (AUDIT-3 2.3).</summary>
+public partial class EmojiPickViewModel : ObservableObject
+{
+    /// <summary>Emoji enregistré tel quel comme icône du bouton.</summary>
+    public string Emoji { get; }
+    /// <summary>Choisit cet emoji.</summary>
+    public ICommand Command { get; }
+    [ObservableProperty] bool _isSelected;
+
+    /// <summary>Emoji proposé ; <paramref name="onSelect"/> est appelé au toucher.</summary>
+    public EmojiPickViewModel(string emoji, Action onSelect)
+    {
+        Emoji = emoji;
+        Command = new RelayCommand(onSelect);
+    }
+}
+
 /// <summary>Icône Fluent proposée dans le sélecteur d'icônes de l'éditeur.</summary>
 public partial class IconPickViewModel : ObservableObject
 {

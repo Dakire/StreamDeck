@@ -171,7 +171,7 @@
         </Grid.Style>
       <Button Style="{DynamicResource DeckTileStyle}" Command="{Binding Click}" AutomationProperties.Name="{Binding AccessibleName}"
               b:TileMotion.SpreadX="{Binding SpreadX}" b:TileMotion.SpreadY="{Binding SpreadY}"
-              Background="{Binding Face.Background}" BorderBrush="{Binding Face.Border}"
+              Background="{Binding Face.Background}" BorderBrush="{Binding Face.Border}" Foreground="{Binding Face.LabelBrush}"
               Margin="{Binding DataContext.L.TilePad, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
               Tag="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}">
         <Grid>
@@ -239,7 +239,7 @@
           <!-- État d'exécution : anneau pendant une action longue, coche (réussie) ou alerte (échec, détail dans le message) -->
           <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="16" Background="{DynamicResource DeckTileRunningVeil}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Action en cours">
-            <ui:ProgressRing IsIndeterminate="True" Width="22" Height="22" Foreground="White"/>
+            <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
           </Border>
           <Border Background="{DynamicResource DeckTileDoneVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                   Visibility="{Binding IsSuccess, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Action réussie">
@@ -544,8 +544,8 @@
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
         </Grid.ColumnDefinitions>
-        <ScrollViewer HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="HorizontalOnly"
-                      Focusable="False" HorizontalAlignment="Left">
+        <ScrollViewer x:Name="TabsScroll" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Disabled" PanningMode="None"
+                      Focusable="False" HorizontalAlignment="Left" ScrollChanged="OnTabsScrollChanged">
           <StackPanel Orientation="Horizontal">
             <Button Style="{StaticResource DockButton}" Command="{Binding ParentFolderCommand}" AutomationProperties.Name="Remonter au dossier parent"
                     Visibility="{Binding InFolder, Converter={StaticResource BoolVis}}" ToolTip="Dossier parent">
@@ -554,7 +554,7 @@
                 <TextBlock Text="Retour" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
-            <ItemsControl ItemsSource="{Binding Tabs}" Focusable="False">
+            <ItemsControl x:Name="TabsList" ItemsSource="{Binding Tabs}" Focusable="False">
               <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate>
               </ItemsControl.ItemsPanel>
@@ -586,6 +586,30 @@
         </Button>
         </Grid>
 
+        <!-- Barre de la sélection multiple : par-dessus les onglets pendant la sélection ; chaque action s'annule en une fois -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource DeckDock}" Panel.ZIndex="2" HorizontalAlignment="Stretch"
+                Visibility="{Binding Editor.IsMultiSelect, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Editor.MultiSelectionText}" VerticalAlignment="Center" Margin="12,0,16,0" FontSize="{Binding L.BarFont}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource DeckText}" AutomationProperties.LiveSetting="Polite"/>
+            <Button Style="{StaticResource DockButton}" Command="{Binding MoveSelectionCommand}" IsEnabled="{Binding Editor.HasMultiSelection}" AutomationProperties.Name="Déplacer vers">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ArrowExportLtr24" Margin="0,0,8,0"/><TextBlock Text="Déplacer vers…" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding ColorSelectionCommand}" IsEnabled="{Binding Editor.HasMultiSelection}" AutomationProperties.Name="Couleur">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Color24" Margin="0,0,8,0"/><TextBlock Text="Couleur" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.CopyMultiCommand}" AutomationProperties.Name="Copier">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Copy24" Margin="0,0,8,0"/><TextBlock Text="Copier" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.DuplicateMultiCommand}" AutomationProperties.Name="Dupliquer">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentCopy24" Margin="0,0,8,0"/><TextBlock Text="Dupliquer" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.DeleteMultiCommand}" AutomationProperties.Name="Supprimer la sélection">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" Margin="0,0,8,0" Foreground="{DynamicResource DeckDanger}"/><TextBlock Text="Supprimer" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
         <!-- Sous-pages : flèches et points -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding HasSubs, Converter={StaticResource BoolVis}}">
           <Button Style="{StaticResource DockButton}" Command="{Binding PrevSubCommand}" AutomationProperties.Name="Sous-page précédente" Padding="0">
@@ -603,6 +627,14 @@
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
           <StackPanel Orientation="Horizontal" Visibility="{Binding IsEdit, Converter={StaticResource BoolVis}}">
+            <!-- Sélection multiple (AUDIT-3 2.1) : chaque toucher ajoute ou retire un bouton ; Ctrl / Maj + clic fait de même à la souris -->
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.ToggleMultiSelectCommand}" AutomationProperties.Name="{Binding Editor.MultiSelectLabel}"
+                    ToolTip="Sélectionner plusieurs boutons (ou Ctrl + clic)">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="MultiselectLtr24" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding Editor.MultiSelectLabel}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource DockButton}" Command="{Binding Editor.UndoCommand}" IsEnabled="{Binding Editor.CanUndo}" Width="{Binding L.BarH}" Padding="0"
                     AutomationProperties.Name="Annuler la dernière modification" ToolTip="{Binding Editor.UndoTooltip}">
               <ui:SymbolIcon Symbol="ArrowUndo24"/>
@@ -752,7 +784,7 @@
         <ui:SymbolIcon Symbol="ArrowMove24" Foreground="{DynamicResource DeckOnAccent}" Margin="0,0,8,0" VerticalAlignment="Center"/>
         <StackPanel>
           <TextBlock Text="{Binding DragFace.Label}" FontWeight="SemiBold" Foreground="{DynamicResource DeckOnAccent}" MaxWidth="240" TextTrimming="CharacterEllipsis"/>
-          <TextBlock Text="{Binding DragHint}" Foreground="{DynamicResource DeckOnAccent}" Opacity="0.85" FontSize="12"/>
+          <TextBlock Text="{Binding DragHint}" Foreground="{DynamicResource DeckOnAccent}" Opacity="0.85" FontSize="{StaticResource FontSizeCaption}"/>
         </StackPanel>
       </StackPanel>
     </Border>
@@ -778,19 +810,28 @@
           </ControlTemplate>
         </controls:AccessibleContent.Template>
         <StackPanel>
-          <TextBlock Text="{Binding Title}" FontSize="22" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"
+          <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeDisplay}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"
                      AutomationProperties.HeadingLevel="Level1"/>
           <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False" Margin="0,10,0,0">
-            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="15" Foreground="{DynamicResource DeckTextSoft}"/>
+            <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource DeckTextSoft}"/>
           </ScrollViewer>
-          <ui:TextBox x:Name="DialogInput" Style="{StaticResource EditorInput}" MinHeight="48" Margin="0,14,0,0" AutomationProperties.Name="Valeur"
+          <ui:TextBox x:Name="DialogInput" Style="{StaticResource EditorInput}" MinHeight="48" Margin="0,14,0,0" AutomationProperties.Name="{Binding InputLabel}"
+                      PlaceholderText="{Binding InputLabel}"
                       Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                       Visibility="{Binding ShowInput, Converter={StaticResource BoolVis}}">
             <ui:TextBox.InputBindings>
               <KeyBinding Key="Return" Command="{Binding ConfirmCommand}"/>
             </ui:TextBox.InputBindings>
           </ui:TextBox>
-          <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" FontSize="13" Margin="2,6,0,0"
+          <!-- Mot de passe d'un site (authentification HTTP d'une page web du deck) : masqué, remis à la page, jamais enregistré -->
+          <ui:PasswordBox x:Name="DialogPassword" MinHeight="48" Margin="0,10,0,0" AutomationProperties.Name="Mot de passe" PlaceholderText="Mot de passe"
+                          Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          Visibility="{Binding ShowPassword, Converter={StaticResource BoolVis}}">
+            <ui:PasswordBox.InputBindings>
+              <KeyBinding Key="Return" Command="{Binding ConfirmCommand}"/>
+            </ui:PasswordBox.InputBindings>
+          </ui:PasswordBox>
+          <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeBody}" Margin="2,6,0,0"
                      AutomationProperties.LiveSetting="Assertive" Visibility="{Binding HasError, Converter={StaticResource BoolVis}}"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
             <ui:Button Content="Annuler" Command="{Binding CancelCommand}" MinHeight="52" MinWidth="120" Padding="24,0" Margin="0,0,10,0"

@@ -4,6 +4,62 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.0] — 2026-12-03
+
+Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Deux clés facultatives ajoutées à `config.json` : `LogLevel` et `States` sur un bouton (aucune renommée ni supprimée).
+
+### Modifié
+- **Le doigt est suivi tout de suite** : une touche, un onglet ou une entrée du catalogue montre l'état « appuyé » dès que le doigt se pose, et le perd s'il glisse,
+  balaie ou reste appuyé (appui long). Avant, rien ne bougeait avant le relâchement.
+- **Changement de page plus rapide** : les touches sont réutilisées d'une page à l'autre et les onglets ne sont plus recréés. Mesure hors écran (32 touches, 1920×1080) :
+  38 → 22 ms en médiane, 89 → 38 ms au pire.
+- **Onglets de pages** : l'onglet de la page affichée reste visible quand il y a beaucoup de pages, un fondu au bord signale les pages cachées, et la bande défile au doigt.
+- **Fil d'Ariane** : dans un dossier, la barre du haut affiche « Page › Dossier ».
+- Transition après un balayage raccourcie à 180 ms ; le réglage Windows « Effets d'animation » est suivi sans redémarrer.
+
+- **Édition sans confirmation inutile** : supprimer un bouton, un dossier, une page ou un profil se fait tout de suite ; le bandeau dit ce qui a été supprimé
+  (« Dossier « Jeux » supprimé, avec 3 boutons ») et propose *Annuler*. Les confirmations restent pour ce qui ne s'annule pas (sauvegardes, imports).
+- **Catalogue** : la recherche tolère une faute de frappe (« volmue », « captre ») et classe les résultats par pertinence dans une seule liste, avec leur catégorie ;
+  *Entrée* pose le meilleur. Une action dont l'intégration est désactivée ou non connectée l'indique, et le bandeau après l'ajout mène aux paramètres.
+- **Icônes** : recherche en français (« micro », « dossier », « jeu », « écran »…), emoji proposés par mots-clés, et *Recadrer au carré* pour une image importée.
+- **Clavier en édition** : les flèches changent la case sélectionnée (Alt+flèches déplacent toujours le bouton), Échap termine l'édition.
+- **Erreurs lisibles** : une erreur inattendue affiche un message clair (le détail reste au journal) avec un bouton *Diagnostic* ; un échec au démarrage dit où regarder et quoi faire.
+- **Rapport de plantage local** : un plantage écrit un rapport sans secret dans `crashes\` (5 au plus, rien n'est envoyé) et tente d'enregistrer la dernière
+  modification ; le démarrage suivant le signale une fois.
+- Le journal et Paramètres › Diagnostic donnent le délai entre le lancement et le premier affichage du deck.
+
+### Ajouté
+- **Retour arrière au premier démarrage** : après une mise à jour, si la nouvelle version s'arrête ou n'affiche pas le deck dans les 90 s, l'ancienne est
+  restaurée et relancée ; un bandeau l'explique et cette version n'est plus proposée (ADR 0038).
+- Signature Azure Trusted Signing préparée (`installer/sign.ps1`, workflow de publication), inactive tant qu'aucun compte n'est configuré.
+- Liste de contrôle de publication dans `docs/RELEASING.md`.
+- **Paramètres** : liste des sections à gauche, recherche qui filtre les réglages, confirmations affichées dans la fenêtre (plus de boîte séparée),
+  niveau du journal réglable (clé facultative `LogLevel`).
+- **Bascule à deux états** : un bouton peut avoir un second aspect (micro actif / coupé) ; chaque appui bascule, ou l'état suit une valeur
+  d'intégration. Clé facultative `States` ; l'état est gardé dans `state.json`, hors de `config.json`.
+- **Aperçu avant restauration** d'une sauvegarde : différences (profils, pages, boutons) et première page.
+- **Exports** : URL de webhook et jetons des requêtes web masqués (`A_RESSAISIR`), signalés à l'import ; l'action refuse de partir tant qu'ils ne sont pas ressaisis.
+- **Pages web** : les boîtes `alert`, `confirm` et `prompt` et les demandes d'identifiant s'affichent dans le dialogue du deck (plus de fenêtre
+  qui prend le focus) ; un lien vers Teams, Zoom, Slack, Discord ou Spotify est confirmé dans le deck, les autres programmes sont refusés ;
+  les cadres internes suivent le filtre http/https de la page.
+- **Sélection multiple** en mode édition : bouton *Sélectionner* (au doigt) ou Ctrl / Maj + clic ; déplacer vers une autre page ou un dossier,
+  recolorer, copier, dupliquer ou supprimer plusieurs boutons, chaque fois en une seule étape d'annulation.
+- **Choix de l'écran** : au premier lancement avec plusieurs écrans, ou quand l'écran enregistré a disparu, le deck demande où s'afficher.
+
+### Corrigé
+- **Thème clair** : le voile de survol et d'appui des touches et des boutons était blanc, donc invisible sur une touche claire ; il prend
+  la couleur du contenu. Les cases « Retour » et les icônes des touches neutres suivent le thème ; l'icône d'une touche très claire passe en noir.
+- Typographie unifiée : six tailles nommées au lieu de dix-sept tailles en dur (écarts de 1 à 2 px).
+- **Mise à jour automatique** : elle remettait le lancement avec Windows (coupé dans les paramètres) et recréait le raccourci du Bureau supprimé, si ces cases
+  avaient été cochées à l'installation. L'installateur silencieux ne rejoue plus ces tâches.
+- Menu « Thème » : TIXIA fait partie du cycle et s'affiche sous son nom (il était présenté comme « Auto » et remplacé au premier appui).
+- **config.json impossible à écrire** (lecture seule, disque plein) : l'écriture était retentée toutes les 300 ms et chaque échec remplissait le journal.
+  L'attente double maintenant jusqu'à 30 s, un seul message dit quoi faire, et le retour à la normale est annoncé. Rien n'est perdu.
+- Poignées des panneaux du mode édition portées à 36 DIP (cible tactile du mode édition).
+- Une erreur imprévue à l'ouverture d'une page web est journalisée au lieu de risquer d'arrêter l'application.
+- **Changement de page** : une case qui passait de touche à case vide (ou l'inverse) reliait un instant le gabarit d'une touche à une case vide, une vingtaine
+  d'erreurs internes et de travail perdu par case (défaut présent en 1.5.2). L'anneau « en cours » d'une touche n'anime plus en permanence quand il est masqué.
+
 ## [1.5.2] — 2026-11-06
 
 ### Modifié

@@ -4,6 +4,7 @@ using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Interop;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using StreamDak.Actions;
 using StreamDak.ViewModels;
@@ -64,8 +65,12 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         Topmost = _onTop;
         Root.SizeChanged += (_, _) => _vm.Resize(Root.ActualWidth, Root.ActualHeight);
         // Écran branché ou débranché : le deck suit (ou revient sur l'écran principal si le sien disparaît)
-        _displays.Changed += () => PlaceOnScreen(displayChanged: true);
+        _displays.Changed += () => { PlaceOnScreen(displayChanged: true); _vm.OfferScreenChoice(_displays.All()); };
+        // Premier lancement à plusieurs écrans, ou écran enregistré absent : le deck demande où s'afficher (AUDIT-3 4.3)
+        ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _vm.OfferScreenChoice(_displays.All()));
         _vm.Navigated += AnimateGridIn;
+        _vm.Navigated += _ => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
+        _vm.Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
         _vm.FolderNavigated += AnimateFolder;
         _vm.PropertyChanged += (_, e) =>
         {
@@ -87,6 +92,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         Closed += (_, _) =>
         {
             _vm.StopWidgets();
+            _vm.Dispose();
             if (_isEditing) { _isEditing = false; _editing = false; }
             // Les cadres web rangés vivent plus longtemps que leurs vues : fermer le deck les libère (après le déchargement des vues)
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, Controls.WebFramePool.Clear);
@@ -134,7 +140,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         // (Navigated est levé avant la reconstruction de la grille : les tuiles sont celles de la page quittée, la page visée se lit dans le ViewModel)
         if (_vm.ShowsWebPage || _vm.Tiles.OfType<ViewModels.WebWidgetViewModel>().Any()) { GridShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null); DeckGrid.BeginAnimation(OpacityProperty, null); return; }
         var ease = new System.Windows.Media.Animation.CubicEase { EasingMode = System.Windows.Media.Animation.EasingMode.EaseOut };
-        var duration = TimeSpan.FromMilliseconds(_swipeEntryOffset > 0 ? 220 : 180);
+        var duration = TimeSpan.FromMilliseconds(180);   // 200 ms au plus pour toute transition de navigation (AUDIT-3 1.7)
         // Après un balayage, la page entre de plus loin (la distance parcourue par le doigt, bornée) : le mouvement continue celui du doigt
         double from = (_swipeEntryOffset > 0 ? _swipeEntryOffset : 36) * direction;
         GridShift.BeginAnimation(System.Windows.Media.TranslateTransform.XProperty, null);
@@ -248,7 +254,6 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
 
     internal static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
-        // Mode édition (panneaux avec saisie de texte) : la fenêtre est activable et WPF traite le toucher lui-même
         // Mode édition : la fenêtre est activable (saisie au clavier) mais le toucher reste traité par le deck, comme hors édition :
         // WPF n'active pas les boutons à partir du toucher (ADR 0013), les panneaux d'édition ne répondraient plus au doigt
         if (msg == WM_MOUSEACTIVATE && _editing) return IntPtr.Zero;

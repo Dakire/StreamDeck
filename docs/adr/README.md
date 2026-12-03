@@ -41,5 +41,10 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0034](0034-schema-de-config-propose-themes-et-gestes.md) | Schéma de `config.json` proposé : thèmes personnalisés, délai des pages web, déplacement au toucher | Acceptée |
 | [0035](0035-palettes-en-couches-animations-et-poignees.md) | Palettes en couches, animations d'ouverture, changement de page au bord, poignées visibles | Acceptée |
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
+| [0042](0042-bascule-a-deux-etats-et-apercu-de-restauration.md) | Bascule à deux états (clé `States`, `state.json`) et aperçu avant restauration | Acceptée |
+| [0041](0041-pages-web-boites-programmes-identifiants.md) | Pages web : boîtes JavaScript et identifiants dans le deck, programmes externes en liste fermée, iframes filtrées | Acceptée |
+| [0040](0040-selection-multiple.md) | Sélection multiple : mode « Sélectionner », Ctrl / Maj + clic, opérations groupées en une annulation | Acceptée |
+| [0039](0039-parametres-dialogues-integres-et-niveau-du-journal.md) | Paramètres : navigation, dialogues dans la fenêtre, clé `LogLevel` ; choix de l'écran dans le deck | Acceptée |
+| [0038](0038-retour-arriere-au-premier-demarrage.md) | Mise à jour : tâches non rejouées, retour arrière au premier démarrage raté, signature Azure préparée | Acceptée |
 
 Modèle d'une nouvelle décision : contexte, décision, conséquences, statut et date.

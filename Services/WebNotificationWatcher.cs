@@ -231,6 +231,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         settings.AreBrowserAcceleratorKeysEnabled = false;
         settings.IsGeneralAutofillEnabled = false;
         settings.IsPasswordAutosaveEnabled = false;
+        settings.AreDefaultScriptDialogsEnabled = false;               // personne ne voit cette page : ses boîtes sont refusées sans rien afficher (Q2, option 2)
         core.IsMuted = true;                                           // une page cachée ne fait aucun bruit
         core.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;   // personne ne la regarde : elle rend sa mémoire au système
         // Gestionnaires nommés pour pouvoir s'en désabonner à la fermeture (aucune fuite si la page est rouverte).
@@ -240,6 +241,11 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         // SavesInProfile = false : ce refus ne doit pas être mémorisé dans le profil partagé, sinon il bloquerait aussi les notifications du cadre visible du même site
         EventHandler<CoreWebView2PermissionRequestedEventArgs> permission = (_, a) => { a.State = CoreWebView2PermissionState.Deny; a.SavesInProfile = false; };
         EventHandler<CoreWebView2NavigationStartingEventArgs> navigation = (_, a) => { if (!WidgetTypes.IsWebAddress(a.Uri, out Uri _)) a.Cancel = true; };
+        // AUDIT-3 7.1 à 7.3 : boîte JavaScript refusée (pas d'Accept : Annuler, texte vide), aucun programme lancé, aucune demande d'identifiants, cadres internes filtrés
+        EventHandler<CoreWebView2ScriptDialogOpeningEventArgs> dialog = (_, _) => { };
+        EventHandler<CoreWebView2LaunchingExternalUriSchemeEventArgs> scheme = (_, a) => a.Cancel = true;
+        EventHandler<CoreWebView2BasicAuthenticationRequestedEventArgs> auth = (_, a) => a.Cancel = true;
+        EventHandler<CoreWebView2NavigationStartingEventArgs> frameNavigation = (_, a) => { if (!WebPagePolicy.IsFrameAddressAllowed(a.Uri)) a.Cancel = true; };
         EventHandler<object> title = (_, _) => _ = EvaluateAsync(session);
         EventHandler<CoreWebView2NavigationCompletedEventArgs> completed = (_, _) => _ = EvaluateAsync(session);
         EventHandler<CoreWebView2SourceChangedEventArgs> source = (_, _) => _ = EvaluateAsync(session);
@@ -257,6 +263,10 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         core.DownloadStarting += download;
         core.PermissionRequested += permission;
         core.NavigationStarting += navigation;
+        core.ScriptDialogOpening += dialog;
+        core.LaunchingExternalUriScheme += scheme;
+        core.BasicAuthenticationRequested += auth;
+        core.FrameNavigationStarting += frameNavigation;
         core.DocumentTitleChanged += title;
         core.NavigationCompleted += completed;
         core.SourceChanged += source;
@@ -271,6 +281,10 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
                 core.DownloadStarting -= download;
                 core.PermissionRequested -= permission;
                 core.NavigationStarting -= navigation;
+                core.ScriptDialogOpening -= dialog;
+                core.LaunchingExternalUriScheme -= scheme;
+                core.BasicAuthenticationRequested -= auth;
+                core.FrameNavigationStarting -= frameNavigation;
                 core.DocumentTitleChanged -= title;
                 core.NavigationCompleted -= completed;
                 core.SourceChanged -= source;

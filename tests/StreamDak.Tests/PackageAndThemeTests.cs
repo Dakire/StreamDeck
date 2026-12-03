@@ -261,6 +261,29 @@ public class ThemeTests
         }
     }
 
+    /// <summary>
+    /// AUDIT-3 3.3 : couches d'état d'une touche neutre dans chaque thème. Survol 8 % et appui 12 % de la couleur du texte (App.xaml) : le texte reste lisible
+    /// (AA) et le voile se voit ; l'icône de la pastille neutre, l'anneau de sélection et les repères d'erreur se détachent de la touche.
+    /// </summary>
+    [Theory]
+    [InlineData("dark")] [InlineData("light")] [InlineData("amoled")]
+    public void TileStatesStayReadableAndVisibleInEveryTheme(string theme)
+    {
+        var p = theme switch { "light" => Theme.LightPalette, "amoled" => Theme.AmoledPalette, _ => Theme.DarkPalette };
+        var body = p.SurfaceHi;
+        foreach (var (state, amount) in new[] { ("survol", 0.08), ("appui", 0.12) })
+        {
+            var layer = Theme.Mix(body, p.Text, amount);
+            Assert.True(Theme.Contrast(p.Text, layer) >= 4.5, $"{theme} : texte d'une touche en {state}");
+            Assert.True(Theme.Contrast(layer, body) >= 1.1, $"{theme} : voile de {state} imperceptible ({Theme.Contrast(layer, body):0.00})");
+        }
+        Assert.True(Theme.Contrast(ThemeCustom.OnColor(p.Grip), p.Grip) >= 3.0, $"{theme} : icône de la pastille neutre");
+        Assert.True(Theme.Contrast(p.AccentText, body) >= 3.0, $"{theme} : anneau de sélection sur une touche");
+        Assert.True(Theme.Contrast(p.Focus, body) >= 3.0, $"{theme} : anneau de focus sur une touche");
+        Assert.True(Theme.Contrast(p.Dim, body) >= 3.0, $"{theme} : touche désactivée (texte atténué)");
+        Assert.True(Theme.Contrast(p.Danger, body) >= 3.0, $"{theme} : erreur sur une touche");
+    }
+
     [Theory]
     [InlineData(true)] [InlineData(false)]
     public void ControlsAndFocusRingsMeetNonTextContrast(bool dark)

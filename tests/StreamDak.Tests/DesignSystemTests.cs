@@ -22,11 +22,12 @@ public class DesignSystemTests
     public void SpacingsAreOnAFourPixelGrid(string key) => Assert.Equal(0, (double)Res(key)! % 4);
 
     [Fact]
-    public void TypographyScaleIsTitle20Section14Body13Caption11()
+    public void TypographyHasSixNamedSizes()
     {
-        Assert.Equal(new[] { 20.0, 14.0, 13.0, 11.0 }, new[] { Res("FontSizeTitle"), Res("FontSizeSection"), Res("FontSizeBody"), Res("FontSizeCaption") }.Select(x => (double)x!).ToArray());
+        Assert.Equal(new[] { 22.0, 16.0, 14.0, 13.0, 12.0, 11.0 },
+            new[] { "Display", "Title", "Subtitle", "Body", "Caption", "Small" }.Select(n => (double)Res("FontSize" + n)!).ToArray());
         Assert.Equal("Segoe UI Variable Text, Segoe UI", ((System.Windows.Media.FontFamily)Res("FontText")!).Source);
-        Assert.NotNull(Res("TextTitle"));
+        foreach (var style in new[] { "TextDisplay", "TextTitle", "TextSubtitle", "TextBody", "TextCaption", "TextSmall" }) Assert.NotNull(Res(style));
     }
 
     [Theory]

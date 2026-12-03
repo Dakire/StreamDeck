@@ -137,7 +137,7 @@ public class DeckNavigationTests
         var vm = NewDeck(Config());
         _host.Run(() => Tile(vm, "Dossier").Click.Execute(null));
         Assert.True(_host.Run(() => vm.InFolder));
-        Assert.Equal("Dossier", _host.Run(() => vm.PathText));
+        Assert.EndsWith(" › Dossier", _host.Run(() => vm.PathText));   // la page, puis le dossier
         Assert.Equal(new[] { "Retour", "Dedans" }, Labels(vm));
         Assert.Null(_host.Run(() => vm.Tiles.OfType<DeckTileViewModel>().First().Button));   // case « retour »
 
@@ -229,12 +229,13 @@ public class DeckNavigationTests
         for (int i = 0; i < before.Count; i++) Assert.Same(before[i], after[i]);   // aucune case régénérée
         Assert.NotSame(oldFace, _host.Run(() => Tile(vm, "Copier").Face));        // la face, elle, est recalculée
 
-        // Renommer change le nom de la tuile : seule cette case est remplacée
+        // Renommer change le nom de la tuile : elle est réutilisée avec son nouveau nom (AUDIT-3 1.2), les autres cases ne bougent pas
         _host.Run(() => _host.Document.UpdateButton(new Place("P", 0), 0, b => b.Label = "Copier tout", "Titre"));
         _host.Settle();
         var renamed = _host.Run(() => vm.Tiles.ToList());
-        Assert.NotSame(before[0], renamed[0]);
+        Assert.Same(before[0], renamed[0]);
         Assert.Equal("Copier tout", ((DeckTileViewModel)renamed[0]).Label);
+        Assert.Equal("Copier tout", _host.Run(() => ((DeckTileViewModel)renamed[0]).Face.Label));
         for (int i = 1; i < before.Count; i++) Assert.Same(before[i], renamed[i]);
     }
 

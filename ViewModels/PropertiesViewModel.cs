@@ -67,13 +67,27 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [ObservableProperty] string _title = "";
     [ObservableProperty] bool _showTitle = true;
     [ObservableProperty] string _globalHotkey = "";
+
+    // ---------- bascule à deux états (clé States, ADR 0042) ----------
+    /// <summary>true : le bouton a un état B (aspect, et éventuellement valeur d'intégration suivie).</summary>
+    [ObservableProperty] bool _isToggle;
+    /// <summary>Titre de l'état B.</summary>
+    [ObservableProperty] string _altTitle = "";
+    /// <summary>Icône de l'état B (vide : celle du bouton).</summary>
+    [ObservableProperty] string _altIcon = "";
+    /// <summary>Couleur de l'état B (vide : celle du bouton).</summary>
+    [ObservableProperty] string _altColor = "";
+    /// <summary>Valeur d'intégration suivie (« discord.mute ») ; vide : chaque appui bascule.</summary>
+    [ObservableProperty] string _toggleSource = "";
+    /// <summary>Valeur qui donne l'état B (vide : true, 1 ou on).</summary>
+    [ObservableProperty] string _toggleOnValue = "";
     [ObservableProperty] string _globalHotkeyError = "";
     [ObservableProperty] string? _titlePosition;
     [ObservableProperty] string _icon = "";
     [ObservableProperty] string _iconSearch = "";
     [ObservableProperty] string _color = DefaultColor;
     [ObservableProperty] string _textColor = "";
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasImage))] string? _imageName;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasImage), nameof(CanCropImage))] string? _imageName;
     [ObservableProperty] string _imageFit = "cover";
     [ObservableProperty] string _colorError = "";
     [ObservableProperty] string _textColorError = "";
@@ -97,6 +111,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public bool IsEditable => Mode is PropertiesMode.Button or PropertiesMode.Folder;
     /// <summary>true si le bouton a une image importée.</summary>
     public bool HasImage => !string.IsNullOrEmpty(ImageName);
+    /// <summary>true si l'image du bouton n'est pas carrée : « Recadrer au carré » est proposé (AUDIT-3 2.3).</summary>
+    public bool CanCropImage => HasImage && IconStore.IsNotSquare(ImageName);
     /// <summary>true si le bouton a des problèmes de configuration.</summary>
     public bool HasButtonIssues => ButtonIssueCount > 0;
     /// <summary>true si le bouton a au moins une étape.</summary>
@@ -118,6 +134,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public ObservableCollection<SwatchViewModel> TextSwatches { get; } = new();
     /// <summary>Icônes Fluent proposées.</summary>
     public ObservableCollection<IconPickViewModel> IconChoices { get; } = new();
+    /// <summary>Emoji proposés (filtrés par la recherche d'icônes, mots-clés français).</summary>
+    public ObservableCollection<EmojiPickViewModel> EmojiChoices { get; } = new();
 
     /// <summary>Panneau de propriétés de l'éditeur.</summary>
     public PropertiesViewModel(DeckDocument doc, EditorViewModel editor, IEditorShell shell, IWindowService windows, IntegrationManager integrations, IAudioDevices? audio = null)
@@ -176,6 +194,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             Title = b.Label; ShowTitle = !b.HideTitle; TitlePosition = b.TitlePosition;
             GlobalHotkey = b.GlobalHotkey ?? ""; GlobalHotkeyError = "";
             Icon = b.Icon; Color = b.Color; TextColor = b.TextColor ?? "";
+            IsToggle = b.States != null;
+            AltTitle = b.States?.Alternate.Label ?? ""; AltIcon = b.States?.Alternate.Icon ?? ""; AltColor = b.States?.Alternate.Color ?? "";
+            ToggleSource = b.States?.Source ?? ""; ToggleOnValue = b.States?.OnValue ?? "";
             ImageName = b.ImagePath; ImageFit = b.ImageFit ?? "cover";
             ColorError = TextColorError = "";
             if (!b.IsFolder)
@@ -368,6 +389,31 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         Draft("hotkey", "Raccourci global", b => b.GlobalHotkey = combo);
     }
 
+    partial void OnIsToggleChanged(bool value)
+    {
+        if (_loading) return;
+        ApplyNow(b =>
+        {
+            if (!value) { b.States = null; return; }
+            b.States ??= new DeckButtonStates { Id = ToggleStates.NewId(), Alternate = new DeckButtonState { Label = b.Label } };
+        }, value ? "Bascule à deux états" : "Retirer la bascule");
+        if (value && AltTitle.Length == 0) { _loading = true; AltTitle = _target?.States?.Alternate.Label ?? ""; _loading = false; }
+    }
+
+    void DraftToggle(string key, string label, Action<DeckButtonStates> edit) =>
+        Draft(key, label, b => { if (b.States != null) edit(b.States); });
+
+    partial void OnAltTitleChanged(string value) => DraftToggle("altTitle", "Titre de l'état B", s => s.Alternate.Label = value);
+    partial void OnAltIconChanged(string value) => DraftToggle("altIcon", "Icône de l'état B", s => s.Alternate.Icon = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnAltColorChanged(string value)
+    {
+        if (_loading) return;
+        if (value.Length > 0 && !Theme.TryBrush(value, out _)) { DropDraft("altColor"); return; }
+        DraftToggle("altColor", "Couleur de l'état B", s => s.Alternate.Color = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    }
+    partial void OnToggleSourceChanged(string value) => DraftToggle("toggleSource", "Valeur suivie", s => s.Source = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnToggleOnValueChanged(string value) => DraftToggle("toggleOn", "Valeur de l'état B", s => s.OnValue = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+
     partial void OnShowTitleChanged(bool value) => ApplyNow(b => b.HideTitle = !value, value ? "Afficher le titre" : "Masquer le titre");
 
     void SetPosition(string? position)
@@ -411,9 +457,16 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         if (q.Length == 0) source = IconCatalog.Picker;
         else
         {
-            // Toutes les icônes Fluent 24 px (noms anglais), limitées pour garder le sélecteur rapide
+            // Toutes les icônes Fluent 24 px (noms anglais) ; un mot français est traduit (« micro » → « mic »), limité pour garder le sélecteur rapide
             _allSymbols ??= Enum.GetValues<SymbolRegular>().Where(s => s.ToString().EndsWith("24", StringComparison.Ordinal)).Distinct().ToList();
-            source = _allSymbols.Where(s => s.ToString().Contains(q, StringComparison.OrdinalIgnoreCase)).Take(60);
+            var fragments = StreamDak.IconSearch.Fragments(q);
+            source = _allSymbols.Where(s => StreamDak.IconSearch.Matches(s.ToString(), fragments)).Take(60);
+        }
+        EmojiChoices.Clear();
+        foreach (var emoji in StreamDak.IconSearch.FindEmoji(q))
+        {
+            var e = emoji;
+            EmojiChoices.Add(new EmojiPickViewModel(e, () => { Icon = e; Flush(); }));
         }
         foreach (var sym in source)
         {
@@ -426,6 +479,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     void RefreshIconSelection()
     {
         foreach (var c in IconChoices) c.IsSelected = string.Equals(c.Symbol.ToString(), Icon?.Trim(), StringComparison.Ordinal);
+        foreach (var e in EmojiChoices) e.IsSelected = string.Equals(e.Emoji, Icon?.Trim(), StringComparison.Ordinal);
     }
 
     // ---------- étapes (IStepOwner) ----------
@@ -496,6 +550,21 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, "Importer une image");
             ImageFit = "contain";
             Notifier.Success("Image importée");
+        }
+        catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }
+    }
+
+    /// <summary>Recadre l'image du bouton en carré centré ; la modification est annulable (l'image d'origine reste enregistrée).</summary>
+    [RelayCommand]
+    void CropImage()
+    {
+        try
+        {
+            if (IconStore.CropSquare(ImageName) is not { } name) { Notifier.Info("L'image est déjà carrée"); return; }
+            ImageName = name;
+            ApplyNow(b => b.ImagePath = name, "Recadrer l'image");
+            Notifier.Success("Image recadrée au carré", "Annuler", () => _doc.Undo());
         }
         catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }

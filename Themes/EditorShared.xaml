@@ -10,7 +10,7 @@
     <DataTemplate DataType="{x:Type vm:IssueViewModel}">
       <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
         <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="16" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource DeckText}"/>
-        <TextBlock FontSize="12" TextWrapping="Wrap" MaxWidth="290" Foreground="{DynamicResource DeckText}">
+        <TextBlock FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" MaxWidth="290" Foreground="{DynamicResource DeckText}">
           <Run Text="{Binding Prefix, Mode=OneWay}" FontWeight="Bold"/><Run Text="{Binding Message, Mode=OneWay}"/>
         </TextBlock>
       </StackPanel>
@@ -25,7 +25,7 @@
               <ColumnDefinition Width="*"/>
               <ColumnDefinition Width="Auto"/>
             </Grid.ColumnDefinitions>
-            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="14" VerticalAlignment="Center"/>
+            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding MoveUpCommand}"
                          AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : monter'}" ToolTip="Monter l'étape"
@@ -139,6 +139,24 @@
         <ui:Button.Content>
           <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="18"/>
         </ui:Button.Content>
+      </ui:Button>
+    </DataTemplate>
+
+    <!-- Emoji du sélecteur d'icônes : même pastille de 36 px que les icônes Fluent -->
+    <DataTemplate DataType="{x:Type vm:EmojiPickViewModel}">
+      <ui:Button Width="36" Height="36" Padding="0" Margin="0,0,3,3" CornerRadius="8" Command="{Binding Command}"
+                 FocusVisualStyle="{StaticResource DeckFocusVisual}"
+                 AutomationProperties.Name="{Binding Emoji}" HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
+        <ui:Button.Style>
+          <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsSelected}" Value="True">
+                <Setter Property="Appearance" Value="Primary"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ui:Button.Style>
+        <TextBlock Text="{Binding Emoji}" FontFamily="Segoe UI Emoji" FontSize="18"/>
       </ui:Button>
     </DataTemplate>
 
