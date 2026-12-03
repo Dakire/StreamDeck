@@ -59,6 +59,8 @@ l'autorisation : vide le champ « Jeton d'accès », ou retire l'application dan
 | `leave` | | Quitte le salon vocal | plein si dans un salon |
 
 Valeurs pour les titres : `{discord.mute}`, `{discord.deaf}`, `{discord.input.volume}`, `{discord.output.volume}`, `{discord.voice}`, `{discord.channel}` (nom du salon vocal).
+Ces valeurs peuvent aussi piloter une **bascule à deux états** (inspecteur › *Bascule à deux états* › *Suivre une valeur* : `discord.mute`) : la touche affiche son état B quand la valeur vaut `true` (ADR 0042).
+
 Elles suivent Discord en direct (événements `VOICE_SETTINGS_UPDATE` et `VOICE_CHANNEL_SELECT`) : un micro coupé dans Discord lui-même allume le voyant.
 
 Widgets : **Niveau audio** et **Mélangeur audio** acceptent les cibles `discord:input` (micro) et `discord:output` (sortie). Le curseur couvre 0 à 100 % ;

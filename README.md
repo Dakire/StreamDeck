@@ -5,7 +5,8 @@ Usage visé : perso, pro IT et gaming.
 
 Chaque bouton lance une ou plusieurs actions : raccourci clavier, saisie de texte, touche média,
 programme, script, URL, requête web (webhook), micro et volume, minuteur, changement de page ou de profil, délai,
-mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date.
+mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date, ou basculer entre deux états
+(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.0.0** ([nouveautés](CHANGELOG.md)).
 
 ![Le deck, thème sombre](docs/images/deck-dark.png)
 
@@ -13,9 +14,9 @@ mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la
 |---|---|---|
 | ![Deck, thème clair](docs/images/deck-light.png) | ![Mode édition](docs/images/editeur-dark.png) | ![Curseurs verticaux](docs/images/curseurs-sonar.png) |
 
-| Paramètres |
-|---|
-| ![Paramètres](docs/images/parametres-dark.png) |
+| Paramètres (sections et recherche) | Sélection multiple en mode édition |
+|---|---|
+| ![Paramètres](docs/images/audit3/lot7-parametres-dark.png) | ![Sélection multiple](docs/images/audit3/lot5-selection-dark.png) |
 
 *Captures rendues hors écran par le harnais de tests, en mode simulation (d'où le badge « Simulation »).*
 
@@ -63,6 +64,7 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 | [Décisions d'architecture](docs/adr/README.md) | Pourquoi WPF, le document unique, la plateforme abstraite… |
 | [Journal des modifications](CHANGELOG.md) | Ce qui a changé, version par version |
 | [Parité avec Stream Deck](docs/FEATURE_PARITY.md), [rétro-ingénierie](docs/REVERSE_ENGINEERING.md) | Fonctions couvertes et écarts |
+| [Audit 3 et bilan v2.0](docs/AUDIT-3.md), [bilan](docs/phase-audit3-report.md) | Constats, décisions et résultat de la mission « prêt pour la production » |
 | [Étude des intégrations](docs/integrations-research.md) | Étude d'octobre 2026 (archive de décision) : faisabilité et ordre de réalisation |
 | [Intégrations](docs/integrations/) | OBS, Elgato, Hue, Windows, Teams, Twitch, Notion, Discord, Google, Notifications, Sonar (et audio par périphérique), raccourcis d'applications |
 | [Tests manuels Sonar](docs/tests-manuels-sonar.md) | À dérouler sur le PC avec SteelSeries GG : découverte, diagnostic, canaux, roue au doigt |
@@ -237,7 +239,7 @@ Prérequis supplémentaire : [Inno Setup 6](https://jrsoftware.org/isinfo.php) (
 ./build.ps1                                       # tests, puis les deux installateurs + checksums.txt dans artifacts/installer
 ./build.ps1 -SkipTests                            # sans relancer les tests
 ./build.ps1 -Flavor self-contained                # une seule variante (self-contained ou framework-dependent)
-./build.ps1 -Version 1.4.0                        # version imposée (sinon <Version> de Directory.Build.props)
+./build.ps1 -Version 2.0.1                        # version imposée (sinon <Version> de Directory.Build.props)
 ./build.ps1 -Sign                                 # avec signature de code (certificat par variables d'environnement, voir installer/sign.ps1)
 ./build.ps1 -Iscc "D:\Outils\Inno Setup 6\ISCC.exe" # si Inno Setup n'est pas à un emplacement habituel
 ./build.ps1 -NoWebView2Redist                     # hors ligne : n'embarque pas le programme d'installation WebView2
@@ -432,7 +434,7 @@ suivant.
 
 **Où trouver le journal ?**
 Dans `%APPDATA%\StreamDak\streamdak.log`. Le bouton Paramètres › « Ouvrir le dossier de configuration » y mène directement.
-Variables de diagnostic : `STREAMDAK_LOG_LEVEL=warning` (journal plus court ; `info` par défaut), `STREAMDAK_TOUCHLOG=1` (détail du toucher : position du doigt et du curseur à chaque appui, souris fabriquée par Windows depuis le doigt). Les étapes lentes
+Variables de diagnostic : `STREAMDAK_LOG_LEVEL=warning` ou `debug` (prioritaire sur Paramètres › Diagnostic › *Niveau du journal* ; `info` par défaut), `STREAMDAK_TOUCHLOG=1` (détail du toucher : position du doigt et du curseur à chaque appui, souris fabriquée par Windows depuis le doigt). Les étapes lentes
 sont consignées d'elles-mêmes : fermeture des paramètres (durée par étape), menu de case de plus de 50 ms, touches refusées par Windows.
 
 **Comment essayer sans risque ?**

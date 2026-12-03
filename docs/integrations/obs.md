@@ -33,6 +33,8 @@ Un titre de bouton peut afficher l'état d'OBS : `{obs.scene}`, `{obs.fps}`, `{o
 Exemple : `Scène : {obs.scene:hors ligne}` affiche « hors ligne » tant qu'OBS n'est pas connecté.
 Les états arrivent par les événements d'OBS (aucune interrogation), sauf `fps` et `cpu` relevés toutes les 2 s.
 
+`obs.streaming` et `obs.recording` peuvent piloter une **bascule à deux états** (inspecteur › *Bascule à deux états* › *Suivre une valeur*) : la touche montre « En direct » ou « Enregistrement » tant que c'est vrai (ADR 0042).
+
 ## Limites
 
 - OBS 27 et antérieur : le plugin obs-websocket 5 doit être installé à part.

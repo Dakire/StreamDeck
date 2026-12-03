@@ -2,7 +2,7 @@
 
 Ce guide complète [AGENTS.md](AGENTS.md), dont les règles s'imposent à toute contribution, humaine ou automatisée :
 - fenêtre sans focus ;
-- cibles tactiles de 48 px ;
+- cibles tactiles de 48 px dans le deck, 36 px en édition et dans les paramètres ;
 - compatibilité de `config.json` ;
 - frontière Win32.
 
@@ -46,13 +46,15 @@ Ne touchez pas à `%APPDATA%\StreamDak`.
   `Log`. Laissez les autres remonter au gestionnaire global (`App.OnUnhandled`).
 - **Couleurs.** Aucune couleur en dur dans les vues : publiez une ressource `Deck*` depuis `Theme` et consommez-la en
   `DynamicResource`. Un test vérifie que chaque ressource utilisée existe dans les deux thèmes.
+- **Typographie.** Une des six tailles de `Themes/Tokens.xaml` (`{StaticResource FontSizeBody}`…), jamais une taille en dur sur un texte (un test le refuse).
+- **Dialogues.** Jamais de fenêtre modale : `DeckDialogViewModel` dans le deck ou dans la fenêtre des paramètres.
 - **Injection de dépendances.** Un service s'ajoute dans `AppHost.Build` ; un ViewModel ou une fenêtre le reçoit par son
   constructeur. Pas de localisateur statique (un test le vérifie) : les statiques restantes sont documentées dans
   `docs/ARCHITECTURE.md`.
 - **Frontières.** `Core/` ne référence ni WPF, ni Windows, ni les autres projets ; `Platform/Windows/` ne référence pas WPF ;
   le Win32 de l'interface est limité à `MainWindow.xaml.cs`. `ArchitectureTests` le vérifie sur les assemblies compilés.
 - **Clés de format.** Les identifiants d'action passent par `ActionTypes`, `PageTargets` et `AudioCommands`. Ce sont des
-  clés de `config.json` : on ne les renomme pas.
+  clés de `config.json` : on ne les renomme pas. Une nouvelle clé est facultative, validée par l'utilisateur, documentée dans `docs/configuration.md`.
 
 ## Tests
 

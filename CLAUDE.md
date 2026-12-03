@@ -28,15 +28,24 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
   `PropertiesPanel` sous la grille (ADR 0026) ; moteur : `EditorViewModel`, `PropertiesViewModel`, `CatalogViewModel`, `ActionStepViewModel`. Dialogues :
   `DeckDialogViewModel` (dans le deck, jamais de fenêtre modale). Les menus contextuels sont décrits en `MenuSpec` par les ViewModels
   et affichés dans la feuille du deck. `Controls/TileFace` dessine un bouton partout (deck, grille, aperçu).
+  Sélection multiple : `EditorViewModel.MultiSelect.cs` (mode *Sélectionner*, Ctrl / Maj + clic), opérations groupées de `DeckDocument` en une annulation (ADR 0040).
+- Paramètres : `SettingsWindow` (fenêtre gardée, ADR 0039) avec liste des sections, recherche et confirmations dans la fenêtre (`DeckDialogViewModel`, plus de `PromptWindow`).
+- Bascule à deux états : clé facultative `States` d'un bouton, logique dans `Core/ToggleStates.cs` ; état sans source dans `state.json`, jamais dans `config.json` (ADR 0042).
+- Pages web : aucune fenêtre WebView2 ; boîtes JavaScript et identifiants dans le dialogue du deck, programmes externes en liste fermée confirmée (`Core/WebPagePolicy.cs`, ADR 0041).
+- Mise à jour : `UpdateApplier` (script fixe) surveille le premier démarrage ; la nouvelle version doit appeler `UpdateService.ConfirmStarted` au premier rendu du deck,
+  sinon elle est retirée (contrat entre versions, ADR 0038).
 - Format de config : `Version` 2, `Profiles[].Pages[].Buttons[]` ; l'ancien format (`Pages` racine) est migré par `ConfigNormalizer`.
+  Clés facultatives validées en v2.0 : `LogLevel` (racine) et `States` (bouton). Secrets des requêtes web masqués à l'export (`ExportRedactor`).
   Les images vivent dans `Icons\` et ne sont référencées que par un nom de hachage validé (`IconStore`).
-- Thème : `Theme.cs` (palettes `DarkPalette` / `LightPalette`, contrastes testés) publie les brushes `Deck*` ; le XAML les consomme en `DynamicResource`.
+- Thème : `Theme.cs` (palettes `DarkPalette` / `LightPalette` / `AmoledPalette`, contrastes des couleurs et des états testés) publie les brushes `Deck*` ; le XAML les consomme en `DynamicResource`.
+  Typographie : six tailles nommées de `Themes/Tokens.xaml` (`FontSizeDisplay` … `FontSizeSmall`) ; un test refuse toute autre taille en dur sur un `TextBlock`.
 - Icônes de l'interface : `ui:SymbolIcon` (Fluent System Icons fournis par WPF-UI). Les icônes des boutons utilisateur : nom Fluent, emoji ou image.
 - Actions : `Core/Actions/ActionEngine` (délai par étape, annulation, `ActionResult`), un gestionnaire par type dans `Core/Actions/Handlers/`
   enregistrés dans `ActionRegistry` ; appels système via les interfaces de `Core/Actions/Platform.cs` (Windows : `Platform/Windows/`,
   tests et `--simulate` : `SimulatedPlatform`). Détail : `docs/ARCHITECTURE.md`.
 - Deck : touches dessinées par `TileFace` selon `TileKind` (corps teinté, pastille, variantes) ; seule la tuile change pendant une exécution.
-- Écran du deck : `MonitorDevice` (identifiant) prioritaire sur `Monitor` (index), résolu par `DisplayResolver`.
+- Écran du deck : `MonitorDevice` (identifiant) prioritaire sur `Monitor` (index), résolu par `DisplayResolver` ; au premier lancement ou si l'écran a disparu,
+  le deck propose le choix dans sa feuille de menu (`ScreenPrompt`, `MainViewModel.OfferScreenChoice`).
 - Tests : `tests/StreamDak.Tests` (xUnit). `UiHarness` démarre une vraie application WPF sur un thread STA et rend les fenêtres hors écran
   (aucune fenêtre affichée, dossier de config temporaire) ; il capte aussi les erreurs de liaison de données. Définir `STREAMDAK_SHOTS` pour garder les PNG.
 

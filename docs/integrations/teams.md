@@ -23,6 +23,10 @@ est joué ici contre un faux serveur (`TeamsTests`), pas contre un vrai Teams.
 | `leave` | | |
 
 Valeurs : `{teams.inMeeting}`, `{teams.muted}`, `{teams.camera}`, `{teams.hand}`, `{teams.blur}`, `{teams.recording}`, `{teams.sharing}`.
+Ces valeurs peuvent aussi piloter une **bascule à deux états** (inspecteur › *Bascule à deux états* › *Suivre une valeur* : `teams.muted`) : la touche affiche son état B quand la valeur vaut `true` (ADR 0042).
+
+Un lien « Rejoindre avec Teams » ouvert depuis une page web du deck (Google Agenda…) demande confirmation dans le deck, une fois par session (ADR 0041).
+
 Hors réunion, une commande répond « Aucune réunion Teams en cours » au lieu d'échouer en silence.
 
 ## Limites

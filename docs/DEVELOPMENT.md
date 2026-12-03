@@ -35,13 +35,20 @@ dotnet publish -c Release -r win-x64 --self-contained false
 - `DeckNavigationTests` : caractérisation du deck (onglets, pages masquées, `back` / `home`, dossiers, sous-pages, profils, profil par application, exécution), réconciliation de la grille, ressources de thème présentes dans les deux thèmes.
 - `PackageAndThemeTests` : import / export, contrastes WCAG (y compris titre sur corps teinté des touches).
 - `RobustnessTests` : saisies et fichiers invalides consignés sans exception ; valeurs figées des clés du format (`ActionTypes`).
-- `BenchmarkTests` : mesures de performance, seulement si `STREAMDAK_BENCH` est défini.
+- `BenchmarkTests` : mesures de performance, seulement si `STREAMDAK_BENCH` est défini (`DeckNavigationBenchmark` : changement de page avec mise en page).
+- `LoadTests`, `StabilityTests` : session longue (mémoire, threads, handles, erreurs de liaison), disque plein ou en lecture seule, rapports de plantage.
+- `UpdateTests` : vérification, téléchargement, applicateur réel (PowerShell) avec faux installateur : retour arrière, premier démarrage surveillé, `/MERGETASKS`.
+- `MultiSelectTests`, `ToggleStatesTests`, `RestorePreviewTests`, `ExportRedactorTests` : opérations groupées, bascules, aperçu de restauration, masquage à l'export.
+- `WebPagePolicyTests` : règles des pages web, et un vrai WebView2 hors écran qui lance `alert`, `confirm` et `prompt`.
+- `VisualFinishTests` : paramètres (recherche, dialogue, niveau du journal), choix de l'écran, matrice de captures des touches par grille et par thème.
 
 Les collections de tests s'exécutent en série : `ConfigStore.Dir` est global au processus.
 
 Ne jamais piloter le vrai bureau (captures, clics simulés) : utiliser le harnais.
 
 ## Vérifications manuelles (matériel requis)
+
+La liste complète, à faire avant chaque publication, est dans [RELEASING.md](RELEASING.md). Les essentielles :
 
 1. **Fenêtre sans focus** : ouvrir le Bloc-notes, toucher une touche « Coller » (ou « Saisie de texte ») du deck. Le texte doit arriver dans le Bloc-notes.
 2. **Écran secondaire** : choisir l'écran tactile dans Paramètres. Débrancher le câble : le deck revient en fenêtre sur l'écran principal. Rebrancher : il repasse en plein écran sur l'écran tactile, même si Windows l'a renuméroté.
@@ -70,4 +77,6 @@ Ne jamais piloter le vrai bureau (captures, clics simulés) : utiliser le harnai
 | Rayons | `TileRadius` | 16 % de la touche (12 à 34) ; pastille 28 % ; dock en pilule |
 | Proportion | `LayoutMetrics.MaxAspect` | 1,3 maximum |
 | Mouvement | `App.xaml`, `MainWindow.xaml.cs` | Appui 50 ms, retour 220 ms, transition de page 180 ms ; aucun si `Motion.Enabled` est faux |
+| Typographie | `Themes/Tokens.xaml` | Six tailles : affichage 22, titre 16, sous-titre 14, corps 13, légende 12, petit 11 (`FontSize*`, styles `Text*`) ; aucune autre taille en dur sur un texte (test) |
+| Couches d'état | `App.xaml` | Survol 8 %, appui 12 %, de la couleur du contenu (`Foreground`) ; contrastes par thème testés (`TileStatesStayReadableAndVisibleInEveryTheme`) |
 | Icônes | WPF-UI `SymbolRegular` | Fluent System Icons (MIT), un seul style |

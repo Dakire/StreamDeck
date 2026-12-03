@@ -20,6 +20,8 @@ modification enregistrée est appliquée sans redémarrer (rechargement à chaud
 | `Backups\config-<date>-<n>.json` | Sauvegardes : au démarrage, avant un import ou une restauration, et à la demande (Paramètres). Une sauvegarde identique à la précédente n'est pas recréée. Les 15 dernières sont conservées. |
 | `config.v1.backup.json` | Copie intacte d'un fichier de l'ancien format, faite une seule fois avant la migration. |
 | `config.invalide-<date>.json` | Copie d'un `config.json` illisible au démarrage, conservée avant toute réécriture. |
+| `state.json` | État des bascules à deux états sans valeur suivie (`{ "identifiant": true }`), hors de `config.json` et de l'historique d'annulation (ADR 0042). |
+| `crashes\` | Rapports de plantage locaux, sans secret (5 au plus) ; rien n'est envoyé. |
 | `streamdak.log` | Journal de diagnostic (Serilog) : démarrage, erreurs, actions en échec, changements d'écran. Au-delà de 1 Mo, un nouveau fichier est ouvert (`streamdak_001.log`…) ; les 3 derniers sont conservés. |
 
 ## Structure
@@ -31,6 +33,7 @@ classDiagram
         int Version
         int Monitor
         string? MonitorDevice
+        string? LogLevel
         bool Fullscreen
         bool AlwaysOnTop
         int Columns
@@ -67,6 +70,12 @@ classDiagram
         string? ImageFit
         bool IsFolder
     }
+    class DeckButtonStates {
+        string Id
+        DeckButtonState Alternate
+        string? Source
+        string? OnValue
+    }
     class DeckAction {
         string Type
         string Value
@@ -77,6 +86,7 @@ classDiagram
     DeckPage "1" *-- "*" DeckButton : Buttons
     DeckButton "1" *-- "*" DeckAction : Actions
     DeckButton "1" *-- "*" DeckButton : Children (dossier)
+    DeckButton "1" *-- "0..1" DeckButtonStates : States (bascule)
 ```
 
 ### Racine (`DeckConfig`)
@@ -86,6 +96,7 @@ classDiagram
 | `Version` | entier | `2` | Version du format. Absente ou `1` : ancien format, migré au chargement. |
 | `Monitor` | entier | `-1` | Index de l'écran du deck ; `-1` = premier écran secondaire, sinon l'écran principal. |
 | `MonitorDevice` | texte | absent | Identifiant Windows de l'écran (`\\.\DISPLAY2`). Il prime sur `Monitor`, dont l'index change quand on rebranche un écran. |
+| `LogLevel` | texte | absent | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = information. Toute autre valeur est ramenée à « absent ». La variable `STREAMDAK_LOG_LEVEL` reste prioritaire (ADR 0039). |
 | `Fullscreen` | booléen | `true` | Plein écran sur la zone de travail de l'écran cible (la barre des tâches reste visible). |
 | `AlwaysOnTop` | booléen | `false` | Le deck reste au-dessus des autres fenêtres. |
 | `Columns`, `Rows` | entiers | `0` | Grille des profils en format automatique ; `0` = selon la résolution. Bornés de 0 à 20. |
@@ -149,6 +160,7 @@ classDiagram
 | `WidgetOptions` | absent | Réglages du widget : `seconds`, `hour12`, `date` (horloge), `count`, `days` (agenda), `url` (page web, http ou https), `zoom` (page web, 25 à 500), `source` (niveau audio : `sonar:game`, `windows:capture:Focusrite`, `discord:input`, `discord:output`), `shape` (niveau audio : `vertical` ou `horizontal`, absent = roue), `input` (page web : `touch` pour « toucher pour activer », `passive` ; absent ou `interactive` = toucher direct, ADR 0037), `sources` (mélangeur : cibles séparées par une virgule, absent = cinq canaux Sonar), `reset` (niveau audio et mélangeur : niveau de réinitialisation 0 à 100), et les réglages des widgets de données (`url`, `count`…). |
 | `ColSpan`, `RowSpan` | absents (une case) | Largeur et hauteur d'un widget en cases (1 à 8). Les cases recouvertes doivent être vides. |
 | `GlobalHotkey` | absent | Raccourci clavier global qui déclenche le bouton depuis n'importe quelle application (un modificateur obligatoire, sauf F13 à F24). |
+| `States` | absent | Bascule à deux états (ADR 0042) : `Id` (créé s'il manque, renouvelé pour une copie), `Alternate` (état B : `Label`, `Icon`, `Color`, `TextColor`, `Actions`, chacun facultatif ; absent = celui du bouton), `Source` (valeur d'intégration suivie, « `discord.mute` ») et `OnValue` (valeur de l'état B ; absente : `true`, `1` ou `on`). Retirée d'un dossier ou d'un widget. Sans `Source`, chaque appui réussi bascule et l'état est gardé dans `state.json`. |
 
 Les clés marquées « absent » ne sont écrites que si elles ont une valeur (`JsonIgnore(WhenWritingDefault/Null)`) : le
 fichier reste léger et lisible.
@@ -157,6 +169,8 @@ fichier reste léger et lisible.
 
 `Type` est une clé stable : l'une des valeurs de `ActionTypes` (`Core/ActionTypes.cs`). Le tableau des types, avec le
 sens de `Value` et `Args`, est dans le [README](../README.md#types-dactions). Clés facultatives des requêtes web : `Method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) et `Headers` (un `Nom: valeur` par ligne, 20 au plus ; `Host`, `Content-Length` et consorts refusés).
+À l'export (`.streamdak`), les URL de webhook Discord, Slack et Teams, les en-têtes `Authorization`, `X-Api-Key`, `Cookie` et les paramètres d'URL `token`, `key`,
+`secret`, `password`, `sig` sont remplacés par `A_RESSAISIR` ; une étape qui le contient est signalée en erreur et ne part pas tant qu'il n'est pas ressaisi.
 
 ## Cycle de vie
 

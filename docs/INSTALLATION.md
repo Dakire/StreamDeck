@@ -18,6 +18,11 @@ il est installé avec le programme d'installation officiel de Microsoft embarqu�
 `%AppData%\StreamDak`. Mettre à jour (relancer un installateur plus récent, ou la mise à jour intégrée) remplace les fichiers sur place, au même endroit,
 sans toucher à `%AppData%`. L'application en cours est fermée proprement avant la copie.
 
+**Mise à jour intégrée** (ADR 0038) : l'installateur est lancé en silence avec `/MERGETASKS="!autostart,!desktopicon"`, donc le lancement avec Windows
+et le raccourci du Bureau restent comme tu les as laissés. Le dossier d'installation est sauvegardé avant ; si l'installateur échoue, ou si la nouvelle
+version n'affiche pas le deck dans les 90 s, l'ancienne est remise en place et relancée, et cette version n'est plus proposée. Détail :
+`%LocalAppData%\StreamDak\updates\update.log`.
+
 **Désinstaller** (Paramètres Windows › Applications) retire le dossier d'installation, les raccourcis et le lancement automatique. Il demande ensuite, *Non par défaut*,
 s'il faut aussi supprimer `%AppData%\StreamDak` ; en mode silencieux (`/VERYSILENT`) il ne le supprime jamais.
 
@@ -31,7 +36,7 @@ Options en ligne de commande (déploiement par script) : `Setup.exe /VERYSILENT 
 | Un seul fichier `Setup.exe` à publier et à télécharger | oui | un `.msi` (+ un bootstrapper Burn pour les prérequis) |
 | Choix du dossier, tâches facultatives (Bureau, démarrage), page en français | assistant intégré, quelques lignes | à écrire (UI WiX, `WixToolset.UI`) |
 | Installation **sans droits administrateur**, ou pour tous si on le choisit | `PrivilegesRequiredOverridesAllowed` | MSI per-user possible, plus contraint |
-| Mise à jour silencieuse en place par l'application (`/SILENT`), fermeture de l'application en cours | `CloseApplications`, `/DIR` repris | majeure upgrade à gérer, application ouverte = redémarrage |
+| Mise à jour silencieuse en place par l'application (`/SILENT`, `/MERGETASKS`), fermeture de l'application en cours | `CloseApplications`, `/DIR` repris | majeure upgrade à gérer, application ouverte = redémarrage |
 | Prérequis (WebView2, .NET) avec vérification | section `[Code]` en quelques lignes | chaîne Burn, plus lourde |
 | Déploiement d'entreprise (GPO, Intune) | `Setup.exe /VERYSILENT` suffit | **MSI plus naturel** pour GPO / SCCM |
 
@@ -45,7 +50,7 @@ Prérequis : SDK .NET 10 (`global.json`), [Inno Setup 6](https://jrsoftware.org/
 ```powershell
 ./build.ps1                                   # tests, puis les deux installateurs dans artifacts/installer
 ./build.ps1 -Flavor self-contained -SkipTests # une variante, sans relancer les tests
-./build.ps1 -Version 1.4.0                    # version imposée (sinon Directory.Build.props)
+./build.ps1 -Version 2.0.1                    # version imposée (sinon Directory.Build.props)
 ./build.ps1 -Sign                             # signature de code
 ```
 
@@ -59,11 +64,14 @@ signature n'est pas celle de Microsoft ; `-NoWebView2Redist` construit hors lign
 
 - `SIGN_CERT_THUMBPRINT` : empreinte d'un certificat de code installé dans le magasin Windows (recommandé : jeton matériel / clé non exportable) ;
 - ou `SIGN_PFX_PATH` + `SIGN_PFX_PASSWORD` (fichier `.pfx` ; en CI, un secret écrit dans un fichier temporaire) ;
-- `SIGN_TIMESTAMP_URL` (défaut DigiCert), `SIGNTOOL_PATH` (sinon le SDK Windows).
+- ou **Azure Trusted Signing** (préparé, ADR 0038) : `TRUSTED_SIGNING_ENDPOINT`, `TRUSTED_SIGNING_ACCOUNT`, `TRUSTED_SIGNING_PROFILE`, `TRUSTED_SIGNING_DLIB`
+  (chemin de `Azure.CodeSigning.Dlib.dll`), identité Azure par `AZURE_TENANT_ID`, `AZURE_CLIENT_ID`, `AZURE_CLIENT_SECRET`. Le workflow de publication
+  signe dès que la variable de dépôt `TRUSTED_SIGNING_ACCOUNT` existe (voir `docs/RELEASING.md`) ;
+- `SIGN_TIMESTAMP_URL` (défaut DigiCert, ou celui de Microsoft avec Trusted Signing), `SIGNTOOL_PATH` (sinon le SDK Windows).
 
-Sans certificat, `./build.ps1 -Sign` s'arrête avec une erreur : il ne produit jamais d'installateur à moitié signé. **Non signé aujourd'hui** : SmartScreen avertit au premier lancement
+Sans certificat, `./build.ps1 -Sign` s'arrête avec une erreur : il ne produit jamais d'installateur à moitié signé. **Non signé aujourd'hui** (2.0.0 comprise, faute de compte) : SmartScreen avertit au premier lancement
 (*Informations complémentaires › Exécuter quand même*) ; l'intégrité reste vérifiable par `checksums.txt`.
 
 ## Publier une version
 
-Voir `docs/RELEASING.md` : `git tag v1.4.0 && git push origin v1.4.0` déclenche le workflow qui construit, calcule les SHA-256 et publie la release.
+Voir `docs/RELEASING.md` (liste de contrôle comprise) : `git tag v2.0.0 && git push origin v2.0.0` déclenche le workflow qui construit, calcule les SHA-256 et publie la release.

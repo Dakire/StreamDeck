@@ -123,11 +123,16 @@ locale sont décrits dans `docs/plugins.md` et `docs/local-api.md` (ADR 0012).
 | Écrans | `Core/Displays.cs`, `Services/DisplayService.cs` | `DisplayResolver` (logique pure, testée) choisit l'écran ; `IDisplayService` fournit les écrans et signale les changements. Placement en pixels physiques dans `MainWindow.xaml.cs` (`SetWindowPos`). |
 | Rendu des touches | `ViewModels/TileFaceData.cs`, `Controls/TileFace` | Le modèle ne connaît pas le rendu ; la variante (standard, média, navigation, affichage, image) est déduite du contenu. Image en icône : zone bornée par `Core/IconLayout`, décodée à la taille d'affichage (`IconStore.LoadForDisplay`, ADR 0036). |
 | Gestes | `Core/SwipeGesture.cs`, `MainWindow.Touch.cs`, `ViewModels/MainViewModel.Swipe.cs` | Balayage des pages : reconnaissance pure (seuils regroupés), suivi du doigt par la fenêtre, navigation par la commande des onglets. `MainWindow.HandleTouch` rejoue un geste dans les tests. Retour visuel dès la pose du doigt : `Behaviors/TouchPress` (le deck pose l'état « appuyé », WPF ne voit pas le toucher). |
-| Thème | `Theme.cs` | Palettes claire / sombre (contrastes testés), brushes `Deck*` publiées en `DynamicResource`, corps teinté des touches. |
+| Thème | `Theme.cs`, `Themes/Tokens.xaml` | Palettes claire / sombre / AMOLED (contrastes des couleurs et des états testés), brushes `Deck*` publiées en `DynamicResource`, corps teinté des touches. Six tailles de police nommées (`FontSizeDisplay` … `FontSizeSmall`) : un test refuse toute autre taille en dur. |
 | Identifiants du format | `Core/ActionTypes.cs` | `ActionTypes`, `PageTargets`, `AudioCommands` : clés stables de `config.json`, figées par un test. |
-| Journal | `Core/Log.cs`, `Services/AppHost.cs` | Façade `Log` (Core) branchée sur Serilog ; `ILogger<T>` dans les services injectés. `streamdak.log` (1 Mo, 3 fichiers) : démarrage, erreurs, échecs d'action, changements d'écran. |
+| Journal | `Core/Log.cs`, `Core/LogLevels.cs`, `Services/AppHost.cs` | Façade `Log` (Core) branchée sur Serilog ; `ILogger<T>` dans les services injectés. `streamdak.log` (1 Mo, 3 fichiers). Niveau réglable à chaud (`LoggingLevelSwitch`, clé `LogLevel`, variable prioritaire). Plantage : `Core/CrashReport.cs` (`crashes\`). |
 | Notifications | `Services/Notifier.cs` | Toast de l'éditeur, message du deck (avec bouton *Annuler* ou *Modifier*). |
 | Création rapide | `Core/QuickCreate.cs`, `ViewModels/MainViewModel.TileMenu.cs`, `ViewModels/DeckDialogViewModel.cs` | Modèles, classement des suggestions, menu des cases, panneau de saisie. Une écriture = `DeckDocument.AddButton(s)` (ADR 0014). |
+| Sélection multiple | `ViewModels/EditorViewModel.MultiSelect.cs`, `Core/DeckDocument.cs` | Mode *Sélectionner* ou Ctrl / Maj + clic ; `ClearButtons`, `RecolorButtons`, `MoveButtonsTo`, `CopyButtons`, `DuplicateButtons` : une étape d'annulation chacune (ADR 0040). |
+| Bascules à deux états | `Core/ToggleStates.cs` | `ToggleStates.Effective` (aspect et actions de l'état B), `IsAlternate` (valeur d'intégration suivie ou état mémorisé), `ToggleStateStore` (`state.json`, hors configuration et historique) (ADR 0042). |
+| Sauvegardes | `Core/ConfigDiff.cs`, `ViewModels/SettingsViewModel.cs` | Différences par place avant une restauration, aperçu de la première page dans la fenêtre des paramètres. |
+| Export | `Core/ExportRedactor.cs`, `Services/ProfilePackage.cs` | Secrets des requêtes web masqués dans la copie exportée (`A_RESSAISIR`), signalés à l'import, refusés à l'exécution. |
+| Mise à jour | `Services/UpdateService.cs`, `Services/UpdateApplier.cs` | Script fixe : sauvegarde, installateur silencieux (`/MERGETASKS`), premier démarrage surveillé (`update.pending`), retour arrière et version ignorée (ADR 0038). |
 | Glisser-déposer | `Core/DroppedItem.cs`, `Services/DropPayload.cs`, `MainWindow.Drop.cs`, `ViewModels/MainViewModel.Drop.cs` | Classe un chemin ou une adresse (Core, pur), lit l'objet OLE et l'icône (application), crée les boutons dans les cases libres. |
 
 ## Exécution d'un bouton
@@ -192,6 +197,9 @@ Un widget est un `DeckButton` avec `Widget` (horloge, agenda, web) et une empris
 `WebWidgetViewModel`) ; en édition c'est une touche sélectionnable. L'agenda vient des valeurs de l'intégration Google (`CalendarFeed`,
 `AgendaFormatter` dans Core) ; la page web est un `WebWidgetView` (WebView2 isolé) masqué sous les menus et boîtes de dialogue. Le cadre est rendu par composition
 (`Controls/DeckWebView`) : sans fenêtre Win32 sous le doigt, le deck reçoit le toucher et le transmet à la page en interaction (`MainWindow.RouteToWebFrame`, ADR 0036).
+Aucune fenêtre WebView2 ne s'ouvre (ADR 0041) : boîtes JavaScript et identifiants passent par `WebWidgetViewModel.DialogRequested` (le dialogue du deck,
+trois boîtes par minute), un lien vers un programme est refusé sauf liste fermée confirmée dans le deck (`Core/WebPagePolicy.cs`), les iframes suivent le
+filtre http/https. Les sessions cachées des badges (`WebNotificationWatcher`) refusent tout cela sans rien afficher.
 
 ### Widgets de données (`IWidget`, ADR 0019)
 
@@ -235,6 +243,10 @@ En mode édition, `MainViewModel` crée un `EditorViewModel` (fabrique injectée
 les ressources des panneaux sont dans `Themes/EditorShared.xaml`, partagées avec l'éditeur séparé. La grille garde ses colonnes et lignes
 (`LayoutMetrics.GridSize` sur la taille complète) et rétrécit. `MainWindow.SetEditing` retire `WS_EX_NOACTIVATE` et suspend le filtre
 d'activation et du toucher pendant l'édition, puis les rétablit et rend le focus (ADR 0015).
+
+Les paramètres restent une fenêtre (`SettingsWindow`, ADR 0039) : liste des sections et recherche (`SettingsSectionViewModel`), confirmations affichées
+dans la fenêtre par `DeckDialogViewModel` (plus de `PromptWindow`). Le choix de l'écran au premier lancement passe par la feuille de menu du deck
+(`MainViewModel.OfferScreenChoice`, règle pure `ScreenPrompt`).
 
 ## Fluidité du thread d'interface
 
