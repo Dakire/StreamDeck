@@ -36,15 +36,15 @@
             <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
-            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="13" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckText}"/>
-            <TextBlock Text="{Binding Subtitle}" FontSize="11" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckDim}"/>
+            <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckText}"/>
+            <TextBlock Text="{Binding Subtitle}" FontSize="{StaticResource FontSizeSmall}" TextTrimming="CharacterEllipsis" Foreground="{DynamicResource DeckDim}"/>
           </StackPanel>
           <!-- Intégration non prête : dit par un texte et une icône, jamais par la couleur seule -->
           <Border Grid.Column="2" CornerRadius="8" Padding="6,2" VerticalAlignment="Center" BorderThickness="1" BorderBrush="{DynamicResource DeckLine}"
                   Visibility="{Binding HasStatus, Converter={StaticResource BoolVis}}">
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="PlugDisconnected24" FontSize="12" Foreground="{DynamicResource DeckDim}" Margin="0,0,4,0"/>
-              <TextBlock Text="{Binding Status}" FontSize="11" Foreground="{DynamicResource DeckDim}"/>
+              <TextBlock Text="{Binding Status}" FontSize="{StaticResource FontSizeSmall}" Foreground="{DynamicResource DeckDim}"/>
             </StackPanel>
           </Border>
         </Grid>
@@ -58,7 +58,7 @@
           <StackPanel Orientation="Horizontal" MinHeight="36">
             <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="20" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding CountText}" FontSize="12" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
+            <TextBlock Text="{Binding CountText}" FontSize="{StaticResource FontSizeCaption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
           </StackPanel>
         </Expander.Header>
         <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
@@ -73,7 +73,7 @@
       <RowDefinition Height="Auto"/>
       <RowDefinition Height="*"/>
     </Grid.RowDefinitions>
-    <TextBlock Text="Actions" FontSize="15" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" Margin="4,0,0,6"/>
+    <TextBlock Text="Actions" FontSize="{StaticResource FontSizeSubtitle}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" Margin="4,0,0,6"/>
     <ui:TextBox x:Name="SearchBox" Grid.Row="1" Style="{StaticResource EditorInput}" Margin="0,0,6,0"
                 PlaceholderText="Rechercher une action…" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
                 Text="{Binding Catalog.Search, UpdateSourceTrigger=PropertyChanged}"

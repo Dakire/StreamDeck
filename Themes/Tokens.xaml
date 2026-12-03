@@ -22,25 +22,35 @@
   <Thickness x:Key="PadMd">12</Thickness>
   <Thickness x:Key="PadLg">16</Thickness>
 
-  <!-- Typographie : Segoe UI Variable, repli Segoe UI. Titre 20, section 14 semi-gras, corps 13, légende 11 -->
+  <!-- Typographie (AUDIT-3 3.1) : Segoe UI Variable, repli Segoe UI. Six tailles nommées, les seules permises pour du texte dans le XAML :
+       affichage 22 (titre d'un dialogue du deck), titre 16 (en-tête de panneau), sous-titre 14 (section, message), corps 13, légende 12, petit 11.
+       Hors échelle : les tailles calculées depuis la taille des cases (LayoutMetrics), les icônes (SymbolIcon, emoji) et les chiffres des widgets,
+       mis à l'échelle par leur Viewbox. DesignSystemTests refuse toute autre taille en dur sur un TextBlock. -->
   <FontFamily x:Key="FontText">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="FontDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
-  <sys:Double x:Key="FontSizeTitle">20</sys:Double>
-  <sys:Double x:Key="FontSizeSection">14</sys:Double>
+  <sys:Double x:Key="FontSizeDisplay">22</sys:Double>
+  <sys:Double x:Key="FontSizeTitle">16</sys:Double>
+  <sys:Double x:Key="FontSizeSubtitle">14</sys:Double>
   <sys:Double x:Key="FontSizeBody">13</sys:Double>
-  <sys:Double x:Key="FontSizeCaption">11</sys:Double>
-  <FontWeight x:Key="FontWeightSection">SemiBold</FontWeight>
+  <sys:Double x:Key="FontSizeCaption">12</sys:Double>
+  <sys:Double x:Key="FontSizeSmall">11</sys:Double>
 
+  <Style x:Key="TextDisplay" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
+    <Setter Property="FontSize" Value="{StaticResource FontSizeDisplay}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
+    <Setter Property="Foreground" Value="{DynamicResource DeckText}"/>
+  </Style>
   <Style x:Key="TextTitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource FontDisplay}"/>
     <Setter Property="FontSize" Value="{StaticResource FontSizeTitle}"/>
     <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource DeckText}"/>
   </Style>
-  <Style x:Key="TextSection" TargetType="TextBlock">
+  <Style x:Key="TextSubtitle" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource FontText}"/>
-    <Setter Property="FontSize" Value="{StaticResource FontSizeSection}"/>
-    <Setter Property="FontWeight" Value="{StaticResource FontWeightSection}"/>
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSubtitle}"/>
+    <Setter Property="FontWeight" Value="SemiBold"/>
     <Setter Property="Foreground" Value="{DynamicResource DeckText}"/>
   </Style>
   <Style x:Key="TextBody" TargetType="TextBlock">
@@ -51,6 +61,11 @@
   <Style x:Key="TextCaption" TargetType="TextBlock">
     <Setter Property="FontFamily" Value="{StaticResource FontText}"/>
     <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+    <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
+  </Style>
+  <Style x:Key="TextSmall" TargetType="TextBlock">
+    <Setter Property="FontFamily" Value="{StaticResource FontText}"/>
+    <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
     <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
   </Style>
 </ResourceDictionary>
