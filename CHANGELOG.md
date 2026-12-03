@@ -33,6 +33,8 @@ Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Une clé facultative ajo
 - Liste de contrôle de publication dans `docs/RELEASING.md`.
 - **Paramètres** : liste des sections à gauche, recherche qui filtre les réglages, confirmations affichées dans la fenêtre (plus de boîte séparée),
   niveau du journal réglable (clé facultative `LogLevel`).
+- **Sélection multiple** en mode édition : bouton *Sélectionner* (au doigt) ou Ctrl / Maj + clic ; déplacer vers une autre page ou un dossier,
+  recolorer, copier, dupliquer ou supprimer plusieurs boutons, chaque fois en une seule étape d'annulation.
 - **Choix de l'écran** : au premier lancement avec plusieurs écrans, ou quand l'écran enregistré a disparu, le deck demande où s'afficher.
 
 ### Corrigé

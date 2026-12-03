@@ -120,6 +120,9 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
   deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. Liste des sections à gauche,
   recherche (« journal », « écran », sans accent) ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
+- **Sélection multiple** (mode édition) : *Sélectionner* dans le dock, puis chaque toucher ajoute ou retire un bouton (ou Ctrl / Maj + clic).
+  La barre du dock propose *Déplacer vers…* (autre page, dossier, dossier parent), *Couleur*, *Copier*, *Dupliquer* et *Supprimer* ;
+  chaque action s'annule en une fois (« Annuler : Supprimer 3 boutons »).
 - Au premier lancement avec plusieurs écrans, ou si l'écran enregistré n'est plus branché alors qu'un autre l'est, le deck demande sur quel écran
   s'afficher (menu dans le deck).
 
@@ -187,7 +190,8 @@ grille de boutons* pour revenir (les boutons de la page sont conservés). Les r�
 | `Alt+flèches` | Déplacer le bouton (échange avec la voisine) |
 | `Ctrl+F` | Chercher dans le catalogue |
 | `Maj+F10`, touche Menu | Menu contextuel |
-| `Échap` | Fermer un menu, annuler un glisser-déposer ; sinon terminer l'édition (modifications gardées) |
+| `Ctrl` / `Maj` + clic | Ajouter un bouton à la sélection multiple ou l'en retirer |
+| `Échap` | Fermer un menu, annuler un glisser-déposer, quitter la sélection multiple ; sinon terminer l'édition (modifications gardées) |
 
 Ces raccourcis ne s'appliquent jamais pendant la saisie dans un champ de texte.
 
