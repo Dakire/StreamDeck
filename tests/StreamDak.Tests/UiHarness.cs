@@ -90,6 +90,12 @@ public sealed class WpfHost : IDisposable
     {
         Run(() =>
         {
+            // Les decks des scénarios précédents restent abonnés au document partagé et gardent leurs minuteries : libérés ici, ils ne se reconstruisent
+            // plus à chaque modification des scénarios suivants (la suite ralentissait et les mesures de durée n'avaient plus de sens)
+            foreach (var created in _created) created.Dispose();
+            _created.Clear();
+            // État partagé du gestionnaire d'intégrations : un scénario « deck masqué » ne doit pas laisser les suivants en arrière-plan
+            Services.GetRequiredService<StreamDak.Integrations.IntegrationManager>().SetBackground(false);
             // Le presse-papiers survit à un rechargement (voulu en production) : on le vide pour que les scénarios restent indépendants
             typeof(DeckDocument).GetProperty(nameof(DeckDocument.Clipboard))!.SetValue(Document, null);
             Document.Reset(cfg ?? ConfigStore.DefaultConfig());
@@ -102,7 +108,14 @@ public sealed class WpfHost : IDisposable
     public void SetTheme(string theme) { Run(() => Document.UpdateSettings(c => c.Theme = theme)); Settle(); }
 
     /// <summary>Construit un objet par le conteneur (fenêtre, ViewModel), les arguments donnés complétant les services.</summary>
-    public T Create<T>(params object[] args) where T : class => ActivatorUtilities.CreateInstance<T>(Services, args);
+    public T Create<T>(params object[] args) where T : class
+    {
+        var created = ActivatorUtilities.CreateInstance<T>(Services, args);
+        if (created is ViewModels.MainViewModel deck) _created.Add(deck);   // libéré au prochain Reset
+        return created;
+    }
+
+    readonly List<IDisposable> _created = new();
 
     /// <summary>Met en page une fenêtre sans l'afficher et la rend en PNG ; retourne le chemin de l'image.</summary>
     public string Render(Window window, string name, double width, double height)
