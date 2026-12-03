@@ -323,7 +323,10 @@ public class AccessibilityTests
     [InlineData("#334155", null, false)]        // texte par défaut : géré par le thème
     public void FreeTextColourBelowAaIsFlagged(string background, string? text, bool flagged)
     {
+        // Le corps d'une touche dépend du thème courant : thème sombre imposé, quel que soit l'ordre d'exécution des tests
+        _host.Reset();
+        _host.SetTheme("dark");
         var button = new DeckButton { Color = background, TextColor = text };
-        Assert.Equal(flagged, PropertiesViewModel.TextContrastWarning(button) != null);
+        Assert.Equal(flagged, _host.Run(() => PropertiesViewModel.TextContrastWarning(button) != null));
     }
 }

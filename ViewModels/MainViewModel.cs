@@ -191,6 +191,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _hotkeyService.Pressed += OnHotkeyPressed;
         SyncHotkeys();
         if (startup.Message != null) SetStatus(startup.Message, error: false);
+        _firstRun = startup.FirstRun;
     }
 
     void OnIntegrationValues(IReadOnlyCollection<string> _) => QueueIntegrationRefresh();
@@ -584,7 +585,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
                     Face = new TileFaceData
                     {
                         Label = "Retour", Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
-                        Foreground = Brushes.White, Background = Theme.B(Theme.SurfaceHi),
+                        Foreground = Theme.B(Theme.Current.Text), LabelBrush = Theme.B(Theme.Current.Text), Background = Theme.B(Theme.SurfaceHi),
                     },
                     Label = "Retour", AccessibleName = "Retour au dossier parent", IsEdit = false,
                     Click = new RelayCommand(FolderUp),

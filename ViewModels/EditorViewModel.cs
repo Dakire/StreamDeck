@@ -423,7 +423,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             s.IsDragSource = false;
             if (s.IsBack)
             {
-                s.Face = BackFace;
+                s.Face = BackFace();
                 s.AutomationName = "Retour au dossier parent";
                 s.Tooltip = "Retour au dossier parent";
                 s.Issue = null; s.IssueText = "";
@@ -456,10 +456,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         _suppressSelection = false;
     }
 
-    static readonly TileFaceData BackFace = new()
+    /// <summary>Case « Retour » de la grille d'édition, aux couleurs du thème courant (plus de gris sombre fixe, AUDIT-3 3.2).</summary>
+    static TileFaceData BackFace() => new()
     {
         Label = "Retour", Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
-        Foreground = System.Windows.Media.Brushes.White, Background = Theme.B("#37373D"),
+        Foreground = Theme.B(Theme.Current.Text), LabelBrush = Theme.B(Theme.Current.Text), Background = Theme.B(Theme.SurfaceHi),
     };
 
     /// <summary>Recharge la liste des écrans (branchement, débranchement).</summary>
