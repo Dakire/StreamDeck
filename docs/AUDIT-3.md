@@ -247,7 +247,7 @@ Ordre : valeur pour l'usage quotidien d'abord, risque croissant. Chaque lot = pe
 
 Sans réponse, je commence par les lots 1, 2 et 3, qui ne dépendent d'aucune question.
 
-## 12. Avancement (lots 1 à 3)
+## 12. Avancement (lots 1 à 9)
 
 | Constat | État | Preuve |
 |---|---|---|
@@ -256,7 +256,7 @@ Sans réponse, je commence par les lots 1, 2 et 3, qui ne dépendent d'aucune qu
 | 1.4, 1.6, 1.7, 1.8, 1.9 | Corrigés | `NavigationFluencyTests` |
 | 1.5, 1.10 onglet actif, défilement au doigt | Corrigés (fondu au bord, glissé traité par le deck) | `NavigationFluencyTests` |
 | 2.2 à 2.8 | Corrigés | `EditingFrictionTests`, `EditShortcutsTests`, `UiTests` ; captures [`lot2-catalogue-icones-*.png`](images/audit3/) |
-| 2.1 sélection multiple | À faire (lot 5, décision Q5) | – |
+| 2.1 sélection multiple | Fait (lot 5, ADR 0040) | `GroupOperationTests`, `MultiSelectUiTests` ; captures [`lot5-selection-*.png`](images/audit3/) |
 | 4.1, 4.2 erreurs lisibles, rapport de plantage | Corrigés | `CrashReportTests` |
 | 6.1, 6.3 `async void`, désabonnements | Corrigés ; test d'architecture | `ArchitectureTests.NoAsyncVoidOutsideEventHandlers` |
 | 6.2 tâches non attendues | Inventaire fait : les 30 sites se protègent (try/catch, résultat typé) sauf `Mount`, corrigé | lecture, voir ci-dessous |
@@ -283,3 +283,24 @@ Le changement de page reste au-dessus d'une image à 60 Hz (16,7 ms) dans ce har
 seul `WebWidgetView.Mount` (`async void`, code hors `try`) ne l'était pas.
 
 Choix existant non remis en cause pendant ces lots : aucun. Pas de nouvelle question.
+
+**Lots 4 à 9** (3 décembre 2026) :
+
+| Constat | État | Preuve |
+|---|---|---|
+| 8.1 tâches rejouées à la mise à jour | Corrigé (`/MERGETASKS`) | `UpdateApplierTests` |
+| 8.2 retour arrière au premier démarrage | Fait, version ignorée (ADR 0038) | `UpdateApplierTests` (arrêt, blocage), `UpdateServiceTests` |
+| 8.3 liste de contrôle | Faite | `docs/RELEASING.md` |
+| Q4 signature | Préparée, inactive sans compte | `installer/sign.ps1`, `release.yml` |
+| 3.1 typographie | Six tailles nommées ; un test refuse les tailles en dur | `ResourceTests.NoTextBlockHasAHardCodedFontSize` |
+| 3.2, 3.3 couleurs et états | Voiles de la couleur du contenu, contrastes des états testés par thème | `ThemeTests.TileStatesStayReadableAndVisibleInEveryTheme` |
+| 3.4, 3.5 paramètres | Navigation, recherche, dialogues dans la fenêtre, niveau du journal (ADR 0039) | `VisualFinishUiTests` ; captures [`lot7-parametres-*.png`](images/audit3/) |
+| 3.6 matrice des touches | Faite ; défaut trouvé : icône blanche sur touche très claire, corrigé | `ShotOfTheHardTilesOnEveryGrid` ; captures [`lot7-touches-*.png`](images/audit3/) |
+| 4.3 choix de l'écran | Fait (premier lancement, écran disparu) | `ScreenPromptTests`, `VisualFinishUiTests` |
+| 4.4 noms d'automatisation | Déjà couverts (deck, panneaux, paramètres) ; la nouvelle navigation y passe | `AccessibilityTests` |
+| 7.1-7.3 pages web | Faits (ADR 0041) | `WebPagePolicyTests`, `WebPageDialogTests` (vrai WebView2 hors écran) |
+| 7.4 webhooks | Masqués à l'export (Q1) | `ExportRedactorTests` |
+| 7.5, 7.6 SECURITY.md | À jour | — |
+| Q7 bascule, aperçu de restauration | Faits (ADR 0042) | `ToggleStatesTests`, `RestorePreviewTests` ; capture [`lot9-apercu-restauration.png`](images/audit3/) |
+
+Bilan : [phase-audit3-report.md](phase-audit3-report.md).
