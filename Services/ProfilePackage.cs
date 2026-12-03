@@ -41,14 +41,34 @@ public static class ProfilePackage
     /// <summary>Longueur maximale d'un texte importé (titre, valeur, arguments).</summary>
     public const int MaxStringLength = 8192;
 
-    /// <summary>Écrit un profil et ses images dans une archive .streamdak.</summary>
-    public static void ExportProfile(DeckProfile profile, string path) =>
-        Write(path, "profile", "profile.json", JsonSerializer.Serialize(profile, ConfigStore.Options),
-            IconNames(new[] { profile }));
+    /// <summary>
+    /// Écrit un profil et ses images dans une archive .streamdak. Les secrets des requêtes web (webhooks, jetons) sont masqués dans la copie exportée
+    /// (<see cref="ExportRedactor"/>) ; rend leur nombre.
+    /// </summary>
+    public static int ExportProfile(DeckProfile profile, string path)
+    {
+        var copy = JsonSerializer.Deserialize<DeckProfile>(JsonSerializer.Serialize(profile, ConfigStore.Options), ConfigStore.Options)!;
+        int masked = ExportRedactor.Redact(new[] { copy });
+        Write(path, "profile", "profile.json", JsonSerializer.Serialize(copy, ConfigStore.Options), IconNames(new[] { copy }));
+        return masked;
+    }
 
-    /// <summary>Écrit toute la configuration et ses images dans une archive .streamdak.</summary>
-    public static void ExportConfig(DeckConfig cfg, string path) =>
-        Write(path, "config", "config.json", ConfigStore.Serialize(cfg), IconNames(cfg.Profiles));
+    /// <summary>Écrit toute la configuration et ses images dans une archive .streamdak, secrets des requêtes web masqués ; rend leur nombre.</summary>
+    public static int ExportConfig(DeckConfig cfg, string path)
+    {
+        var copy = ConfigStore.Parse(ConfigStore.Serialize(cfg), out _);
+        int masked = ExportRedactor.Redact(copy.Profiles);
+        Write(path, "config", "config.json", ConfigStore.Serialize(copy), IconNames(copy.Profiles));
+        return masked;
+    }
+
+    /// <summary>Avertissement d'import pour les valeurs masquées à l'export, ou null.</summary>
+    static string? MaskedWarning(IEnumerable<DeckProfile> profiles) => ExportRedactor.CountMarkers(profiles) switch
+    {
+        0 => null,
+        1 => "1 requête web a une adresse ou un jeton masqué à l'export : ressaisis-le dans le bouton (repéré par A_RESSAISIR)",
+        var n => $"{n} requêtes web ont une adresse ou un jeton masqué à l'export : ressaisis-les dans les boutons (repérés par A_RESSAISIR)",
+    };
 
     static HashSet<string> IconNames(IEnumerable<DeckProfile> profiles) =>
         profiles.SelectMany(p => p.Pages).SelectMany(p => DeckDocument.AllButtons(p.Buttons))
@@ -139,6 +159,7 @@ public static class ProfilePackage
             profile = holder.Profiles[0];
             var risky = Validate(holder, warnings);
             CheckIcons(holder, icons, warnings);
+            if (MaskedWarning(holder.Profiles) is { } maskedProfile) warnings.Insert(0, maskedProfile);
             return new PackageContents(profile, null, risky, warnings, icons);
         }
         if (configJson != null)
@@ -147,6 +168,7 @@ public static class ProfilePackage
             warnings.AddRange(norm.Warnings);
             var risky = Validate(cfg, warnings);
             CheckIcons(cfg, icons, warnings);
+            if (MaskedWarning(cfg.Profiles) is { } maskedConfig) warnings.Insert(0, maskedConfig);
             return new PackageContents(null, cfg, risky, warnings, icons);
         }
         throw new InvalidDataException("Ce fichier ne contient ni profil ni configuration StreamDak");

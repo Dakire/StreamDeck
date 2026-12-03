@@ -20,6 +20,8 @@ public sealed class HttpAction : ActionHandler
     {
         if (!Uri.TryCreate(action.Value.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             throw new InvalidOperationException("L'adresse doit commencer par http:// ou https://");
+        // Valeur masquée à l'export (AUDIT-3 7.4) : rien n'est envoyé à une adresse factice
+        if (ExportRedactor.HasMarker(action)) throw new InvalidOperationException("Adresse ou jeton masqué à l'export : ressaisis-le dans le bouton");
         if (!HttpHeaderSpec.IsValidMethod(action.Method)) throw new InvalidOperationException("Méthode non acceptée : GET, POST, PUT, PATCH ou DELETE");
         if (!HttpHeaderSpec.TryParse(action.Headers, out var headers, out var why)) throw new InvalidOperationException(why);
         var method = string.IsNullOrWhiteSpace(action.Method) ? (string.IsNullOrEmpty(action.Args) ? HttpMethod.Get : HttpMethod.Post) : new HttpMethod(action.Method.Trim().ToUpperInvariant());
