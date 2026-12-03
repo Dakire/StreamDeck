@@ -217,6 +217,11 @@ option 2 (sessions cachées), Q3 option 3, Q4 option 2 (préparée, non activée
 aperçu avant restauration et bascule à deux états (clé facultative `States` acceptée). Ordre de départ : lots 1 à 3. Chaque décision qui
 modifie un choix existant fera l'objet d'un ADR dans le lot qui l'applique.
 
+Lots 4 et 7 (3 décembre 2026) : une version dont le premier démarrage échoue est restaurée puis marquée ignorée (`IgnoredVersion`, état des mises à jour)
+avec un bandeau, seule la suivante est proposée ; clé facultative `LogLevel` acceptée dans `config.json` (la variable d'environnement reste prioritaire) ;
+échelle de 6 styles typographiques acceptée (écarts de 1 à 2 px) ; carte de choix de l'écran au premier lancement à plusieurs écrans **et** quand l'écran
+enregistré a disparu alors qu'un autre est branché.
+
 ## 11. Plan en lots
 
 Ordre : valeur pour l'usage quotidien d'abord, risque croissant. Chaque lot = petits commits, tests, `CHANGELOG.md`, documentation.
