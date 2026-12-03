@@ -490,6 +490,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Sélectionne une case (index de liste, -1 : aucune) et met à jour les propriétés.</summary>
     public void SelectIndex(int index)
     {
+        SyncMultiPlace();
         _selectedIndex = index;
         try { SelectIndexCore(index); }
         finally { SelectionChanged?.Invoke(); }

@@ -138,7 +138,66 @@ public partial class MainViewModel
     }
 
     /// <summary>Sélectionne une case dans le panneau de propriétés (un toucher sur une touche en mode édition).</summary>
-    void SelectTile(Place place, int index) => Editor?.GoTo(place, index);
+    /// <summary>
+    /// Toucher d'un bouton en mode édition : le choisit seul ; en mode « Sélectionner », ou avec Ctrl / Maj, l'ajoute à la sélection multiple ou l'en retire.
+    /// </summary>
+    void SelectTile(Place place, int index)
+    {
+        if (Editor is not { } editor) return;
+        bool modifier = (System.Windows.Input.Keyboard.Modifiers & (System.Windows.Input.ModifierKeys.Control | System.Windows.Input.ModifierKeys.Shift)) != 0;
+        if (editor.IsMultiSelect || modifier)
+        {
+            if (!editor.Place.Equals(place)) editor.GoTo(place, index);
+            editor.ToggleInSelection(index);
+            return;
+        }
+        editor.ClearMultiSelection();
+        editor.GoTo(place, index);
+    }
+
+    /// <summary>Noms des couleurs de la palette, pour le menu « Couleur » de la sélection.</summary>
+    static readonly string[] PaletteNames = { "Ardoise", "Vert", "Rouge", "Bleu", "Violet", "Ambre", "Cyan", "Orange", "Rose", "Indigo" };
+
+    /// <summary>« Couleur » de la barre de sélection : la palette des boutons, dans la feuille du deck.</summary>
+    [RelayCommand]
+    void ColorSelection()
+    {
+        if (Editor is not { HasMultiSelection: true } editor) return;
+        var items = PropertiesViewModel.Palette.Select((c, i) =>
+        {
+            var color = c;
+            return new MenuItemSpec(i < PaletteNames.Length ? PaletteNames[i] : color, () => editor.RecolorMulti(color), Wpf.Ui.Controls.SymbolRegular.Circle24);
+        }).ToList();
+        OpenSpecMenu($"Couleur de {DeckDocument.Buttons(editor.MultiCount)}", items);
+    }
+
+    /// <summary>« Déplacer vers… » de la barre de sélection : autres pages du profil, dossier parent, dossiers de la grille (hors sélection).</summary>
+    [RelayCommand]
+    void MoveSelection()
+    {
+        if (Editor is not { HasMultiSelection: true } editor) return;
+        var here = editor.Place;
+        var items = new System.Collections.Generic.List<MenuItemSpec>();
+        if (here.Parent is { } parent) items.Add(new MenuItemSpec("Dossier parent", () => editor.MoveMultiTo(parent, "dossier parent"), Wpf.Ui.Controls.SymbolRegular.ArrowUp24));
+        if (_doc.Container(here) is { } list)
+            for (int i = 0; i < list.Count; i++)
+                if (list[i] is { IsFolder: true } folder && !editor.IsInMultiSelection(i))
+                {
+                    var into = here.Enter(i);
+                    var name = string.IsNullOrWhiteSpace(folder.Label) ? "Dossier" : folder.Label;
+                    items.Add(new MenuItemSpec($"Dossier « {name} »", () => editor.MoveMultiTo(into, name), Wpf.Ui.Controls.SymbolRegular.Folder24));
+                }
+        if (_doc.FindProfile(here.Profile) is { } profile)
+            for (int p = 0; p < profile.Pages.Count; p++)
+                if (p != here.Page || !here.IsRoot)
+                {
+                    var page = new Place(here.Profile, p);
+                    var name = profile.Pages[p].Name;
+                    items.Add(new MenuItemSpec($"Page « {name} »", () => editor.MoveMultiTo(page, name), Wpf.Ui.Controls.SymbolRegular.DocumentOnePage24));
+                }
+        if (items.Count == 0) { Notifier.Info("Aucune autre page ni dossier où déplacer ces boutons"); return; }
+        OpenSpecMenu($"Déplacer {DeckDocument.Buttons(editor.MultiCount)} vers…", items);
+    }
 
     /// <summary>
     /// Entre en mode édition sur cette case : le panneau de propriétés s'ouvre à droite, le titre (bouton) ou la recherche d'actions
@@ -323,7 +382,7 @@ public partial class MainViewModel
         int selected = Editor?.SelectedIndex ?? -1;
         foreach (var tile in Tiles)
         {
-            bool on = selected >= 0 && place != null && TryGetSlot(tile, out var p, out var i) && i == selected && p.Equals(place);
+            bool on = place != null && TryGetSlot(tile, out var p, out var i) && p.Equals(place) && (i == selected || Editor!.IsInMultiSelection(i));
             if (tile is DeckTileViewModel deck) deck.IsSelected = on;
             else if (tile is AddTileViewModel add) add.IsSelected = on;
         }

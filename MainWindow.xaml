@@ -586,6 +586,30 @@
         </Button>
         </Grid>
 
+        <!-- Barre de la sélection multiple : par-dessus les onglets pendant la sélection ; chaque action s'annule en une fois -->
+        <Border Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource DeckDock}" Panel.ZIndex="2" HorizontalAlignment="Stretch"
+                Visibility="{Binding Editor.IsMultiSelect, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}">
+          <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+            <TextBlock Text="{Binding Editor.MultiSelectionText}" VerticalAlignment="Center" Margin="12,0,16,0" FontSize="{Binding L.BarFont}" FontWeight="SemiBold"
+                       Foreground="{DynamicResource DeckText}" AutomationProperties.LiveSetting="Polite"/>
+            <Button Style="{StaticResource DockButton}" Command="{Binding MoveSelectionCommand}" IsEnabled="{Binding Editor.HasMultiSelection}" AutomationProperties.Name="Déplacer vers">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="ArrowExportLtr24" Margin="0,0,8,0"/><TextBlock Text="Déplacer vers…" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding ColorSelectionCommand}" IsEnabled="{Binding Editor.HasMultiSelection}" AutomationProperties.Name="Couleur">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Color24" Margin="0,0,8,0"/><TextBlock Text="Couleur" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.CopyMultiCommand}" AutomationProperties.Name="Copier">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Copy24" Margin="0,0,8,0"/><TextBlock Text="Copier" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.DuplicateMultiCommand}" AutomationProperties.Name="Dupliquer">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="DocumentCopy24" Margin="0,0,8,0"/><TextBlock Text="Dupliquer" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.DeleteMultiCommand}" AutomationProperties.Name="Supprimer la sélection">
+              <StackPanel Orientation="Horizontal"><ui:SymbolIcon Symbol="Delete24" Margin="0,0,8,0" Foreground="{DynamicResource DeckDanger}"/><TextBlock Text="Supprimer" VerticalAlignment="Center"/></StackPanel>
+            </Button>
+          </StackPanel>
+        </Border>
+
         <!-- Sous-pages : flèches et points -->
         <StackPanel Grid.Column="1" Orientation="Horizontal" Visibility="{Binding HasSubs, Converter={StaticResource BoolVis}}">
           <Button Style="{StaticResource DockButton}" Command="{Binding PrevSubCommand}" AutomationProperties.Name="Sous-page précédente" Padding="0">
@@ -603,6 +627,14 @@
 
         <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right">
           <StackPanel Orientation="Horizontal" Visibility="{Binding IsEdit, Converter={StaticResource BoolVis}}">
+            <!-- Sélection multiple (AUDIT-3 2.1) : chaque toucher ajoute ou retire un bouton ; Ctrl / Maj + clic fait de même à la souris -->
+            <Button Style="{StaticResource DockButton}" Command="{Binding Editor.ToggleMultiSelectCommand}" AutomationProperties.Name="{Binding Editor.MultiSelectLabel}"
+                    ToolTip="Sélectionner plusieurs boutons (ou Ctrl + clic)">
+              <StackPanel Orientation="Horizontal">
+                <ui:SymbolIcon Symbol="MultiselectLtr24" Margin="0,0,8,0"/>
+                <TextBlock Text="{Binding Editor.MultiSelectLabel}" VerticalAlignment="Center"/>
+              </StackPanel>
+            </Button>
             <Button Style="{StaticResource DockButton}" Command="{Binding Editor.UndoCommand}" IsEnabled="{Binding Editor.CanUndo}" Width="{Binding L.BarH}" Padding="0"
                     AutomationProperties.Name="Annuler la dernière modification" ToolTip="{Binding Editor.UndoTooltip}">
               <ui:SymbolIcon Symbol="ArrowUndo24"/>

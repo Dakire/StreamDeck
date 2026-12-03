@@ -118,6 +118,7 @@ public partial class MainWindow
                 case Key.Delete: if (editor.SelectedIndex >= 0) editor.DeleteSelection(); return true;
                 case Key.F2: focusTitle(); return true;
                 case Key.Enter: if (editor.SelectedIndex >= 0) editor.OpenSelectedFolder(); return true;
+                case Key.Escape when editor.IsMultiSelect || editor.HasMultiSelection: editor.IsMultiSelect = false; editor.ClearMultiSelection(); return true;   // d'abord la sélection
                 case Key.Escape when endEdit != null: endEdit(); return true;
                 case Key.Left when gridFocused: editor.SelectNeighbor(-1, 0); return true;
                 case Key.Right when gridFocused: editor.SelectNeighbor(1, 0); return true;
