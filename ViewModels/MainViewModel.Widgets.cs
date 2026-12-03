@@ -147,6 +147,8 @@ public partial class MainViewModel
         }, "Zoom du widget web");
         web.TypingRequested = on => SetTyping(on ? web : null, on);
         web.BrowserRequested = OpenInBrowser;
+        web.DialogRequested = ShowDialogAsync;
+        web.ExternalLaunchRequested = OpenInBrowser;
         return web;
     }
 

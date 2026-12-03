@@ -549,6 +549,8 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         web.Face = TileFaceData.From(button);
         web.TypingRequested = on => SetTyping(on ? web : null, on);
         web.BrowserRequested = OpenInBrowser;
+        web.DialogRequested = ShowDialogAsync;          // boîtes de la page et identifiants : dans le deck, jamais une fenêtre (AUDIT-3 7.1, 7.3)
+        web.ExternalLaunchRequested = OpenInBrowser;    // programme autorisé et confirmé (Q3)
         return web;
     }
 

@@ -815,13 +815,22 @@
           <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False" Margin="0,10,0,0">
             <TextBlock Text="{Binding Message}" TextWrapping="Wrap" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource DeckTextSoft}"/>
           </ScrollViewer>
-          <ui:TextBox x:Name="DialogInput" Style="{StaticResource EditorInput}" MinHeight="48" Margin="0,14,0,0" AutomationProperties.Name="Valeur"
+          <ui:TextBox x:Name="DialogInput" Style="{StaticResource EditorInput}" MinHeight="48" Margin="0,14,0,0" AutomationProperties.Name="{Binding InputLabel}"
+                      PlaceholderText="{Binding InputLabel}"
                       Text="{Binding Text, UpdateSourceTrigger=PropertyChanged}"
                       Visibility="{Binding ShowInput, Converter={StaticResource BoolVis}}">
             <ui:TextBox.InputBindings>
               <KeyBinding Key="Return" Command="{Binding ConfirmCommand}"/>
             </ui:TextBox.InputBindings>
           </ui:TextBox>
+          <!-- Mot de passe d'un site (authentification HTTP d'une page web du deck) : masqué, remis à la page, jamais enregistré -->
+          <ui:PasswordBox x:Name="DialogPassword" MinHeight="48" Margin="0,10,0,0" AutomationProperties.Name="Mot de passe" PlaceholderText="Mot de passe"
+                          Password="{Binding Password, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                          Visibility="{Binding ShowPassword, Converter={StaticResource BoolVis}}">
+            <ui:PasswordBox.InputBindings>
+              <KeyBinding Key="Return" Command="{Binding ConfirmCommand}"/>
+            </ui:PasswordBox.InputBindings>
+          </ui:PasswordBox>
           <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeBody}" Margin="2,6,0,0"
                      AutomationProperties.LiveSetting="Assertive" Visibility="{Binding HasError, Converter={StaticResource BoolVis}}"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">

@@ -211,6 +211,15 @@ public sealed partial class WebWidgetViewModel : WidgetTileViewModel
     /// <summary>Demande de la tuile : ouvrir l'adresse de la tuile dans le navigateur par défaut (renseignée par le deck).</summary>
     public Action<Uri>? BrowserRequested { get; set; }
 
+    /// <summary>Boîte de la page (alerte, confirmation, saisie, identifiants) affichée dans le dialogue du deck (renseignée par le deck) ; null si aucun deck.</summary>
+    public Func<DeckDialogViewModel, System.Threading.Tasks.Task<string?>>? DialogRequested { get; set; }
+
+    /// <summary>Ouvre un programme externe autorisé (Teams, Zoom…) après confirmation (renseignée par le deck).</summary>
+    public Action<Uri>? ExternalLaunchRequested { get; set; }
+
+    /// <summary>Boîtes JavaScript de ce cadre : au plus trois par minute.</summary>
+    internal DialogRateLimiter Dialogs { get; } = new();
+
     /// <summary>true quand la saisie au clavier a été lancée par la vue (un champ de texte de la page a le focus), pas par le bouton clavier.</summary>
     public bool AutoTyping { get; set; }
 
