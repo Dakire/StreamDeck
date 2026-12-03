@@ -13,6 +13,10 @@ public sealed class LayoutMetrics
     public const double MaxAspect = 1.3;
     /// <summary>Marge intérieure du dock autour de ses commandes.</summary>
     public const double DockInset = 6;
+    /// <summary>Liseré du dock (haut et bas) : compté dans la hauteur de sa rangée, sinon les boutons débordent et la bande d'onglets les rogne.</summary>
+    public const double DockBorder = 1;
+    /// <summary>Marge d'arrondi : l'arrondi des positions au pixel (UseLayoutRounding) peut retirer une fraction de pixel au dock.</summary>
+    const double DockRounding = 1;
 
     /// <summary>Espacement de base entre les touches (réglage Spacing × échelle de l'écran, 6 au minimum).</summary>
     public double Gap { get; init; }
@@ -138,7 +142,7 @@ public sealed class LayoutMetrics
         double gap = Math.Max(6, cfg.Spacing * scale);
         double barH = Math.Clamp(H * 0.07, 52, 84);           // cibles tactiles >= 48 px
         double topH = Math.Clamp(H * 0.055, 40, 60);
-        double dockRow = barH + DockInset * 2 + gap;            // dock + marge basse
+        double dockRow = barH + (DockInset + DockBorder) * 2 + DockRounding + gap;   // dock (boutons, marge intérieure, liseré) + marge basse
         return new Frame(scale, gap, barH, topH, W - gap * 2, H - topH - dockRow - gap);
     }
 
@@ -173,7 +177,7 @@ public sealed class LayoutMetrics
 
         return new LayoutMetrics
         {
-            Gap = gap, TopH = topH, BarH = barH, BarRowH = barH + DockInset * 2 + gap, Columns = cols, Rows = rows,
+            Gap = gap, TopH = topH, BarH = barH, BarRowH = barH + (DockInset + DockBorder) * 2 + DockRounding + gap, Columns = cols, Rows = rows,
 
             TopMargin = new Thickness(gap * 1.2, 0, gap * 0.6, 0), LogoSize = topH * 0.52, TopFont = Math.Max(14, topH * 0.34),
             BrandTextMargin = new Thickness(topH * 0.22, 0, topH * 0.3, 0),

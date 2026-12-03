@@ -4,6 +4,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Corrigé
+- **Dock** : les pastilles des pages et le bouton des réglages étaient rognés en bas (le liseré du dock n'était pas compté dans sa hauteur).
+- **Barre du haut** : les boutons Réduire, Plein écran et Fermer affichaient le curseur « déplacer » de la barre ; un appui sur l'un d'eux ne déplace plus jamais la fenêtre.
+
 ## [2.0.0] — 2026-12-03
 
 Mission v2.0 (voir [docs/AUDIT-3.md](docs/AUDIT-3.md)). Deux clés facultatives ajoutées à `config.json` : `LogLevel` et `States` sur un bouton (aucune renommée ni supprimée).

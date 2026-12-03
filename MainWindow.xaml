@@ -78,6 +78,7 @@
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
       <Setter Property="Margin" Value="2,0,0,0"/>
       <Setter Property="Tag"><Setter.Value><CornerRadius>10</CornerRadius></Setter.Value></Setter>
+      <Setter Property="Cursor" Value="Hand"/>   <!-- sinon le curseur « déplacer » de la barre est hérité : un bouton n'a pas l'air d'en être un -->
     </Style>
 
     <!-- Pastille d'information de la barre du haut (profil, mode) -->

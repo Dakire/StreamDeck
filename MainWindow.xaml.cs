@@ -462,8 +462,22 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         return all.FirstOrDefault(d => d.Device == device) ?? all.FirstOrDefault(d => d.Primary) ?? all[0];
     }
 
+    /// <summary>
+    /// true si un appui à ce point de la barre du haut (coordonnées de <see cref="DragBar"/>) doit déplacer la fenêtre : faux sur un bouton, même désactivé
+    /// (test visuel : un bouton désactivé ne reçoit pas la souris, l'appui arriverait sinon à la barre).
+    /// </summary>
+    internal bool PressStartsDrag(Point inBar, DependencyObject? source = null)
+    {
+        var under = System.Windows.Media.VisualTreeHelper.HitTest(DragBar, inBar)?.VisualHit ?? source;
+        for (var d = under; d != null && d != DragBar; d = d is System.Windows.Media.Visual ? System.Windows.Media.VisualTreeHelper.GetParent(d) : LogicalTreeHelper.GetParent(d))
+            if (d is System.Windows.Controls.Primitives.ButtonBase) return false;
+        return true;
+    }
+
     void OnDragBarDown(object sender, MouseButtonEventArgs e)
     {
+        // Un appui sur un bouton de la barre (réduire, plein écran, fermer, profil) ne déplace jamais la fenêtre
+        if (!PressStartsDrag(e.GetPosition(DragBar), e.OriginalSource as DependencyObject)) return;
         if (e.ClickCount == 2) { ToggleFullscreen(); return; }
         if (WindowState == WindowState.Maximized) WindowState = WindowState.Normal;
         if (_full)
