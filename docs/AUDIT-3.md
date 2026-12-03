@@ -222,6 +222,13 @@ avec un bandeau, seule la suivante est proposée ; clé facultative `LogLevel` a
 échelle de 6 styles typographiques acceptée (écarts de 1 à 2 px) ; carte de choix de l'écran au premier lancement à plusieurs écrans **et** quand l'écran
 enregistré a disparu alors qu'un autre est branché.
 
+Lots 5, 6, 8 et 9 (3 décembre 2026) : actions groupées Supprimer, Déplacer vers…, Couleur, Copier / Dupliquer (une étape d'annulation chacune), pas de
+glisser de groupe ; authentification de base des cadres visibles saisie dans le dialogue du deck, jamais mémorisée (refusée dans les sessions cachées) ;
+masquage à l'export des webhooks connus (Discord, Slack, Teams), des en-têtes `Authorization`, `X-Api-Key`, `Cookie` et des paramètres d'URL `token`,
+`key`, `secret`, `password` ; paquets mis à jour y compris en version majeure, un commit par paquet ; aperçu avant restauration = résumé des différences
+et rendu de la première page ; état des bascules conservé hors `config.json` (`state.json`, hors historique) ; une bascule peut suivre une valeur
+d'intégration dès la v2.0 (clé facultative de source acceptée, en plus de `States`).
+
 ## 11. Plan en lots
 
 Ordre : valeur pour l'usage quotidien d'abord, risque croissant. Chaque lot = petits commits, tests, `CHANGELOG.md`, documentation.
