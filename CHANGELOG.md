@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.1] — 2026-12-03
+
 ### Corrigé
 - **Dock** : les pastilles des pages et le bouton des réglages étaient rognés en bas (le liseré du dock n'était pas compté dans sa hauteur).
 - **Barre du haut** : les boutons Réduire, Plein écran et Fermer affichaient le curseur « déplacer » de la barre ; un appui sur l'un d'eux ne déplace plus jamais la fenêtre.

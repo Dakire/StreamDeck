@@ -6,7 +6,7 @@ Usage visé : perso, pro IT et gaming.
 Chaque bouton lance une ou plusieurs actions : raccourci clavier, saisie de texte, touche média,
 programme, script, URL, requête web (webhook), micro et volume, minuteur, changement de page ou de profil, délai,
 mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date, ou basculer entre deux états
-(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.0.0** ([nouveautés](CHANGELOG.md)).
+(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.0.1** ([nouveautés](CHANGELOG.md)).
 
 ![Le deck, thème sombre](docs/images/deck-dark.png)
 
