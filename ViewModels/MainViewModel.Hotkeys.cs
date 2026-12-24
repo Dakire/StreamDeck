@@ -19,13 +19,13 @@ public partial class MainViewModel
 
     /// <summary>Raison du refus du raccourci global de ce bouton, ou null s'il est actif (ou absent).</summary>
     public string? HotkeyProblem(DeckButton button) =>
-        RejectedHotkeys.FirstOrDefault(r => string.Equals(r.Combo, button.GlobalHotkey, StringComparison.OrdinalIgnoreCase) && r.Label == (string.IsNullOrWhiteSpace(button.Label) ? "(sans titre)" : button.Label))?.Reason;
+        RejectedHotkeys.FirstOrDefault(r => ReferenceEquals(r.Button, button))?.Reason;
 
     /// <summary>Met les enregistrements du système en accord avec la configuration (seulement si les raccourcis ont changé).</summary>
     void SyncHotkeys()
     {
         var (planned, rejected) = GlobalHotkeyPlan.Build(_doc.Config);
-        var signature = string.Join("|", planned.Select(p => p.Id + "=" + p.Combo + "@" + p.Button.GetHashCode()).Concat(rejected.Select(r => "!" + r.Combo)));
+        var signature = string.Join("|", planned.Select(p => p.Id + "=" + p.Combo + "@" + p.Button.GetHashCode()).Concat(rejected.Select(r => "!" + r.Combo + "@" + r.Button.GetHashCode() + ":" + r.Reason)));
         if (signature == _hotkeySignature) return;
         _hotkeySignature = signature;
 
@@ -36,7 +36,7 @@ public partial class MainViewModel
         {
             var result = _hotkeyService.Register(p.Id, p.Combo);
             if (result.Ok) _hotkeyButtons[p.Id] = p.Button;
-            else refused.Add(new RejectedHotkey(p.Button.GlobalHotkey!, string.IsNullOrWhiteSpace(p.Button.Label) ? "(sans titre)" : p.Button.Label, result.Error ?? "Refusé par Windows"));
+            else refused.Add(new RejectedHotkey(p.Button.GlobalHotkey!, string.IsNullOrWhiteSpace(p.Button.Label) ? "(sans titre)" : p.Button.Label, result.Error ?? "Refusé par Windows", p.Button));
         }
         RejectedHotkeys = refused;
         foreach (var r in refused) Log.Warn($"Raccourci global « {r.Combo} » ({r.Label}) refusé : {r.Reason}");

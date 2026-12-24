@@ -60,6 +60,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
 
     /// <summary>true pendant l'écriture d'une modification dans le document : l'éditeur ne recharge pas les propriétés en retour.</summary>
     public bool IsApplying { get; private set; }
+    /// <summary>Raison du refus du raccourci global d'un bouton (doublon, déjà pris par une autre application), donnée par le deck ; null s'il est actif.</summary>
+    public Func<DeckButton, string?>? HotkeyProblem { get; set; }
     /// <summary>true si des saisies attendent d'être validées.</summary>
     public bool HasDraft => _draft.Count > 0;
 
@@ -237,6 +239,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         if (b == null) return;
         Preview = TileFaceData.From(b);
+        RefreshHotkeyProblem(b);
         var cat = ActionCatalog.Identify(b);
         HeaderText = b.IsFolder ? "Dossier" : WidgetTypes.Find(b.Widget)?.Name ?? cat?.Name ?? (b.Actions.Count == 1 ? TypeName(b.Actions[0].Type) : b.Actions.Count == 0 ? "Bouton sans action" : "Multi-actions");
         Subtitle = b.IsFolder ? "" : b.Actions.Count switch { 0 => "", 1 => cat?.Description ?? "", _ => $"{b.Actions.Count} étapes" };
@@ -257,6 +260,14 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             ButtonIssues.Add(new IssueViewModel(Severity.Warning, "L'image du bouton est introuvable"));
         ButtonIssueCount = ButtonIssues.Count;
         foreach (var s in Steps) s.Revalidate();
+    }
+
+    /// <summary>Affiche le refus du raccourci enregistré, sauf si le champ contient une autre saisie (son erreur de syntaxe reste visible).</summary>
+    void RefreshHotkeyProblem(DeckButton b)
+    {
+        var stored = b.GlobalHotkey ?? "";
+        if (GlobalHotkey == stored || StreamDak.Hotkeys.GlobalHotkeyPlan.Normalize(GlobalHotkey) == stored)
+            GlobalHotkeyError = HotkeyProblem?.Invoke(b) ?? "";
     }
 
     /// <summary>Contraste minimal du texte d'une touche (WCAG 1.4.3, texte normal).</summary>

@@ -14,7 +14,8 @@ public sealed record PlannedHotkey(int Id, string Combo, DeckButton Button);
 /// <param name="Combo">Combinaison saisie.</param>
 /// <param name="Label">Titre du bouton.</param>
 /// <param name="Reason">Raison lisible.</param>
-public sealed record RejectedHotkey(string Combo, string Label, string Reason);
+/// <param name="Button">Bouton concerné (deux boutons peuvent porter le même titre).</param>
+public sealed record RejectedHotkey(string Combo, string Label, string Reason, DeckButton Button);
 
 /// <summary>
 /// Raccourcis globaux voulus par la configuration : combinaison normalisée, validée (syntaxe, un modificateur au moins sauf F13 à F24 : une lettre seule
@@ -63,10 +64,10 @@ public static class GlobalHotkeyPlan
                 {
                     if (string.IsNullOrWhiteSpace(button.GlobalHotkey) || button.Blank) continue;
                     var label = string.IsNullOrWhiteSpace(button.Label) ? "(sans titre)" : button.Label;
-                    if (!TryValidate(button.GlobalHotkey, out var error, canType)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, error)); continue; }
+                    if (!TryValidate(button.GlobalHotkey, out var error, canType)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, error, button)); continue; }
                     var combo = Normalize(button.GlobalHotkey);
-                    if (seen.TryGetValue(combo, out var owner)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Déjà utilisé par « {owner} »")); continue; }
-                    if (planned.Count >= Max) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Plus de {Max} raccourcis globaux")); continue; }
+                    if (seen.TryGetValue(combo, out var owner)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Déjà utilisé par « {owner} »", button)); continue; }
+                    if (planned.Count >= Max) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Plus de {Max} raccourcis globaux", button)); continue; }
                     seen[combo] = label;
                     planned.Add(new PlannedHotkey(planned.Count + 1, combo, button));
                 }
