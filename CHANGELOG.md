@@ -8,6 +8,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - **Raccourci clavier global refusé** : l'inspecteur du bouton affiche la raison (déjà utilisé par un autre bouton ou par une autre application).
   Avant, la notification y renvoyait mais la raison n'était écrite que dans le journal.
 
+### Modifié
+- Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`). Aucun changement de comportement ni de `config.json`.
+
 ## [2.0.1] — 2026-12-03
 
 ### Corrigé

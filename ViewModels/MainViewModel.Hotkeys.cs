@@ -1,5 +1,3 @@
-using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Windows.Threading;
 using StreamDak.Actions;
@@ -7,41 +5,15 @@ using StreamDak.Hotkeys;
 
 namespace StreamDak.ViewModels;
 
-// Raccourcis clavier globaux : un bouton portant GlobalHotkey se déclenche depuis n'importe quelle application.
+// Raccourcis clavier globaux : exécution du bouton pressé. L'enregistrement et les refus sont dans GlobalHotkeyRegistry (Core).
 public partial class MainViewModel
 {
-    readonly IHotkeyService _hotkeyService;
-    readonly Dictionary<int, DeckButton> _hotkeyButtons = new();
-    string _hotkeySignature = "";
+    readonly GlobalHotkeyRegistry _hotkeys;
 
-    /// <summary>Raccourcis globaux refusés (syntaxe, doublon, déjà pris par une autre application) avec la raison ; affichés dans l'inspecteur.</summary>
-    public IReadOnlyList<RejectedHotkey> RejectedHotkeys { get; private set; } = Array.Empty<RejectedHotkey>();
-
-    /// <summary>Raison du refus du raccourci global de ce bouton, ou null s'il est actif (ou absent).</summary>
-    public string? HotkeyProblem(DeckButton button) =>
-        RejectedHotkeys.FirstOrDefault(r => ReferenceEquals(r.Button, button))?.Reason;
-
-    /// <summary>Met les enregistrements du système en accord avec la configuration (seulement si les raccourcis ont changé).</summary>
+    /// <summary>Accorde les raccourcis du système avec la configuration et annonce les refus (la raison est dans l'inspecteur du bouton).</summary>
     void SyncHotkeys()
     {
-        var (planned, rejected) = GlobalHotkeyPlan.Build(_doc.Config);
-        var signature = string.Join("|", planned.Select(p => p.Id + "=" + p.Combo + "@" + p.Button.GetHashCode()).Concat(rejected.Select(r => "!" + r.Combo + "@" + r.Button.GetHashCode() + ":" + r.Reason)));
-        if (signature == _hotkeySignature) return;
-        _hotkeySignature = signature;
-
-        foreach (var id in _hotkeyButtons.Keys.ToList()) _hotkeyService.Unregister(id);
-        _hotkeyButtons.Clear();
-        var refused = new List<RejectedHotkey>(rejected);
-        foreach (var p in planned)
-        {
-            var result = _hotkeyService.Register(p.Id, p.Combo);
-            if (result.Ok) _hotkeyButtons[p.Id] = p.Button;
-            else refused.Add(new RejectedHotkey(p.Button.GlobalHotkey!, string.IsNullOrWhiteSpace(p.Button.Label) ? "(sans titre)" : p.Button.Label, result.Error ?? "Refusé par Windows", p.Button));
-        }
-        RejectedHotkeys = refused;
-        foreach (var r in refused) Log.Warn($"Raccourci global « {r.Combo} » ({r.Label}) refusé : {r.Reason}");
-        if (refused.Count > 0) Notifier.Warning($"{refused.Count} raccourci(s) global(aux) refusé(s) : voir l'inspecteur du bouton");
-        if (_hotkeyButtons.Count > 0) Log.Info($"Raccourcis globaux : {_hotkeyButtons.Count} enregistré(s)");
+        if (_hotkeys.Sync(_doc.Config) is > 0 and var refused) Notifier.Warning($"{refused} raccourci(s) global(aux) refusé(s) : voir l'inspecteur du bouton");
     }
 
     void OnHotkeyPressed(int id)
@@ -52,7 +24,7 @@ public partial class MainViewModel
 
     void RunHotkeyButton(int id)
     {
-        if (!_hotkeyButtons.TryGetValue(id, out var button) || IsEdit) return;   // en édition, un raccourci ne déclenche rien
+        if (_hotkeys.ButtonFor(id) is not { } button || IsEdit) return;   // en édition, un raccourci ne déclenche rien
         if (Tiles.OfType<DeckTileViewModel>().FirstOrDefault(t => ReferenceEquals(t.Button, button)) is { } tile)
         {
             _ = RunTileAsync(tile);

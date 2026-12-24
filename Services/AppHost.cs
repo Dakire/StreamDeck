@@ -135,6 +135,7 @@ public static class AppHost
         services.AddSingleton(_ => CreatePlatform(options));
         // Raccourcis globaux : simulés avec --simulate (aucune touche réellement réservée), sinon RegisterHotKey sur un thread dédié
         services.AddSingleton<StreamDak.Hotkeys.IHotkeyService>(_ => options.Simulate ? new StreamDak.Hotkeys.SimulatedHotkeyService() : WindowsPlatform.CreateHotkeyService());
+        services.AddSingleton<StreamDak.Hotkeys.GlobalHotkeyRegistry>();
         services.AddSingleton(_ =>
         {
             return StreamDak.Actions.ActionHttp.CreateClient();   // sans redirections automatiques ; le moteur gère le délai de chaque étape

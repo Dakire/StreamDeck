@@ -144,13 +144,13 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     public MainViewModel(IShell shell, DeckDocument doc, ActionEngine engine, AppOptions options, StartupResult startup,
         GridState grid, IAppWindows windows, ConfigPersistence persistence, IntegrationManager integrations,
         Func<IEditorShell, EditorViewModel> editorFactory, WidgetRegistry widgets, NotificationProviders notifications, UpdateService updates,
-        StreamDak.Hotkeys.IHotkeyService hotkeys, ToggleStateStore toggles)
+        StreamDak.Hotkeys.GlobalHotkeyRegistry hotkeys, ToggleStateStore toggles)
     {
         _toggles = toggles;
         StatusBar = new StatusBarViewModel(Announce);
         StatusBar.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);   // mêmes noms que les propriétés relayées
         _updates = updates;
-        _hotkeyService = hotkeys;
+        _hotkeys = hotkeys;
         updates.PropertyChanged += (_, e) =>
         {
             if (e.PropertyName is nameof(UpdateService.HasUpdate) or nameof(UpdateService.NewVersionText))
@@ -189,7 +189,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _integrations.ValuesChanged += OnIntegrationValues;
         _integrations.StateChanged += OnIntegrationState;
         UpdateTotalUnread();
-        _hotkeyService.Pressed += OnHotkeyPressed;
+        _hotkeys.Pressed += OnHotkeyPressed;
         SyncHotkeys();
         if (startup.Message != null) SetStatus(startup.Message, error: false);
         _firstRun = startup.FirstRun;
@@ -209,7 +209,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         Theme.Changed -= OnThemeChanged;
         Notifier.Posted -= OnNotice;
         _doc.Changed -= OnDocumentChanged;
-        _hotkeyService.Pressed -= OnHotkeyPressed;
+        _hotkeys.Pressed -= OnHotkeyPressed;
         _engine.Context.Platform.Windows.ForegroundChanged -= OnForegroundChanged;
         _engine.Context.Countdowns.Finished -= OnCountdownFinished;
         _integrations.ValuesChanged -= OnIntegrationValues;

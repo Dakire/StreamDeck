@@ -114,7 +114,7 @@ public partial class MainViewModel
             {
                 Editor = _editorFactory(_shell.EditorShell);
                 Editor.SelectionChanged += ApplySelection;
-                Editor.Properties.HotkeyProblem = HotkeyProblem;
+                Editor.Properties.HotkeyProblem = _hotkeys.ProblemOf;
             }
             _shell.SetEditing(true);
             _editCheckpoint = _doc.Checkpoint();
