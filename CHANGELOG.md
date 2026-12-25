@@ -13,6 +13,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
   Avant, la tuile restait en panne et demandait d'installer WebView2 même quand il l'était.
 - **OBS, Teams, Google Agenda** : une réponse en retard ou inattendue n'arrête plus la mise à jour des valeurs. Avant, les images par seconde d'OBS,
   l'état de la réunion ou l'agenda pouvaient rester figés, connecteur affiché « Connecté », jusqu'à la reconnexion.
+- **Menu d'une case vide** : plus de trait de séparation en bas du menu quand il n'y a rien à coller.
 
 ### Modifié
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),

@@ -52,6 +52,55 @@ public class TileMenuTests
     }
 
     [Fact]
+    public void SubmenusGoBackOneLevelAtATimeAndEveryOpeningStartsAtTheTop()
+    {
+        var vm = NewDeck();
+        _host.Run(() =>
+        {
+            string Header() => vm.MenuEntries.OfType<MenuHeaderViewModel>().Single().Text;
+            void Press(string text) => vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == text).Command.Execute(null);
+            void OpenTile() => vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Un").Edit!.Execute(null);
+
+            OpenTile();
+            Assert.Equal("Un", Header());
+            Assert.DoesNotContain("Retour", Texts(vm));
+            Assert.Equal("›", vm.MenuEntries.OfType<MenuEntryViewModel>().Single(e => e.Text == "Remplacer par").Trailing);
+
+            Press("Remplacer par");
+            Press("Multimédia");
+            Assert.Equal("Multimédia", Header());
+            Assert.Equal("Retour", Texts(vm)[0]);
+            Press("Retour");
+            Assert.Equal("Remplacer par", Header());
+            Press("Retour");
+            Assert.Equal("Un", Header());
+            Assert.True(vm.MenuOpen);                                   // naviguer ne ferme jamais la feuille
+
+            Press("Remplacer par");
+            vm.CloseMenuCommand.Execute(null);
+            OpenTile();
+            Assert.Equal("Un", Header());                               // rouvert : on repart du premier niveau
+
+            Press("Remplacer par");
+            vm.OpenMenuCommand.Execute(null);
+            Assert.Empty(vm.MenuEntries.OfType<MenuHeaderViewModel>()); // le menu général remplace le menu de la case
+            Assert.Contains("Modifier le deck", Texts(vm));
+        });
+    }
+
+    [Fact]
+    public void AMenuNeverEndsWithASeparator()
+    {
+        var vm = NewDeck();
+        _host.Run(() =>
+        {
+            vm.Tiles.OfType<SpacerTileViewModel>().First().Edit!.Execute(null);   // rien à coller : « Coller » est absent
+            Assert.DoesNotContain("Coller", Texts(vm));
+            Assert.IsType<MenuEntryViewModel>(vm.MenuEntries[^1]);
+        });
+    }
+
+    [Fact]
     public void AFolderMenuOpensTheFolderAndHasNoReplaceEntry()
     {
         var vm = NewDeck();

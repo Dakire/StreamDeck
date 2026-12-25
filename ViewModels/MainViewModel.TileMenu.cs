@@ -326,6 +326,8 @@ public partial class MainViewModel
                     enabled: spec.Enabled && run != null, danger: spec.Danger, trailing: spec.Checked ? "✓" : null));
             }
         }
+        // Les dernières entrées dépendent du contexte (« Coller ») : sans elles, pas de séparateur orphelin en bas du menu
+        if (MenuEntries[^1] is MenuSeparatorViewModel) MenuEntries.RemoveAt(MenuEntries.Count - 1);
     }
 
     static MenuEntryViewModel SpecEntry(SymbolRegular symbol, string text, Action run, bool enabled = true, bool danger = false, string? trailing = null) =>
