@@ -112,6 +112,8 @@ classDiagram
 | `InspectorHeight` | nombre | absent | Hauteur de l'inspecteur en mode édition (DIP), 160 à 900. |
 | `CatalogCollapsed`, `InspectorCollapsed` | booléen | absent | Panneau replié (seule sa poignée reste). |
 | `SettingsWidth`, `SettingsHeight` | nombre | absent | Taille de la fenêtre des paramètres (DIP), 560 à 4000 sur la largeur, 520 à 4000 sur la hauteur. |
+| `RemoteEnabled` | booléen | absent | Télécommande du téléphone allumée (ADR 0045). Un import ou une restauration garde la valeur du PC. |
+| `RemotePort` | entier | absent (= 47800) | Port de la télécommande, 1024 à 65535 ; hors de cet intervalle la clé est ignorée. |
 | `ActiveProfile` | texte | premier profil | Profil affiché sur le deck. |
 | `Favorites`, `Recents` | listes | `[]` | Identifiants d'actions du catalogue. Les récents sont limités à 12. |
 | `Profiles` | liste | | Profils, au moins un après normalisation. |

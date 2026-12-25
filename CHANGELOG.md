@@ -4,6 +4,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Ajouté
+- **Télécommande sur téléphone** (Paramètres › Téléphone, éteinte par défaut) : scanne le QR code avec un iPhone ou un Android du même réseau, et la page du deck s'affiche avec ses
+  touches, ses pages et ses états en direct. Rien à installer. Le téléphone peut seulement appuyer sur ce que le deck affiche. Connexion chiffrée, un accès par téléphone, à retirer
+  quand tu veux.
+
 ### Modifié
 - **Interface allégée** : touches et pastilles en aplat (plus de dégradés), coins plus nets, traits remplacés par des différences de ton sur le deck, le dock, le mode édition et les
   paramètres. En thème clair, les touches grises deviennent des surfaces claires. En contraste élevé, les traits restent francs. Aucune cible tactile ne change de taille.

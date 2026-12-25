@@ -18,6 +18,8 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 - **Intégrations** : `Core/Integrations/` (`IIntegration`, `IntegrationManager`, `IntegrationAction`), un projet par connecteur dans
   `Integrations/<Nom>/` ; une étape de bouton = `{Type = id, Value = commande, Args = argument}`. Secrets en DPAPI (`ISecretStore`).
   Plugins locaux (`Core/Plugins`) et API locale par canal nommé (`Core/Api`). Voir ADR 0011 et 0012, `docs/integrations/`.
+- **Télécommande du téléphone** (ADR 0045) : `Core/Remote/` (serveur HTTPS maison, appairage, certificats, page web incorporée), `RemoteService` (allumage, réseau), `RemoteDeck` et
+  `MainViewModel.Remote.cs` (vue envoyée, demandes en liste fermée). Éteinte par défaut, réseau local seulement.
 - **Injection de dépendances** (conteneur `Microsoft.Extensions.DependencyInjection` seul, sans hôte générique, ADR 0007) : `AppHost.Build` est la racine de composition (les tests construisent le même
   conteneur en simulation). `ConfigPersistence` : sauvegarde automatique (300 ms, écriture atomique) et rechargement à chaud (ignore nos propres
   écritures) ; `AppearanceService` : thème / animations ; `IAppWindows` : éditeur et paramètres. Plus de localisateur statique.

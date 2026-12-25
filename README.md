@@ -184,6 +184,16 @@ grille de boutons* pour revenir (les boutons de la page sont conservés). Les r�
 - Modèles de profils (réunions, streaming OBS, montage, simulation de vol, poste de travail), API locale par canal nommé, plugins
   posés dans `plugins\`, instance unique et icône de la zone de notification.
 
+### Télécommande sur téléphone
+
+Paramètres › Téléphone : active la télécommande, accepte la demande du pare-feu de Windows pour les réseaux privés, puis *Associer un téléphone* et scanne le QR code.
+Le téléphone (iPhone ou Android, sur le même réseau) affiche la page du deck, en direct, dans son navigateur ; la page peut être ajoutée à l'écran d'accueil.
+
+- Il peut appuyer sur les boutons affichés et changer de page, de profil ou de dossier. Il ne peut ni modifier le deck, ni lancer autre chose. Les widgets sont en lecture seule.
+- Au premier accès, le navigateur avertit que le certificat est inconnu : c'est celui de ton PC. L'installer (*Réglages avancés*) est facultatif et supprime l'avertissement.
+- Si l'adresse du PC change, associe de nouveau le téléphone ; réserver l'adresse du PC dans la box l'évite.
+- À éviter sur un Wi-Fi public. Détails : [ADR 0045](docs/adr/0045-telecommande-sur-le-reseau-local.md).
+
 ### Raccourcis de l'éditeur
 
 | Raccourci | Effet |
@@ -307,6 +317,8 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `CatalogWidth`, `InspectorHeight` | Largeur du catalogue et hauteur de l'inspecteur en mode édition (DIP), choisies en glissant leur poignée ; facultatifs | absents |
 | `CatalogCollapsed`, `InspectorCollapsed` | Panneaux repliés en mode édition ; facultatifs | absents |
 | `SettingsWidth`, `SettingsHeight` | Taille de la fenêtre des paramètres à la dernière fermeture ; facultatifs | absents |
+| `RemoteEnabled` | `true` allume la télécommande du téléphone sur le réseau local ; facultatif, jamais repris d'un import | absent (éteinte) |
+| `RemotePort` | Port de la télécommande (1024 à 65535) ; facultatif | absent (47800) |
 | `ActiveProfile` | Profil affiché sur le deck | premier profil |
 | `Favorites`, `Recents` | Identifiants d'actions du catalogue | `[]` |
 | `Profiles` | Liste de profils : `Name`, `Columns`, `Rows`, `AppMatch`, `Pages` | |

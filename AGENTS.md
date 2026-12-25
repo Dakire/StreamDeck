@@ -34,6 +34,8 @@ Ajouter ou adapter un test pour tout changement de logique (`Core/`, `Services/`
   autorisés aux seules pages https du même site que l'adresse saisie (ADR 0018) ; ne pas élargir. Aucune fenêtre WebView2 : boîtes JavaScript et
   identifiants passent par le dialogue du deck, un programme externe seulement dans la liste fermée de `WebPagePolicy` et après confirmation (ADR 0041) ;
   ne pas élargir la liste sans accord.
+- **Télécommande** (ADR 0045) : seul port réseau de l'application, éteint par défaut. Ne pas élargir sans accord : adresses privées, TLS, `Host` et `Origin` vérifiés, `RemoteCommand` en liste
+  fermée (appuyer sur ce qui est affiché, naviguer). La vue envoyée au téléphone ne contient jamais d'action, d'adresse ni de secret.
 - **Win32** : les appels P/Invoke et COM restent dans le projet `Platform/Windows/` (`NativeInput.cs`, `WindowFocus.cs`, `NativeAudio.cs`,
   internes) et dans `MainWindow.xaml.cs` (placement de la fenêtre). Les actions et les ViewModels n'y accèdent qu'à travers les interfaces de
   `Core/Actions/Platform.cs` (implémentation : `Platform/Windows/WindowsPlatform.cs`) ; `Core/` ne référence ni WPF ni Win32 (`ArchitectureTests`).

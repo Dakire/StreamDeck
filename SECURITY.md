@@ -91,6 +91,10 @@ part seule 20 s après le démarrage, une fois par jour au plus, activée par d�
 **Certificats** : seul le pont Hue accepte un certificat non public (autorité propre à Hue), **uniquement pour l'adresse du pont configurée**.
 Aucun autre `ServerCertificateCustomValidationCallback`.
 
+**Port en écoute** : aucun, sauf si l'utilisateur allume la **télécommande du téléphone** (ADR 0045). TLS obligatoire, adresses privées seulement, code à usage unique puis une clé par
+téléphone (seule son empreinte est gardée, sous DPAPI), `Host` et `Origin` vérifiés, demandes en liste fermée : appuyer sur ce que le deck affiche, rien d'autre. Un import ne peut pas l'allumer.
+Limite connue : une personne déjà sur le même réseau peut s'interposer pendant l'association si l'avertissement du navigateur est accepté sans comparer l'empreinte.
+
 ### Code chargé ou exécuté dynamiquement
 
 | Point | Constat |
@@ -141,6 +145,7 @@ Dependabot propose les mises à jour des actions et des paquets NuGet (`.github/
 | Microsoft.Extensions.DependencyInjection | 11.0.1 | DI | Microsoft |
 | Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 11.0.1, 8.0.0, 2.2.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
 | Microsoft.Web.WebView2 | 1.0.4402.50 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
+| QRCoder | 1.10.0 | QR code de la télécommande | licence MIT, dessin local |
 | WPF-UI | 4.3.0 | thème Fluent | lepoco, licence MIT |
 | System.Diagnostics.PerformanceCounter, System.Security.Cryptography.ProtectedData | 11.0.0 | relevés système, DPAPI | Microsoft |
 

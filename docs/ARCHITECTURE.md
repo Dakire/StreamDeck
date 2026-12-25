@@ -134,6 +134,7 @@ locale sont décrits dans `docs/plugins.md` et `docs/local-api.md` (ADR 0012).
 | Sauvegardes | `Core/ConfigDiff.cs`, `ViewModels/SettingsViewModel.cs` | Différences par place avant une restauration, aperçu de la première page dans la fenêtre des paramètres. |
 | Export | `Core/ExportRedactor.cs`, `Services/ProfilePackage.cs` | Secrets des requêtes web masqués dans la copie exportée (`A_RESSAISIR`), signalés à l'import, refusés à l'exécution. |
 | Mise à jour | `Services/UpdateService.cs`, `Services/UpdateApplier.cs` | Script fixe : sauvegarde, installateur silencieux (`/MERGETASKS`), premier démarrage surveillé (`update.pending`), retour arrière et version ignorée (ADR 0038). |
+| Télécommande | `Core/Remote/`, `Services/RemoteService.cs`, `Services/RemoteDeck.cs`, `ViewModels/MainViewModel.Remote.cs` | Serveur HTTPS du réseau local, éteint par défaut (ADR 0045) : appairage et certificats (`RemoteAccess`, `RemoteIdentity`), page web incorporée (`Core/Remote/Web`), vue du deck et liste fermée de demandes. |
 | Glisser-déposer | `Core/DroppedItem.cs`, `Services/DropPayload.cs`, `MainWindow.Drop.cs`, `ViewModels/MainViewModel.Drop.cs` | Classe un chemin ou une adresse (Core, pur), lit l'objet OLE et l'icône (application), crée les boutons dans les cases libres. |
 
 ## Exécution d'un bouton
