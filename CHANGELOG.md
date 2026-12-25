@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.1.0] — 2026-12-25
+
 ### Ajouté
 - **Télécommande sur téléphone** (Paramètres › Téléphone, éteinte par défaut) : scanne le QR code avec un iPhone ou un Android du même réseau, et la page du deck s'affiche avec ses
   touches, ses pages et ses états en direct. Rien à installer. Le téléphone peut seulement appuyer sur ce que le deck affiche. Connexion chiffrée, un accès par téléphone, à retirer
