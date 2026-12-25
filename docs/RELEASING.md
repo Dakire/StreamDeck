@@ -1,14 +1,14 @@
 # Publier une version
 
-Dernière publiée : **2.1.0** (25 décembre 2026).
+Dernière publiée : **2.1.0** (25 décembre 2026). Prête, tag à poser : **2.1.1**.
 
 1. Mettre à jour `<Version>` dans `Directory.Build.props` et ajouter la section `## [x.y.z]` du `CHANGELOG.md` (elle devient le texte de la release).
 2. Vérifier en local : `./build.ps1` (tests + installateurs + `checksums.txt`).
 3. Commiter, puis poser le tag et le pousser :
 
    ```powershell
-   git tag v2.1.0
-   git push origin v2.1.0        # v2.2.0-beta.1 : publiée comme pré-version (canal bêta)
+   git tag v2.1.1
+   git push origin v2.1.1        # v2.2.0-beta.1 : publiée comme pré-version (canal bêta)
    ```
 
 Le workflow `.github/workflows/release.yml` (sur un tag `vX.Y.Z` ou `vX.Y.Z-préversion`) compile, lance les tests (sauf si la CI de `main` les a déjà passés sur ce commit), construit les deux installateurs avec Inno Setup,

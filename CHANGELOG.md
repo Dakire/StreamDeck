@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.1.1] — 2026-12-25
+
 ### Modifié
 - **Télécommande plus réactive** : la touche réagit tout de suite au doigt, la connexion chiffrée reste ouverte entre deux appuis (jusqu'à 5 minutes) et l'état revient plus vite.
 - **Avertissement du navigateur** sur le téléphone : une page guide l'installation du certificat du PC (Android et iPhone), à faire une seule fois.
