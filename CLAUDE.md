@@ -29,7 +29,7 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
   `DeckDialogViewModel` (dans le deck, jamais de fenêtre modale). Les menus contextuels sont décrits en `MenuSpec` par les ViewModels
   et affichés dans la feuille du deck. `Controls/TileFace` dessine un bouton partout (deck, grille, aperçu).
   Sélection multiple : `EditorViewModel.MultiSelect.cs` (mode *Sélectionner*, Ctrl / Maj + clic), opérations groupées de `DeckDocument` en une annulation (ADR 0040).
-- Paramètres : `SettingsWindow` (fenêtre gardée, ADR 0039) avec liste des sections, recherche et confirmations dans la fenêtre (`DeckDialogViewModel`, plus de `PromptWindow`).
+- Paramètres : `SettingsWindow` (fenêtre gardée, ADR 0039) avec liste des sections (une seule affichée à la fois, toutes les correspondances pendant une recherche, `OpenSettings("section")` : ADR 0043), recherche et confirmations dans la fenêtre (`DeckDialogViewModel`, plus de `PromptWindow`).
 - Bascule à deux états : clé facultative `States` d'un bouton, logique dans `Core/ToggleStates.cs` ; état sans source dans `state.json`, jamais dans `config.json` (ADR 0042).
 - Pages web : aucune fenêtre WebView2 ; boîtes JavaScript et identifiants dans le dialogue du deck, programmes externes en liste fermée confirmée (`Core/WebPagePolicy.cs`, ADR 0041).
 - Mise à jour : `UpdateApplier` (script fixe) surveille le premier démarrage ; la nouvelle version doit appeler `UpdateService.ConfirmStarted` au premier rendu du deck,

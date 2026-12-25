@@ -4,6 +4,22 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+- **Paramètres : une section à la fois**. La liste de gauche ouvre la section choisie au lieu de faire défiler une longue page ; la recherche (Ctrl + F) montre toutes les
+  sections qui correspondent. Sections regroupées et renommées (« Écran et grille », « Démarrage et économie »), textes raccourcis, couleurs du thème repliées.
+- **Paramètres › Intégrations** : chaque intégration est repliée et s'ouvre par son chevron ou à l'activation ; son état est en vert ou en rouge.
+- **Accès directs** : « Version … disponible » dans le menu du deck ouvre Mises à jour, le bouton « Paramètres » d'une action d'intégration ouvre Intégrations.
+- **Mode édition** : « Enregistrer » et « Annuler » n'apparaissent que lorsqu'un bouton est choisi, et la liste d'étapes s'intitule « Ce que fait ce bouton ».
+
+### Corrigé
+- **Dossiers en thème clair** : l'icône était blanche sur fond clair, donc presque invisible.
+- **Titre en haut d'un bouton** : le nombre d'étapes et le crayon « Modifier » ne le recouvrent plus.
+- **Case vide choisie ou visée** : le liseré entoure toute la case.
+- **Aperçu du thème** : le bouton d'exemple n'est plus grisé.
+- **Action « Script »** : un programme laissé ouvert par le script n'est plus attendu jusqu'à la fin du délai. Les sorties sont lues dans la page de codes de la console.
+- **Boutons à deux états** : `state.json` est écrit en entier ou pas du tout, et un fichier tenu un instant par un autre programme est attendu.
+- **Minuteurs** : l'API locale et le deck peuvent les utiliser en même temps sans erreur.
+
 ## [2.0.4] — 2026-12-25
 
 ### Corrigé

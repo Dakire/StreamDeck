@@ -16,7 +16,7 @@ mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la
 
 | Paramètres (sections et recherche) | Sélection multiple en mode édition |
 |---|---|
-| ![Paramètres](docs/images/audit3/lot7-parametres-dark.png) | ![Sélection multiple](docs/images/audit3/lot5-selection-dark.png) |
+| ![Paramètres](docs/images/parametres-dark.png) | ![Sélection multiple](docs/images/audit3/lot5-selection-dark.png) |
 
 *Captures rendues hors écran par le harnais de tests, en mode simulation (d'où le badge « Simulation »).*
 
@@ -120,8 +120,8 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
   La saisie est un brouillon : l'aperçu suit chaque caractère, mais la configuration n'est écrite qu'à la validation, en une seule
   modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant.
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
-  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. Liste des sections à gauche,
-  recherche (« journal », « écran », sans accent) ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
+  deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. La liste de gauche ouvre une section à la fois ;
+  la recherche (Ctrl + F ; « journal », « écran », sans accent) montre toutes celles qui correspondent ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
 - **Bascule à deux états** (inspecteur › *Bascule à deux états*) : second titre, icône et couleur ; chaque appui bascule, ou l'état suit une valeur
   d'intégration (« discord.mute »). Exemple : micro actif / coupé.
 - **Restaurer une sauvegarde** (Paramètres › Sauvegardes) : un aperçu montre d'abord ce qui change (profils, pages, boutons) et la première page de la sauvegarde.
@@ -435,7 +435,7 @@ Quittez StreamDak et renommez `%APPDATA%\StreamDak\config.json`. Une configurati
 suivant.
 
 **Où trouver le journal ?**
-Dans `%APPDATA%\StreamDak\streamdak.log`. Le bouton Paramètres › « Ouvrir le dossier de configuration » y mène directement.
+Dans `%APPDATA%\StreamDak\streamdak.log`. Le bouton Paramètres › Sauvegardes › « Ouvrir le dossier de configuration » y mène directement.
 Variables de diagnostic : `STREAMDAK_LOG_LEVEL=warning` ou `debug` (prioritaire sur Paramètres › Diagnostic › *Niveau du journal* ; `info` par défaut), `STREAMDAK_TOUCHLOG=1` (détail du toucher : position du doigt et du curseur à chaque appui, souris fabriquée par Windows depuis le doigt). Les étapes lentes
 sont consignées d'elles-mêmes : fermeture des paramètres (durée par étape), menu de case de plus de 50 ms, touches refusées par Windows.
 

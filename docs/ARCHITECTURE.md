@@ -247,7 +247,7 @@ les ressources des panneaux sont dans `Themes/EditorShared.xaml`, partagées ave
 (`LayoutMetrics.GridSize` sur la taille complète) et rétrécit. `MainWindow.SetEditing` retire `WS_EX_NOACTIVATE` et suspend le filtre
 d'activation et du toucher pendant l'édition, puis les rétablit et rend le focus (ADR 0015).
 
-Les paramètres restent une fenêtre (`SettingsWindow`, ADR 0039) : liste des sections et recherche (`SettingsSectionViewModel`), confirmations affichées
+Les paramètres restent une fenêtre (`SettingsWindow`, ADR 0039 et 0043) : liste des sections, une seule affichée à la fois, et recherche (`SettingsSectionViewModel`), confirmations affichées
 dans la fenêtre par `DeckDialogViewModel` (plus de `PromptWindow`). Le choix de l'écran au premier lancement passe par la feuille de menu du deck
 (`MainViewModel.OfferScreenChoice`, règle pure `ScreenPrompt`).
 
