@@ -138,9 +138,9 @@ Dependabot propose les mises à jour des actions et des paquets NuGet (`.github/
 | Paquet | Version | Rôle | Remarque |
 |---|---|---|---|
 | CommunityToolkit.Mvvm | 8.4.2 | MVVM | Microsoft |
-| Microsoft.Extensions.DependencyInjection | 11.0.0 | DI | Microsoft |
-| Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 11.0.0, 7.0.0, 2.1.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
-| Microsoft.Web.WebView2 | 1.0.4370.26 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
+| Microsoft.Extensions.DependencyInjection | 11.0.1 | DI | Microsoft |
+| Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 11.0.1, 7.0.0, 2.2.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
+| Microsoft.Web.WebView2 | 1.0.4402.50 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
 | WPF-UI | 4.3.0 | thème Fluent | lepoco, licence MIT |
 | System.Diagnostics.PerformanceCounter, System.Security.Cryptography.ProtectedData | 11.0.0 | relevés système, DPAPI | Microsoft |
 
