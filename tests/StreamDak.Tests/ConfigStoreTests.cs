@@ -9,6 +9,37 @@ namespace StreamDak.Tests;
 public class ConfigStoreTests
 {
     [Fact]
+    public async System.Threading.Tasks.Task AWriteInProgressIsNeverTakenForAnExternalChange()
+    {
+        using var dir = new TempConfigDir();
+        var cfg = ConfigStore.DefaultConfig();
+        ConfigStore.Save(cfg);
+        cfg.Spacing += 1;
+        // Fichier tenu un instant (antivirus) : la seconde écriture attend, l'ancien contenu est encore sur le disque
+        var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+        var write = System.Threading.Tasks.Task.Run(() => ConfigStore.Save(cfg));
+        while (!File.Exists(ConfigStore.FilePath + ".tmp")) await System.Threading.Tasks.Task.Delay(1);
+        var own = System.Threading.Tasks.Task.Run(ConfigStore.IsOwnWrite);        // le rechargement à chaud tombe pendant l'écriture
+        await System.Threading.Tasks.Task.Delay(50);
+        held.Dispose();
+        await write;
+        Assert.True(await own, "l'ancien contenu aurait été rechargé, et la dernière modification annulée");
+        Assert.True(ConfigStore.IsOwnWrite());
+    }
+
+    [Fact]
+    public void AFailedWriteLeavesTheFileRecognizedAsOurs()
+    {
+        using var dir = new TempConfigDir();
+        var cfg = ConfigStore.DefaultConfig();
+        ConfigStore.Save(cfg);
+        cfg.Spacing += 1;
+        using (new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<System.Exception>(() => ConfigStore.Save(cfg));
+        Assert.True(ConfigStore.IsOwnWrite());                                    // l'ancien contenu, toujours en place, vient bien de nous
+    }
+
+    [Fact]
     public void DataDirectoryFollowsEnvironmentVariablesThenAppData()
     {
         var appData = Path.Combine(Path.GetTempPath(), "ad");

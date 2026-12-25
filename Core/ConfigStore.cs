@@ -142,8 +142,8 @@ public static class ConfigStore
             Directory.CreateDirectory(Dir);
             // Le fichier a déjà ce contenu : pas d'écriture, donc pas de remplacement de fichier ni de rechargement à chaud déclenché
             if (HasSameContent(json)) { Volatile.Write(ref _lastWrittenHash, Hash(json)); return; }
-            Volatile.Write(ref _lastWrittenHash, Hash(json));   // avant le remplacement : la surveillance du fichier peut réagir aussitôt
             AtomicFile.WriteAllText(FilePath, json);
+            Volatile.Write(ref _lastWrittenHash, Hash(json));   // sous le même verrou que l'écriture : voir IsOwnWrite
         }
     }
 
@@ -154,10 +154,16 @@ public static class ConfigStore
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }
 
-    /// <summary>true si le fichier sur disque est exactement ce que nous venons d'écrire (le rechargement à chaud l'ignore).</summary>
+    /// <summary>
+    /// true si le fichier sur disque est exactement ce que nous venons d'écrire (le rechargement à chaud l'ignore). Attend la fin d'une écriture en cours :
+    /// comparé au milieu, l'ancien contenu passerait pour une modification externe et serait rechargé à la place de la dernière modification.
+    /// </summary>
     public static bool IsOwnWrite()
     {
-        try { var written = Volatile.Read(ref _lastWrittenHash); return written != null && Hash(File.ReadAllText(FilePath)) == written; }
+        try
+        {
+            lock (WriteGate) { var written = Volatile.Read(ref _lastWrittenHash); return written != null && Hash(AtomicFile.ReadAllText(FilePath)) == written; }
+        }
         // Fichier en cours de remplacement ou verrouillé par l'éditeur externe : on le relira (ce n'est pas une erreur)
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { return false; }
     }

@@ -16,6 +16,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
   ce qui pouvait effacer tous les autres au prochain enregistrement. Un enregistrement impossible est dit dans la carte de l'intégration.
 - **Coupure de courant ou arrêt brutal** : configuration, sauvegardes, secrets, icônes, plugins autorisés et pages web à confirmer sont écrits en entier ou pas du tout.
   Une icône abîmée est réparée en important de nouveau la même image.
+- **Modifications rapprochées** : le rechargement à chaud ne peut plus relire l'ancien `config.json` pendant un enregistrement, ce qui pouvait annuler la dernière modification.
 
 ### Modifié
 - **Paquets** : Serilog.Sinks.File 8.0.0 (une erreur fatale est écrite tout de suite dans le journal). Actions GitHub : checkout 7.0.1, setup-dotnet 6.1.0.
