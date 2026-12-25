@@ -63,6 +63,7 @@ public partial class WebWidgetView : UserControl
     WebWidgetViewModel? _vm;
     WebFrame? _frame;
     string? _key;                 // clé du cadre affiché (celle de la tuile au moment de l'affichage)
+    int _openFailures;            // ouvertures ratées de suite de la tuile affichée (0 dès qu'une page s'ouvre)
     readonly DispatcherTimer _fieldTimer = new() { Interval = FieldPoll };
     bool _polling;
     int _idleTicks;
@@ -91,6 +92,7 @@ public partial class WebWidgetView : UserControl
     void OnDataContextChanged(object sender, DependencyPropertyChangedEventArgs e)
     {
         bool shown = _frame != null;
+        _openFailures = 0;
         if (shown) Unmount();   // la liste réutilise la vue pour une autre tuile : son cadre est rangé, celui de la nouvelle tuile est repris
         Attach();
         if (shown && IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
@@ -118,14 +120,14 @@ public partial class WebWidgetView : UserControl
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (Web?.CoreWebView2 != null) Web.Focus(); });
     }
 
-    /// <summary>Recharge la page ; si le processus du navigateur est mort, le cadre est recréé (le recharger lèverait une exception).</summary>
+    /// <summary>Recharge la page ; si le cadre ne s'est pas ouvert ou si le processus du navigateur est mort, il est recréé (le recharger lèverait une exception).</summary>
     void ReloadFrame()
     {
         try
         {
             if (_frame is { Dead: true })
             {
-                Unmount();   // le cadre mort est rangé puis écarté par Take
+                Unmount();   // le cadre mort est libéré, un neuf prend sa place
                 Attach();
                 if (IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
             }
@@ -153,6 +155,9 @@ public partial class WebWidgetView : UserControl
             _environment = CoreWebView2Environment.CreateAsync(null, Path.Combine(ConfigStore.Dir, "WebView2"));
         return _environment;
     }
+
+    /// <summary>Environnement des cadres affichés (remplacé par les tests pour simuler une panne).</summary>
+    internal static Func<Task<CoreWebView2Environment>> EnvironmentSource { get; set; } = GetEnvironment;
 
     void OnLoaded(object sender, RoutedEventArgs e)
     {
@@ -184,7 +189,7 @@ public partial class WebWidgetView : UserControl
 
         try
         {
-            await frame.Web.EnsureCoreWebView2Async(await GetEnvironment());
+            await frame.Web.EnsureCoreWebView2Async(await EnvironmentSource());
             if (frame.Disposed || frame.Web.CoreWebView2 == null) return;   // évincé pendant l'initialisation
             Configure(frame);
             if (WebFramePool.Economy) WebFramePool.SetMemoryLevel(frame, low: true);
@@ -194,12 +199,33 @@ public partial class WebWidgetView : UserControl
             if (frame.Disposed || frame.Web.CoreWebView2 == null) return;
             Log.Info($"Widget page web : WebView2 {frame.Web.CoreWebView2.Environment.BrowserVersionString} prêt, ouverture de {source.Host}");
             frame.Web.CoreWebView2.Navigate(source.AbsoluteUri);
+            _openFailures = 0;
         }
         catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or ObjectDisposedException or NullReferenceException)
         {
+            if (frame.Disposed) return;   // tuile partie pendant l'ouverture : rien à annoncer
             Log.Warn($"Widget page web : WebView2 indisponible ({ex.Message})");
-            frame.Vm?.Fail("Le composant WebView2 de Microsoft est introuvable ou ne démarre pas : installe-le depuis microsoft.com/edge/webview2.");
+            frame.Dead = true;            // jamais ouvert : ni rechargé ni repris au retour, un cadre neuf le remplace
+            if (ex is WebView2RuntimeNotFoundException)
+            {
+                frame.Vm?.Fail("Le composant WebView2 de Microsoft est introuvable : installe-le depuis microsoft.com/edge/webview2, puis touche « Recharger ».");
+                return;
+            }
+            frame.Vm?.Fail("La page n'a pas pu s'ouvrir : nouvel essai automatique, ou touche « Recharger ».");
+            if (ReferenceEquals(_frame, frame)) await RetryLaterAsync(frame, WebNotificationWatcher.OpenRetryDelay(++_openFailures));
         }
+    }
+
+    /// <summary>
+    /// Nouvel essai après une panne souvent passagère (0x8007139F : le navigateur se fermait avec la dernière page). Sans effet si la tuile a quitté
+    /// l'écran ou si l'utilisateur a rechargé entre-temps : le cadre n'est plus celui qui a échoué.
+    /// </summary>
+    async Task RetryLaterAsync(WebFrame failed, TimeSpan delay)
+    {
+        await Task.Delay(delay);
+        if (!ReferenceEquals(_frame, failed) || !IsLoaded) return;
+        _vm?.Recover();
+        ReloadFrame();
     }
 
     /// <summary>Réglages et garde-fous du cadre ; les événements passent par <see cref="WebFrame.Vm"/> (le cadre survit à la vue).</summary>
@@ -514,7 +540,7 @@ public partial class WebWidgetView : UserControl
         Unmount();
     }
 
-    /// <summary>Retire le cadre de la vue : rangé avec sa page si la tuile a une clé, libéré sinon.</summary>
+    /// <summary>Retire le cadre de la vue : rangé avec sa page si la tuile a une clé, libéré sinon (ou s'il est mort).</summary>
     void Unmount()
     {
         _fieldTimer.Stop();
@@ -526,7 +552,7 @@ public partial class WebWidgetView : UserControl
         BindingOperations.ClearBinding(frame.Web, IsEnabledProperty);
         frame.Vm = null;
         _frame = null;
-        if (_key != null) WebFramePool.Park(_key, frame);
+        if (_key != null && !frame.Dead) WebFramePool.Park(_key, frame);
         else WebFramePool.Release(frame);
         _key = null;
     }

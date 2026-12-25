@@ -54,7 +54,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
     /// <summary>Attente avant de retenter l'adresse de départ d'un service dont le compteur reste inconnu ; elle double jusqu'à <see cref="MaxRenavigateDelay"/>.</summary>
     internal static readonly TimeSpan FirstRenavigateDelay = TimeSpan.FromMinutes(2), MaxRenavigateDelay = TimeSpan.FromMinutes(30);
 
-    /// <summary>Attente avant de rouvrir une page qui n'a pas pu être créée : 1 s, puis le double à chaque échec, au plus <see cref="MaxRenavigateDelay"/>.</summary>
+    /// <summary>Attente avant de rouvrir une page qui n'a pas pu être créée : 1 s, puis le double à chaque échec, au plus <see cref="MaxRenavigateDelay"/> (aussi pour les pages visibles).</summary>
     internal static TimeSpan OpenRetryDelay(int failures) =>
         TimeSpan.FromSeconds(Math.Min(Math.Pow(2, Math.Max(0, failures - 1)), MaxRenavigateDelay.TotalSeconds));
 

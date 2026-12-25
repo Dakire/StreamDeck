@@ -148,6 +148,76 @@ public class WebFramePoolTests
         finally { _host.Run(() => { window.Content = null; window.Close(); WebFramePool.Clear(); }); }
     }
 
+    /// <summary>Panne passagère de WebView2 : le processus du navigateur se ferme au moment où la page est demandée.</summary>
+    static Exception BrowserClosing() => System.Runtime.InteropServices.Marshal.GetExceptionForHR(unchecked((int)0x8007139F))!;
+
+    async Task WithFailingBrowser(Func<Exception?> next, Func<Site, System.Windows.Window, Task> scenario)
+    {
+        WebFramePool.Clear();
+        using var site = new Site(_ => "<html><body>page</body></html>");
+        var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
+        var real = WebWidgetView.EnvironmentSource;
+        WebWidgetView.EnvironmentSource = () => next() is { } failure ? throw failure : real();
+        try
+        {
+            _host.Run(window.Show);
+            await scenario(site, window);
+        }
+        finally
+        {
+            WebWidgetView.EnvironmentSource = real;
+            _host.Run(() => { window.Content = null; window.Close(); WebFramePool.Clear(); });
+        }
+    }
+
+    async Task WaitUntil(Func<bool> condition, string what)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(15);
+        while (!_host.Run(condition) && DateTime.UtcNow < limit) await Task.Delay(50);
+        Assert.True(_host.Run(condition), what);
+    }
+
+    [Fact]
+    public async Task APageThatCouldNotOpenIsRetriedByItselfAndThenShown()
+    {
+        int calls = 0;
+        await WithFailingBrowser(() => ++calls <= 2 ? BrowserClosing() : null, async (site, window) =>
+        {
+            var vm = Tile(site.Port, "A");
+            var messages = new ConcurrentQueue<string>();
+            vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(vm.Status) && vm.HasStatus) messages.Enqueue(vm.Status); };
+            _host.Run(() => window.Content = new WebWidgetView { DataContext = vm });
+            await WaitUntil(() => site.RootHits == 1 && vm.ShowPage, "la page doit s'ouvrir seule après la panne");
+            Assert.Equal(2, messages.Count);
+            Assert.All(messages, m => Assert.DoesNotContain("introuvable", m));      // WebView2 est installé : ne pas envoyer l'utilisateur le télécharger
+        });
+    }
+
+    [Fact]
+    public async Task ReloadAndComingBackBothReplaceAFrameThatCouldNotOpen()
+    {
+        // Composant absent : aucun nouvel essai automatique, c'est l'utilisateur qui relance après l'installation
+        bool installed = false;
+        await WithFailingBrowser(() => installed ? null : new Microsoft.Web.WebView2.Core.WebView2RuntimeNotFoundException("absent"), async (site, window) =>
+        {
+            var vm = Tile(site.Port, "A");
+            _host.Run(() => window.Content = new WebWidgetView { DataContext = vm });
+            await WaitUntil(() => vm.Status.Contains("introuvable"), "le composant manquant doit être annoncé");
+            _host.Run(() => window.Content = null); _host.Settle();
+            Assert.Equal(0, _host.Run(() => WebFramePool.Count));                    // un cadre qui ne s'est jamais ouvert n'est pas rangé
+
+            var back = Tile(site.Port, "A");
+            _host.Run(() => window.Content = new WebWidgetView { DataContext = back });
+            await WaitUntil(() => back.Status.Contains("introuvable"), "le retour sur la page doit réessayer");
+            await Task.Delay(1500);
+            Assert.Equal(0, site.RootHits);
+
+            installed = true;
+            _host.Run(() => back.ReloadCommand.Execute(null));
+            await WaitUntil(() => site.RootHits == 1 && back.ShowPage, "« Recharger » doit ouvrir la page");
+        });
+    }
+
     [Fact]
     public async Task AnotherKeyOrNoKeyLoadsAFreshFrameAndNoKeyNeverKeepsOne()
     {

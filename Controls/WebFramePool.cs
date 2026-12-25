@@ -16,7 +16,7 @@ sealed class WebFrame
     public required Uri Source { get; init; }
     /// <summary>Tuile qui affiche le cadre, ou null s'il est rangé.</summary>
     public WebWidgetViewModel? Vm { get; set; }
-    /// <summary>Le processus du navigateur ou du rendu s'est arrêté : le cadre ne se répare pas, il sera recréé à la prochaine reprise ou au prochain « Recharger ».</summary>
+    /// <summary>Le cadre n'a pas pu s'ouvrir, ou le processus du navigateur s'est arrêté : le cadre ne se répare pas, il sera recréé à la prochaine reprise ou au prochain « Recharger ».</summary>
     public bool Dead { get; set; }
     /// <summary>Le contrôle a été libéré : plus rien ne doit y toucher.</summary>
     public bool Disposed { get; set; }

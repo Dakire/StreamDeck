@@ -9,6 +9,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
   Avant, la notification y renvoyait mais la raison n'était écrite que dans le journal.
 - **Badges de notifications** : une page de service qui n'a pas pu s'ouvrir est réessayée (après 1 s, puis de plus en plus rarement).
   Avant, son badge restait vide jusqu'au redémarrage de StreamDak.
+- **Pages web du deck** : une page qui n'a pas pu s'ouvrir est réessayée de la même façon, et *Recharger* ou un changement de page la rouvre vraiment.
+  Avant, la tuile restait en panne et demandait d'installer WebView2 même quand il l'était.
 
 ### Modifié
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),
