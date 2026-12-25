@@ -4,6 +4,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+- **Paquets** : Serilog.Sinks.File 8.0.0 (une erreur fatale est écrite tout de suite dans le journal). Actions GitHub : checkout 7.0.1, setup-dotnet 6.1.0.
+
 ## [2.0.2] — 2026-12-25
 
 ### Corrigé
