@@ -31,19 +31,19 @@ public static partial class HttpHeaderSpec
         headers = new List<(string, string)>();
         error = "";
         if (string.IsNullOrWhiteSpace(text)) return true;
-        if (text.Length > MaxLength) { error = $"Les en-têtes dépassent {MaxLength} caractères"; return false; }
+        if (text.Length > MaxLength) { error = Loc.F($"Les en-têtes dépassent {MaxLength} caractères"); return false; }
         foreach (var raw in text.Split('\n'))
         {
             var line = raw.TrimEnd('\r');
             if (string.IsNullOrWhiteSpace(line)) continue;
             int colon = line.IndexOf(':');
-            if (colon <= 0) { error = $"« {Shorten(line)} » : écris « Nom: valeur »"; return false; }
+            if (colon <= 0) { error = Loc.F($"« {Shorten(line)} » : écris « Nom: valeur »"); return false; }
             var name = line[..colon].Trim();
             var value = line[(colon + 1)..].Trim();
-            if (!NamePattern().IsMatch(name)) { error = $"« {Shorten(name)} » n'est pas un nom d'en-tête valide"; return false; }
-            if (Forbidden.Contains(name)) { error = $"L'en-tête « {name} » est géré par StreamDak"; return false; }
-            foreach (var c in value) if (c < ' ' && c != '\t' || c == '\u007f') { error = $"L'en-tête « {name} » contient un caractère de contrôle"; return false; }
-            if (headers.Count >= MaxHeaders) { error = $"Au plus {MaxHeaders} en-têtes"; return false; }
+            if (!NamePattern().IsMatch(name)) { error = Loc.F($"« {Shorten(name)} » n'est pas un nom d'en-tête valide"); return false; }
+            if (Forbidden.Contains(name)) { error = Loc.F($"L'en-tête « {name} » est géré par StreamDak"); return false; }
+            foreach (var c in value) if (c < ' ' && c != '\t' || c == '\u007f') { error = Loc.F($"L'en-tête « {name} » contient un caractère de contrôle"); return false; }
+            if (headers.Count >= MaxHeaders) { error = Loc.F($"Au plus {MaxHeaders} en-têtes"); return false; }
             headers.Add((name, value));
         }
         return true;

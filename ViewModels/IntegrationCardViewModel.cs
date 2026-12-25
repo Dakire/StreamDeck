@@ -147,7 +147,7 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
                 Log.Error($"{Name} : secret non enregistré", ex);
-                TestResult = "Non enregistré : le fichier des secrets est tenu par un autre programme. Modifie le champ à nouveau pour réessayer.";
+                TestResult = Loc.T("Non enregistré : le fichier des secrets est tenu par un autre programme. Modifie le champ à nouveau pour réessayer.");
                 unsaved.Add(field);   // repris au prochain enregistrement
             }
         }
@@ -174,11 +174,11 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
         var state = IsEnabled ? _integration.State : ConnectionState.Disabled;
         (StatusSymbol, StatusText) = state switch
         {
-            ConnectionState.Connected => (SymbolRegular.CheckmarkCircle24, "Connecté"),
-            ConnectionState.Connecting => (SymbolRegular.ArrowSync24, "Connexion en cours…"),
-            ConnectionState.Error => (SymbolRegular.ErrorCircle24, $"Échec : {_integration.Error}. Nouvelle tentative automatique."),
-            ConnectionState.Disconnected => (SymbolRegular.PlugDisconnected24, "Déconnecté, nouvelle tentative automatique"),
-            _ => (SymbolRegular.Circle24, "Désactivé"),
+            ConnectionState.Connected => (SymbolRegular.CheckmarkCircle24, Loc.T("Connecté")),
+            ConnectionState.Connecting => (SymbolRegular.ArrowSync24, Loc.T("Connexion en cours…")),
+            ConnectionState.Error => (SymbolRegular.ErrorCircle24, Loc.F($"Échec : {_integration.Error}. Nouvelle tentative automatique.")),
+            ConnectionState.Disconnected => (SymbolRegular.PlugDisconnected24, Loc.T("Déconnecté, nouvelle tentative automatique")),
+            _ => (SymbolRegular.Circle24, Loc.T("Désactivé")),
         };
         CanInstallButtons = _integration.Id == "discord" && state == ConnectionState.Connected && _doc.CanInstallDiscordButtons;
     }
@@ -189,7 +189,7 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     {
         if (_integration is not IPairableIntegration pairable) return;
         IsTesting = true;
-        TestResult = "Association en cours…";
+        TestResult = Loc.T("Association en cours…");
         try
         {
             var current = new IntegrationSettings
@@ -202,10 +202,10 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
             field.Text = key;
             FlushPending();     // enregistre le secret et relance la connexion
             TestResult = _integration.Id == "discord" && _doc.CanInstallDiscordButtons
-                ? "Association réussie. Il reste à mettre les touches sur le deck."
-                : "Association réussie.";
+                ? Loc.T("Association réussie. Il reste à mettre les touches sur le deck.")
+                : Loc.T("Association réussie.");
         }
-        catch (Exception ex) { TestResult = "Échec : " + ex.Message; }
+        catch (Exception ex) { TestResult = Loc.T("Échec : ") + ex.Message; }
         finally { IsTesting = false; }
     }
 
@@ -223,10 +223,10 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     async Task TestAsync()
     {
         IsTesting = true;
-        TestResult = "Test en cours…";
+        TestResult = Loc.T("Test en cours…");
         FlushPending();   // le test porte sur ce qui vient d'être saisi
         try { TestResult = await _manager.TestAsync(_integration.Id); }
-        catch (Exception ex) { TestResult = "Échec : " + ex.Message; }
+        catch (Exception ex) { TestResult = Loc.T("Échec : ") + ex.Message; }
         finally { IsTesting = false; Refresh(); }
     }
 

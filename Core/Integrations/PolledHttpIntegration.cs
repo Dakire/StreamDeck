@@ -18,7 +18,7 @@ public abstract class PolledHttpIntegration : IntegrationBase, IBackgroundAware,
     CancellationTokenSource? _poll;
 
     /// <summary>Client HTTP de la connexion en cours.</summary>
-    protected HttpClient Http => _http ?? throw new InvalidOperationException($"{Name} n'est pas connecté");
+    protected HttpClient Http => _http ?? throw new InvalidOperationException(Loc.F($"{Name} n'est pas connecté"));
     /// <summary>Intervalle entre deux relevés d'état.</summary>
     protected abstract TimeSpan PollInterval { get; }
 
@@ -50,11 +50,11 @@ public abstract class PolledHttpIntegration : IntegrationBase, IBackgroundAware,
     {
         try { await PollAsync(settings, cancellation); }
         catch (HttpRequestException ex) { throw new InvalidOperationException(Unreachable(ex), ex); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException($"{Name} ne répond pas (délai dépassé)"); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.F($"{Name} ne répond pas (délai dépassé)")); }
     }
 
     /// <summary>Message affiché quand l'appareil est injoignable ; les dérivés précisent où vérifier.</summary>
-    protected virtual string Unreachable(HttpRequestException ex) => $"{Name} est injoignable : {ex.Message}";
+    protected virtual string Unreachable(HttpRequestException ex) => Loc.F($"{Name} est injoignable : {ex.Message}");
 
     async Task PollLoopAsync(IntegrationSettings settings, CancellationToken stop)
     {

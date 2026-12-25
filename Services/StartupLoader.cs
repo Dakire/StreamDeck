@@ -18,7 +18,7 @@ public static class StartupLoader
         {
             var result = LoadPatiently();
             string? message = null;
-            if (result.Migrated) message = "Configuration mise à jour vers les profils. Copie de l'ancien fichier : config.v1.backup.json";
+            if (result.Migrated) message = Loc.T("Configuration mise à jour vers les profils. Copie de l'ancien fichier : config.v1.backup.json");
             else if (result.Warnings.Count > 0) message = result.Warnings[0];
             return new StartupResult(result.Config, message, result.Created);
         }
@@ -26,17 +26,17 @@ public static class StartupLoader
         {
             // Le fichier reste lisible par l'utilisateur : on le met de côté avant que la sauvegarde automatique ne le remplace
             // Illisible n'est pas abîmé : le message ne dit « invalide » que si le contenu a été lu
-            string problem = ex is IOException or UnauthorizedAccessException ? "Config illisible (tenue par un autre programme ou accès refusé)" : "Config invalide";
+            string problem = ex is IOException or UnauthorizedAccessException ? Loc.T("Config illisible (tenue par un autre programme ou accès refusé)") : Loc.T("Config invalide");
             string note;
             try
             {
-                note = $" Ton fichier est conservé sous {ConfigStore.KeepUnreadCopy()}.";
+                note = Loc.F($" Ton fichier est conservé sous {ConfigStore.KeepUnreadCopy()}.");
             }
             catch (Exception copyEx) when (copyEx is IOException or UnauthorizedAccessException)
             {
                 Log.Warn("Copie du fichier invalide impossible pour l'instant : " + copyEx.Message);
                 ConfigStore.CopyBeforeNextWrite();
-                note = " Ton fichier n'est pas modifié : il sera copié avant tout enregistrement.";
+                note = Loc.T(" Ton fichier n'est pas modifié : il sera copié avant tout enregistrement.");
             }
             Log.Error(problem + " au démarrage", ex);
             // Mieux qu'un deck vide : la sauvegarde valide la plus récente
@@ -46,14 +46,14 @@ public static class StartupLoader
                 {
                     var restored = ConfigStore.LoadBackup(backup.Path);
                     Log.Warn($"Configuration reprise depuis la sauvegarde du {backup.Time:g}");
-                    return new StartupResult(restored, $"{problem} : reprise depuis la sauvegarde du {backup.Time:d MMM yyyy à HH:mm}.{note}");
+                    return new StartupResult(restored, Loc.F($"{problem} : reprise depuis la sauvegarde du {backup.Time:d MMM yyyy à HH:mm}.{note}"));
                 }
                 catch (Exception backupEx) when (backupEx is InvalidDataException or IOException or UnauthorizedAccessException or System.Text.Json.JsonException)
                 {
                     Log.Warn($"Sauvegarde {backup.Name} illisible : {backupEx.Message}");
                 }
             }
-            return new StartupResult(ConfigStore.DefaultConfig(), $"{problem} : {ex.Message}{note}");
+            return new StartupResult(ConfigStore.DefaultConfig(), Loc.F($"{problem} : {ex.Message}{note}"));
         }
     }
 

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr">
+<html lang="{lang}">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -15,35 +15,35 @@
 </head>
 <body>
   <main id="deck" hidden>
-    <h1 class="lu">Télécommande StreamDak</h1>
+    <h1 class="lu">[[Télécommande StreamDak]]</h1>
     <header>
-      <button id="retour" type="button" hidden><span class="glyphe" aria-hidden="true">&#8592;</span> Retour</button>
+      <button id="retour" type="button" hidden><span class="glyphe" aria-hidden="true">&#8592;</span> [[Retour]]</button>
       <p id="chemin"></p>
-      <label id="choix-profil"><span class="lu">Profil</span><select id="profil"></select></label>
+      <label id="choix-profil"><span class="lu">[[Profil]]</span><select id="profil"></select></label>
     </header>
     <p id="blocage" role="status" hidden></p>
-    <p id="conseil" hidden><a href="/aide">Supprimer l’avertissement du navigateur</a> <button id="masquer" type="button">Masquer</button></p>
-    <section id="grille" aria-label="Touches"></section>
+    <p id="conseil" hidden><a href="/aide">[[Supprimer l’avertissement du navigateur]]</a> <button id="masquer" type="button">[[Masquer]]</button></p>
+    <section id="grille" aria-label="[[Touches]]"></section>
     <footer>
-      <nav id="sous" aria-label="Sous-pages" hidden></nav>
-      <nav id="pages" aria-label="Pages"></nav>
+      <nav id="sous" aria-label="[[Sous-pages]]" hidden></nav>
+      <nav id="pages" aria-label="[[Pages]]"></nav>
     </footer>
   </main>
 
   <main id="appairage" hidden>
     <img src="/icone.png" alt="" width="72" height="72">
-    <h1>Associer ce téléphone</h1>
-    <p>Sur le PC, ouvre <strong>Paramètres › Téléphone</strong>, puis «&nbsp;Associer un téléphone&nbsp;». Scanne le QR code, ou recopie le code affiché.</p>
+    <h1>[[Associer ce téléphone]]</h1>
+    <p>[[Sur le PC, ouvre <strong>Paramètres › Téléphone</strong>, puis «&nbsp;Associer un téléphone&nbsp;». Scanne le QR code, ou recopie le code affiché.]]</p>
     <form id="formulaire">
-      <label for="code">Code</label>
+      <label for="code">[[Code]]</label>
       <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-2345" required aria-describedby="erreur">
-      <button type="submit">Associer</button>
+      <button type="submit">[[Associer]]</button>
       <p id="erreur" role="alert"></p>
     </form>
-    <p><a href="/aide">Supprimer l’avertissement du navigateur</a></p>
+    <p><a href="/aide">[[Supprimer l’avertissement du navigateur]]</a></p>
   </main>
 
   <p id="message" role="status"></p>
-  <noscript>La télécommande a besoin de JavaScript.</noscript>
+  <noscript>[[La télécommande a besoin de JavaScript.]]</noscript>
 </body>
 </html>

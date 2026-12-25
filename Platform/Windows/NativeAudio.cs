@@ -94,7 +94,7 @@ internal static class NativeAudio
         bool mic = device == AudioDevice.Microphone;
         int hr = enumerator.GetDefaultAudioEndpoint(mic ? ECapture : ERender, mic ? ECommunications : EConsole, out var dev);
         if (hr != 0 || dev == null)
-            throw new InvalidOperationException(mic ? "Aucun micro par défaut" : "Aucune sortie audio par défaut");
+            throw new InvalidOperationException(mic ? Loc.T("Aucun micro par défaut") : Loc.T("Aucune sortie audio par défaut"));
         var iid = typeof(IAudioEndpointVolume).GUID;
         Marshal.ThrowExceptionForHR(dev.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var endpoint));
         return (IAudioEndpointVolume)endpoint;
@@ -161,7 +161,7 @@ internal static class NativeAudio
     static IAudioEndpointVolume EndpointById(string id)
     {
         var enumerator = (IMMDeviceEnumerator)new MMDeviceEnumeratorCom();
-        if (enumerator.GetDevice(id, out var dev) != 0 || dev == null) throw new InvalidOperationException("Ce périphérique audio n'est plus disponible");
+        if (enumerator.GetDevice(id, out var dev) != 0 || dev == null) throw new InvalidOperationException(Loc.T("Ce périphérique audio n'est plus disponible"));
         var iid = typeof(IAudioEndpointVolume).GUID;
         Marshal.ThrowExceptionForHR(dev.Activate(ref iid, ClsCtxAll, IntPtr.Zero, out var endpoint));
         return (IAudioEndpointVolume)endpoint;

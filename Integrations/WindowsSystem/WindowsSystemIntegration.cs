@@ -55,22 +55,22 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
     /// <inheritdoc/>
     public override string Id => IntegrationId;
     /// <inheritdoc/>
-    public override string Name => "Système Windows";
+    public override string Name => Loc.T("Système Windows");
     /// <inheritdoc/>
-    public override string Category => "Système Windows";
+    public override string Category => Loc.T("Système Windows");
     /// <inheritdoc/>
     public override string Icon => "Desktop24";
     /// <inheritdoc/>
-    public override string Help => "Aucun réglage. Affiche la charge du processeur et de la mémoire, et le média en cours (Spotify, navigateur…) dans les titres des touches : {sys.cpu}, {sys.ram}, {sys.media.title}.";
+    public override string Help => Loc.T("Aucun réglage. Affiche la charge du processeur et de la mémoire, et le média en cours (Spotify, navigateur…) dans les titres des touches : {sys.cpu}, {sys.ram}, {sys.media.title}.");
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = Array.Empty<SettingField>();
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("playpause", "Lecture / pause", "Lecture ou pause du média en cours, quelle que soit l'application.", null, false, "sys.media.playing", "Play24", "#047857"),
-        new IntegrationCommand("next", "Piste suivante", "Passe au média suivant de l'application en cours.", null, false, null, "Next24", "#047857"),
-        new IntegrationCommand("previous", "Piste précédente", "Revient au média précédent de l'application en cours.", null, false, null, "Previous24", "#047857"),
+        new IntegrationCommand("playpause", Loc.T("Lecture / pause"), Loc.T("Lecture ou pause du média en cours, quelle que soit l'application."), null, false, "sys.media.playing", "Play24", "#047857"),
+        new IntegrationCommand("next", Loc.T("Piste suivante"), Loc.T("Passe au média suivant de l'application en cours."), null, false, null, "Next24", "#047857"),
+        new IntegrationCommand("previous", Loc.T("Piste précédente"), Loc.T("Revient au média précédent de l'application en cours."), null, false, null, "Previous24", "#047857"),
     };
 
     /// <inheritdoc/>
@@ -158,11 +158,11 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
     /// <inheritdoc/>
     public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
     {
-        var probe = _probe ?? throw new InvalidOperationException("Le système Windows n'est pas connecté");
-        if (command is not ("playpause" or "next" or "previous")) throw new ArgumentException($"Commande système inconnue : « {command} »");
-        if (!await probe.SendMediaAsync(command)) throw new InvalidOperationException("Aucune application ne lit de média pour l'instant");
+        var probe = _probe ?? throw new InvalidOperationException(Loc.T("Le système Windows n'est pas connecté"));
+        if (command is not ("playpause" or "next" or "previous")) throw new ArgumentException(Loc.F($"Commande système inconnue : « {command} »"));
+        if (!await probe.SendMediaAsync(command)) throw new InvalidOperationException(Loc.T("Aucune application ne lit de média pour l'instant"));
         await SampleAsync(probe);
-        return command switch { "playpause" => "Lecture / pause", "next" => "Piste suivante", _ => "Piste précédente" };
+        return command switch { "playpause" => Loc.T("Lecture / pause"), "next" => Loc.T("Piste suivante"), _ => Loc.T("Piste précédente") };
     }
 
     /// <summary>Arrête les relevés.</summary>

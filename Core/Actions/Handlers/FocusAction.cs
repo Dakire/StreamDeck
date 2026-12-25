@@ -23,13 +23,13 @@ public sealed class FocusAction : ActionHandler
         var windows = context.Services.Platform.Windows;
         if (windows.Activate(action.Value)) return null;
         // Fenêtre absente : on lance le programme indiqué (s'il y en a un) et on attend sa fenêtre
-        if (string.IsNullOrWhiteSpace(action.Args)) throw new InvalidOperationException($"Fenêtre « {action.Value} » introuvable");
+        if (string.IsNullOrWhiteSpace(action.Args)) throw new InvalidOperationException(Loc.F($"Fenêtre « {action.Value} » introuvable"));
         context.Services.Platform.Launcher.Open(action.Args, null);
         await context.Services.Delay(TimeSpan.FromMilliseconds(1500), cancellation);
         for (int attempt = 0; !windows.Activate(action.Value); attempt++)
         {
             // Continuer enverrait les étapes suivantes (texte, raccourci) à la fenêtre restée devant
-            if (attempt == Attempts) throw new InvalidOperationException($"Programme lancé, mais la fenêtre « {action.Value} » n'est pas apparue");
+            if (attempt == Attempts) throw new InvalidOperationException(Loc.F($"Programme lancé, mais la fenêtre « {action.Value} » n'est pas apparue"));
             await context.Services.Delay(Pause, cancellation);
         }
         return null;

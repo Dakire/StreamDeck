@@ -41,10 +41,10 @@ public static class PluginLoader
             if (File.Exists(deps))
             {
                 if (!snapshot.Files.TryGetValue(Path.GetFullPath(deps), out var verified))
-                    throw new InvalidOperationException("fichier .deps.json absent du contenu vérifié");
-                if (!HasSdkShape(verified)) throw new InvalidOperationException("fichier .deps.json illisible ou incomplet");
+                    throw new InvalidOperationException(Loc.T("fichier .deps.json absent du contenu vérifié"));
+                if (!HasSdkShape(verified)) throw new InvalidOperationException(Loc.T("fichier .deps.json illisible ou incomplet"));
                 if (!File.ReadAllBytes(deps).AsSpan().SequenceEqual(verified))
-                    throw new InvalidOperationException("fichier .deps.json modifié depuis sa vérification");
+                    throw new InvalidOperationException(Loc.T("fichier .deps.json modifié depuis sa vérification"));
             }
             _resolver = new AssemblyDependencyResolver(mainDll);
         }
@@ -66,7 +66,7 @@ public static class PluginLoader
         public Assembly LoadVerified(string path)
         {
             if (!_snapshot.Files.TryGetValue(Path.GetFullPath(path), out var bytes))
-                throw new InvalidOperationException("bibliothèque absente du contenu vérifié : " + Path.GetFileName(path));
+                throw new InvalidOperationException(Loc.T("bibliothèque absente du contenu vérifié : ") + Path.GetFileName(path));
             using var stream = new MemoryStream(bytes, writable: false);
             return LoadFromStream(stream);
         }

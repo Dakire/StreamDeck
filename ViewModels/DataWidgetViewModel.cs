@@ -21,7 +21,7 @@ public sealed partial class DataWidgetViewModel : WidgetTileViewModel, ILiveWidg
     TaskCompletionSource? _resume;
     bool _disposed;
 
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasReading), nameof(HasStatus))] string _status = "Mesure en cours…";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HasReading), nameof(HasStatus))] string _status = Loc.T("Mesure en cours…");
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDetail))] string _headline = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasDetail))] string _detail = "";
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasPercent))] double? _percent;
@@ -137,7 +137,7 @@ public sealed partial class DataWidgetViewModel : WidgetTileViewModel, ILiveWidg
         catch (Exception ex)
         {
             Log.Warn($"Widget « {_widget.Info.Id} » : {ex.Message}");   // le message d'un widget ne contient jamais de secret : aucun n'en reçoit
-            _post(() => ShowStatus(ex is TimeoutException or InvalidOperationException ? ex.Message : "Mesure impossible : " + ex.Message));
+            _post(() => ShowStatus(ex is TimeoutException or InvalidOperationException ? ex.Message : Loc.T("Mesure impossible : ") + ex.Message));
         }
     }
 
@@ -154,7 +154,7 @@ public sealed partial class DataWidgetViewModel : WidgetTileViewModel, ILiveWidg
     /// <summary>Remplace la mesure par un message.</summary>
     public void ShowStatus(string message)
     {
-        Status = message.Length == 0 ? "Mesure impossible" : message;
+        Status = message.Length == 0 ? Loc.T("Mesure impossible") : message;
         Headline = "";
         Detail = "";
         Percent = null;

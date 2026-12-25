@@ -78,7 +78,7 @@ public static class IconUpgrade
                 dispatcher.BeginInvoke(DispatcherPriority.Background, () =>
                 {
                     int changed = 0;
-                    document.UpdateSettings(c => changed = Apply(c, plan, ProgramOf), "Icônes d'applications");
+                    document.UpdateSettings(c => changed = Apply(c, plan, ProgramOf), Loc.T("Icônes d'applications"));
                     Log.Info($"Icônes d'applications agrandies : {changed} bouton(s), {plan.Count} image(s)");
                 });
             }
@@ -86,7 +86,7 @@ public static class IconUpgrade
             {
                 Log.Warn("Agrandissement des icônes d'applications : " + ex.Message);
             }
-        }) { IsBackground = true, Name = "Icônes d'applications", Priority = ThreadPriority.BelowNormal };
+        }) { IsBackground = true, Name = Loc.T("Icônes d'applications"), Priority = ThreadPriority.BelowNormal };
         thread.SetApartmentState(ApartmentState.STA);
         thread.Start();
     }

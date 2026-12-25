@@ -13,8 +13,8 @@ namespace StreamDak;
 /// </summary>
 public static partial class LabelTemplate
 {
-    /// <summary>Culture des dates et heures affichées (interface en français).</summary>
-    public static readonly CultureInfo Culture = CultureInfo.GetCultureInfo("fr-FR");
+    /// <summary>Culture des dates et heures affichées (celle de l'interface).</summary>
+    public static CultureInfo Culture => Loc.Culture;
 
     /// <summary>Texte affiché pour une valeur inconnue quand le modèle n'en propose pas.</summary>
     public const string Unknown = "—";
@@ -73,7 +73,7 @@ public static partial class LabelTemplate
                 return m.Groups["kind"].Value.ToLowerInvariant() switch
                 {
                     "time" => now.ToString(format ?? "HH:mm", Culture),
-                    "date" => now.ToString(format ?? "ddd d MMM", Culture),
+                    "date" => now.ToString(format ?? Loc.T("ddd d MMM"), Culture),
                     _ => timer ?? "",
                 };
             }

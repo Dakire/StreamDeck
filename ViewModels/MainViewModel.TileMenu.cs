@@ -36,11 +36,11 @@ public partial class MainViewModel
         {
             var target = d;
             return new MenuItemSpec(target.ToString(), () =>
-                _doc.UpdateSettings(cfg => { cfg.Monitor = target.Index; cfg.MonitorDevice = target.Device; }, "Écran du deck"),
+                _doc.UpdateSettings(cfg => { cfg.Monitor = target.Index; cfg.MonitorDevice = target.Device; }, Loc.T("Écran du deck")),
                 target.Primary ? SymbolRegular.Desktop24 : SymbolRegular.DesktopArrowRight24);
         }).ToList();
-        items.Add(new MenuItemSpec("Garder cet écran (modifiable dans les paramètres)", () => { }, SymbolRegular.Checkmark24));
-        OpenSpecMenu("Sur quel écran afficher le deck ?", items);
+        items.Add(new MenuItemSpec(Loc.T("Garder cet écran (modifiable dans les paramètres)"), () => { }, SymbolRegular.Checkmark24));
+        OpenSpecMenu(Loc.T("Sur quel écran afficher le deck ?"), items);
         return true;
     }
 
@@ -82,7 +82,7 @@ public partial class MainViewModel
     {
         if (_hintShown || buttons > 2 || Status != null || MenuOpen) return;
         _hintShown = true;
-        SetStatus("Astuce : appui long (ou clic droit) sur une case vide pour ajouter un bouton", error: false);
+        SetStatus(Loc.T("Astuce : appui long (ou clic droit) sur une case vide pour ajouter un bouton"), error: false);
     }
 
     /// <summary>
@@ -93,7 +93,7 @@ public partial class MainViewModel
     {
         var started = System.Diagnostics.Stopwatch.StartNew();
         var button = _doc.Get(place, index);
-        var title = button == null ? "Case vide" : button.Label.Length > 0 ? button.Label : "Bouton";
+        var title = button == null ? Loc.T("Case vide") : button.Label.Length > 0 ? button.Label : Loc.T("Bouton");
         IReadOnlyList<MenuItemSpec>? items = null;
         if (IsEdit && Editor is { } editor)
         {
@@ -121,7 +121,7 @@ public partial class MainViewModel
     [RelayCommand]
     void OpenSelectedTileMenu()
     {
-        if (Editor is not { SelectedIndex: >= 0 } editor) { Notifier.Info("Touche d'abord une case de la grille"); return; }
+        if (Editor is not { SelectedIndex: >= 0 } editor) { Notifier.Info(Loc.T("Touche d'abord une case de la grille")); return; }
         OpenTileMenu(editor.Place, editor.SelectedIndex);
     }
 
@@ -133,7 +133,7 @@ public partial class MainViewModel
     void OpenPageMenuAt(int index)
     {
         if (Editor is not { } editor || editor.Pages.FirstOrDefault(p => p.Index == index) is not { } page) return;
-        OpenSpecMenu($"Page « {page.Name} »", editor.BuildPageMenu(page));
+        OpenSpecMenu(Loc.F($"Page « {page.Name} »"), editor.BuildPageMenu(page));
     }
 
     /// <summary>Glisser-déposer d'un onglet : la page <paramref name="from"/> prend le rang <paramref name="to"/> (annulable) ; la page affichée reste la même.</summary>
@@ -157,13 +157,13 @@ public partial class MainViewModel
         if (Editor is not { } editor) return;
         var items = new List<MenuItemSpec>();
         if (ProfileCount > 1)
-            items.Add(new("Changer de profil", Icon: SymbolRegular.PersonSwap24, Children: _doc.Config.Profiles
+            items.Add(new(Loc.T("Changer de profil"), Icon: SymbolRegular.PersonSwap24, Children: _doc.Config.Profiles
                 .Select(p => new MenuItemSpec(p.Name, () => SwitchProfile(p.Name), SymbolRegular.Person24, Checked: p.Name.Equals(CurrentProfile.Name, StringComparison.Ordinal))).ToList()));
-        items.Add(new("Format de la grille", Icon: SymbolRegular.Grid24, Children: editor.Formats
+        items.Add(new(Loc.T("Format de la grille"), Icon: SymbolRegular.Grid24, Children: editor.Formats
             .Select(f => new MenuItemSpec(f.Text, () => editor.SelectedFormat = f, Checked: f.Equals(editor.SelectedFormat))).ToList()));
         items.Add(MenuItemSpec.Separator);
         items.AddRange(editor.BuildProfileMenu(CurrentProfile.Name));
-        OpenSpecMenu($"Profil « {CurrentProfile.Name} »", items);
+        OpenSpecMenu(Loc.F($"Profil « {CurrentProfile.Name} »"), items);
     }
 
     /// <summary>
@@ -177,8 +177,8 @@ public partial class MainViewModel
     {
         var items = new List<MenuItemSpec>
         {
-            new("Nouveau bouton…", () => StartEditing(place, index), SymbolRegular.Add24),
-            new("Parcourir les actions", Icon: SymbolRegular.Apps24, Children: CatalogMenu.Categories(a => CreateFromCatalog(a, place, index))),
+            new(Loc.T("Nouveau bouton…"), () => StartEditing(place, index), SymbolRegular.Add24),
+            new(Loc.T("Parcourir les actions"), Icon: SymbolRegular.Apps24, Children: CatalogMenu.Categories(a => CreateFromCatalog(a, place, index))),
             MenuItemSpec.Separator,
         };
         foreach (var template in QuickCreate.Templates)
@@ -187,7 +187,7 @@ public partial class MainViewModel
             items.Add(new(template.Title, () => CreateFromCatalog(action, place, index), IconCatalog.TryResolve(template.Icon, out var symbol) ? symbol : SymbolRegular.Apps24));
         }
         items.Add(MenuItemSpec.Separator);
-        if (_doc.HasClipboard) items.Add(new("Coller", () => PasteHere(place, index), SymbolRegular.ClipboardPaste24));
+        if (_doc.HasClipboard) items.Add(new(Loc.T("Coller"), () => PasteHere(place, index), SymbolRegular.ClipboardPaste24));
         return items;
     }
 
@@ -199,24 +199,24 @@ public partial class MainViewModel
     {
         var widget = WidgetTypes.Find(button.Widget);
         var items = new List<MenuItemSpec>();
-        if (button.IsFolder) items.Add(new("Ouvrir le dossier", () => { if (place.Equals(CurrentPlace)) EnterFolder(index); }, SymbolRegular.FolderOpen24));
-        items.Add(new(widget != null ? $"Régler le widget « {widget.Name} »…" : button.IsFolder ? "Propriétés du dossier…" : "Modifier l'action…",
+        if (button.IsFolder) items.Add(new(Loc.T("Ouvrir le dossier"), () => { if (place.Equals(CurrentPlace)) EnterFolder(index); }, SymbolRegular.FolderOpen24));
+        items.Add(new(widget != null ? Loc.F($"Régler le widget « {widget.Name} »…") : button.IsFolder ? Loc.T("Propriétés du dossier…") : Loc.T("Modifier l'action…"),
             () => StartEditing(place, index, focus: TileEditFocus.Properties), SymbolRegular.Edit24));
-        items.Add(new("Renommer…", () => StartEditing(place, index), SymbolRegular.Rename24));
-        if (widget == null) items.Add(new("Changer l'icône…", () => StartEditing(place, index, focus: TileEditFocus.Icon), SymbolRegular.Image24));
+        items.Add(new(Loc.T("Renommer…"), () => StartEditing(place, index), SymbolRegular.Rename24));
+        if (widget == null) items.Add(new(Loc.T("Changer l'icône…"), () => StartEditing(place, index, focus: TileEditFocus.Icon), SymbolRegular.Image24));
         items.Add(MenuItemSpec.Separator);
-        items.Add(new("Dupliquer", () => DuplicateHere(place, index), SymbolRegular.CopyAdd24));
-        items.Add(new("Copier", () => CopyHere(place, index), SymbolRegular.Copy24));
-        items.Add(new("Couper", () => CutHere(place, index), SymbolRegular.Cut24));
-        items.Add(new("Déplacer…", () =>
+        items.Add(new(Loc.T("Dupliquer"), () => DuplicateHere(place, index), SymbolRegular.CopyAdd24));
+        items.Add(new(Loc.T("Copier"), () => CopyHere(place, index), SymbolRegular.Copy24));
+        items.Add(new(Loc.T("Couper"), () => CutHere(place, index), SymbolRegular.Cut24));
+        items.Add(new(Loc.T("Déplacer…"), () =>
         {
             StartEditing(place, index, focus: TileEditFocus.None);
-            Notifier.Info("Glisse la touche vers une autre case (ou Alt + flèches)");
+            Notifier.Info(Loc.T("Glisse la touche vers une autre case (ou Alt + flèches)"));
         }, SymbolRegular.ArrowMove24));
         if (!button.IsFolder)
-            items.Add(new("Remplacer par", Icon: SymbolRegular.ArrowSwap24, Children: CatalogMenu.Categories(a => ReplaceFromCatalog(a, place, index))));
+            items.Add(new(Loc.T("Remplacer par"), Icon: SymbolRegular.ArrowSwap24, Children: CatalogMenu.Categories(a => ReplaceFromCatalog(a, place, index))));
         items.Add(MenuItemSpec.Separator);
-        items.Add(new(button.IsFolder ? "Supprimer le dossier" : widget != null ? "Supprimer le widget" : "Supprimer", () => DeleteHere(place, index, button.IsFolder),
+        items.Add(new(button.IsFolder ? Loc.T("Supprimer le dossier") : widget != null ? Loc.T("Supprimer le widget") : Loc.T("Supprimer"), () => DeleteHere(place, index, button.IsFolder),
             SymbolRegular.Delete24, Danger: true));
         return items;
     }
@@ -225,16 +225,16 @@ public partial class MainViewModel
     void ReplaceFromCatalog(CatalogAction action, Place place, int index)
     {
         var button = action.CreateButton();
-        var result = _doc.PutButton(place, index, button, $"Remplacer par « {action.Name} »");
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Remplacement impossible"); return; }
+        var result = _doc.PutButton(place, index, button, Loc.F($"Remplacer par « {action.Name} »"));
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Remplacement impossible")); return; }
         _doc.AddRecent(action.Id);
         if (QuickCreate.NeedsSetup(button, _doc.Config, _doc.FindProfile(place.Profile)))
         {
             StartEditing(place, index, focus: TileEditFocus.Properties);
-            Notifier.Info($"« {action.Name} » : complète ses réglages à droite");
+            Notifier.Info(Loc.F($"« {action.Name} » : complète ses réglages à droite"));
             return;
         }
-        Notifier.Success($"Remplacé par « {action.Name} »", "Annuler", () => _doc.Undo());
+        Notifier.Success(Loc.F($"Remplacé par « {action.Name} »"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     // ---------- création et opérations : une écriture, un pas d'annulation, « Annuler » touchable ----------
@@ -251,42 +251,42 @@ public partial class MainViewModel
             StartEditing(place, index, action.Id);   // les réglages à compléter se font dans le panneau de propriétés du deck
             return;
         }
-        var result = _doc.AddButton(place, index, button, $"Ajouter « {action.Name} »");
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Ajout impossible"); return; }
+        var result = _doc.AddButton(place, index, button, Loc.F($"Ajouter « {action.Name} »"));
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Ajout impossible")); return; }
         _doc.AddRecent(action.Id);
-        Notifier.Success($"« {action.Name} » ajouté", "Annuler", () => _doc.Undo());
+        Notifier.Success(Loc.F($"« {action.Name} » ajouté"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     void DuplicateHere(Place place, int index)
     {
         var result = _doc.Duplicate(place, index);
-        if (result.Ok) Notifier.Success("Bouton dupliqué dans la prochaine case libre", "Annuler", () => _doc.Undo());
-        else Notifier.Error(result.Message ?? "Duplication impossible");
+        if (result.Ok) Notifier.Success(Loc.T("Bouton dupliqué dans la prochaine case libre"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Error(result.Message ?? Loc.T("Duplication impossible"));
     }
 
     void CopyHere(Place place, int index)
     {
-        if (_doc.Copy(place, index)) Notifier.Info("Bouton copié : appui long sur une case vide pour le coller");
+        if (_doc.Copy(place, index)) Notifier.Info(Loc.T("Bouton copié : appui long sur une case vide pour le coller"));
     }
 
     void CutHere(Place place, int index)
     {
         var result = _doc.Cut(place, index);
-        if (result.Ok) Notifier.Success("Bouton coupé : appui long sur une case vide pour le coller", "Annuler", () => _doc.Undo());
-        else Notifier.Error(result.Message ?? "Coupe impossible");
+        if (result.Ok) Notifier.Success(Loc.T("Bouton coupé : appui long sur une case vide pour le coller"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Error(result.Message ?? Loc.T("Coupe impossible"));
     }
 
     void PasteHere(Place place, int index)
     {
         var result = _doc.Paste(place, index);
-        if (result.Ok) Notifier.Success("Bouton collé", "Annuler", () => _doc.Undo());
-        else Notifier.Error(result.Message ?? "Collage impossible");
+        if (result.Ok) Notifier.Success(Loc.T("Bouton collé"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Error(result.Message ?? Loc.T("Collage impossible"));
     }
 
     void DeleteHere(Place place, int index, bool folder)
     {
         var result = _doc.ClearButton(place, index);
-        if (result.Ok) Notifier.Success(folder ? "Dossier supprimé" : "Bouton supprimé", "Annuler", () => _doc.Undo());
-        else Notifier.Error(result.Message ?? "Suppression impossible");
+        if (result.Ok) Notifier.Success(folder ? Loc.T("Dossier supprimé") : Loc.T("Bouton supprimé"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Error(result.Message ?? Loc.T("Suppression impossible"));
     }
 }

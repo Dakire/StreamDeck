@@ -2,6 +2,7 @@
 // que ce script ne peut pas lire. Tout texte reçu passe par textContent, jamais par du HTML.
 'use strict';
 
+const LOST = '[[Connexion au PC perdue, nouvel essai…]]';   // le PC remplace chaque texte entre doubles crochets par sa traduction
 const $ = id => document.getElementById(id);
 const tiles = new Map();     // clé de case -> { element, json }
 let view = null, stream = null, retry = 0, silence = 0, starting = 0, messageTimer = 0, lastStatus = '';
@@ -21,9 +22,9 @@ function post(path, body) {
 async function send(command) {
   try {
     const reply = await post('/api/commande', command);
-    if (reply.status === 401) return showPairing('Ce téléphone n’est plus associé.');
-    if (reply.status === 409) say(view?.blocked ?? 'Le deck vient de changer : réessaie.', true);
-  } catch { say('Le PC ne répond pas.', true); }
+    if (reply.status === 401) return showPairing('[[Ce téléphone n’est plus associé.]]');
+    if (reply.status === 409) say(view?.blocked ?? '[[Le deck vient de changer : réessaie.]]', true);
+  } catch { say('[[Le PC ne répond pas.]]', true); }
 }
 
 // La touche réagit au doigt sans attendre le PC ; sa réponse remplace ce signe
@@ -173,7 +174,7 @@ function render(next) {
       b.addEventListener('click', () => send({ do: 'sub', n: (to + subs) % subs }));
       return b;
     };
-    $('sous').replaceChildren(step('‹', 'Sous-page précédente', sub - 1), make('span', '', `${sub + 1} / ${subs}`), step('›', 'Sous-page suivante', sub + 1));
+    $('sous').replaceChildren(step('‹', '[[Sous-page précédente]]', sub - 1), make('span', '', `${sub + 1} / ${subs}`), step('›', '[[Sous-page suivante]]', sub + 1));
   }
 
   renderTiles();
@@ -197,8 +198,8 @@ async function pair(code) {
   try {
     const reply = await post('/api/appairer', { code });
     if (reply.ok) return start();
-    showPairing('Code refusé ou expiré. Affiche un nouveau code sur le PC.');
-  } catch { showPairing('Le PC ne répond pas.'); }
+    showPairing('[[Code refusé ou expiré. Affiche un nouveau code sur le PC.]]');
+  } catch { showPairing('[[Le PC ne répond pas.]]'); }
 }
 
 // ---------- connexion ----------
@@ -226,7 +227,7 @@ async function start() {
     if (!reply.ok) throw new Error(String(reply.status));
     render(await reply.json());
   } catch {
-    say('Connexion au PC perdue, nouvel essai…', true, 0);
+    say(LOST, true, 0);
     clearTimeout(retry);
     retry = setTimeout(start, 2500);
     return;
@@ -236,7 +237,7 @@ async function start() {
   const mine = stream = new EventSource('/api/flux');
   alive();
   mine.addEventListener('vie', () => { if (stream === mine) alive(); });
-  mine.onopen = () => { if ($('message').textContent.startsWith('Connexion')) say('', false, 0); };
+  mine.onopen = () => { if ($('message').textContent === LOST) say('', false, 0); };
   mine.onmessage = e => { if (stream === mine) { alive(); render(JSON.parse(e.data)); } };
   mine.onerror = () => { if (stream === mine) { close(); retry = setTimeout(start, 1000); } };   // révoqué ou coupé : start() fait la différence
 }

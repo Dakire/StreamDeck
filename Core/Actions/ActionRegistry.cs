@@ -27,9 +27,9 @@ public sealed class ActionRegistry
     /// <summary>Ajoute un gestionnaire ; lève <see cref="InvalidOperationException"/> si son type existe déjà.</summary>
     public void Register(IActionHandler handler)
     {
-        if (string.IsNullOrWhiteSpace(handler.Type)) throw new InvalidOperationException("Un type d'action doit avoir un identifiant");
+        if (string.IsNullOrWhiteSpace(handler.Type)) throw new InvalidOperationException(Loc.T("Un type d'action doit avoir un identifiant"));
         if (!_handlers.TryAdd(handler.Type, handler))
-            throw new InvalidOperationException($"Le type d'action « {handler.Type} » est déjà enregistré ({_handlers[handler.Type].GetType().Name})");
+            throw new InvalidOperationException(Loc.F($"Le type d'action « {handler.Type} » est déjà enregistré ({_handlers[handler.Type].GetType().Name})"));
     }
 
     /// <summary>Gestionnaire du type donné, ou false s'il n'existe pas.</summary>

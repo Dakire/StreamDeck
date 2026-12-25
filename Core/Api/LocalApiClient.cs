@@ -23,11 +23,11 @@ public static class LocalApiClient
             await pipe.WriteAsync(bytes, limit.Token);
             await pipe.FlushAsync(limit.Token);
             using var reader = new StreamReader(pipe, new UTF8Encoding(false), false, 4096, leaveOpen: true);
-            return await reader.ReadLineAsync(limit.Token) ?? throw new IOException("L'application a fermé la connexion");
+            return await reader.ReadLineAsync(limit.Token) ?? throw new IOException(Loc.T("L'application a fermé la connexion"));
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new TimeoutException("StreamDak ne répond pas sur l'API locale");
+            throw new TimeoutException(Loc.T("StreamDak ne répond pas sur l'API locale"));
         }
     }
 }

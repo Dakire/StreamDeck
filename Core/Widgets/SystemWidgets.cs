@@ -12,10 +12,10 @@ namespace StreamDak;
 public sealed partial class DiskWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("disk", "Disque", "Espace utilisé d'un lecteur : pourcentage, espace libre, alerte quand il est presque plein.",
+    public static readonly WidgetInfo Description = new("disk", Loc.T("Disque"), Loc.T("Espace utilisé d'un lecteur : pourcentage, espace libre, alerte quand il est presque plein."),
         "Storage24", "#475569", 1, 1, new[] { WidgetSize.One, WidgetSize.Wide }, new[]
         {
-            new WidgetOption("drive", "Lecteur", "C:", "Lettre du lecteur (vide : lecteur de Windows)."),
+            new WidgetOption("drive", Loc.T("Lecteur"), "C:", Loc.T("Lettre du lecteur (vide : lecteur de Windows).")),
         }, RefreshSeconds: 30);
 
     /// <summary>Utilisation à partir de laquelle la jauge passe en avertissement, puis en alerte.</summary>
@@ -56,12 +56,12 @@ public sealed partial class DiskWidget : IWidget
     /// <inheritdoc/>
     public Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
-        var drive = NormalizeDrive(context.Option("drive")) ?? throw new InvalidOperationException("Indique une lettre de lecteur (C:)");
-        if (_space(drive) is not { Total: > 0 } space) throw new InvalidOperationException($"Le lecteur {drive} est introuvable ou n'est pas prêt");
+        var drive = NormalizeDrive(context.Option("drive")) ?? throw new InvalidOperationException(Loc.T("Indique une lettre de lecteur (C:)"));
+        if (_space(drive) is not { Total: > 0 } space) throw new InvalidOperationException(Loc.F($"Le lecteur {drive} est introuvable ou n'est pas prêt"));
         double percent = Math.Clamp((space.Total - space.Free) * 100.0 / space.Total, 0, 100);
         var level = percent >= DangerPercent ? WidgetLevel.Danger : percent >= WarnPercent ? WidgetLevel.Warning : WidgetLevel.Normal;
         return Task.FromResult(new WidgetReading($"{percent.ToString("0", context.Culture)} %",
-            $"{drive} · {WidgetFormat.Bytes(space.Free, context.Culture)} libres sur {WidgetFormat.Bytes(space.Total, context.Culture)}", percent, level));
+            Loc.F($"{drive} · {WidgetFormat.Bytes(space.Free, context.Culture)} libres sur {WidgetFormat.Bytes(space.Total, context.Culture)}"), percent, level));
     }
 }
 
@@ -69,7 +69,7 @@ public sealed partial class DiskWidget : IWidget
 public sealed class NetworkWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("network", "Réseau", "Débit en réception et en émission de l'ordinateur, en temps réel.",
+    public static readonly WidgetInfo Description = new("network", Loc.T("Réseau"), Loc.T("Débit en réception et en émission de l'ordinateur, en temps réel."),
         "ArrowSwap24", "#0369A1", 1, 1, new[] { WidgetSize.One, WidgetSize.Wide }, null, RefreshSeconds: 2);
 
     const string StateKey = "network.previous";
@@ -110,7 +110,7 @@ public sealed class NetworkWidget : IWidget
         var now = new Sample(received, sent, _ticks());
         var reading = context.State.TryGetValue(StateKey, out var boxed) && boxed is Sample before
             ? Compute(before, now, context)
-            : new WidgetReading("…", "Première mesure");
+            : new WidgetReading("…", Loc.T("Première mesure"));
         context.State[StateKey] = now;
         return Task.FromResult(reading);
     }
@@ -131,10 +131,10 @@ public sealed class NetworkWidget : IWidget
 public sealed class PingWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("ping", "Ping", "Latence vers un ou plusieurs hôtes (adresse IP ou nom), rafraîchie toutes les 5 secondes.",
+    public static readonly WidgetInfo Description = new("ping", "Ping", Loc.T("Latence vers un ou plusieurs hôtes (adresse IP ou nom), rafraîchie toutes les 5 secondes."),
         "Pulse24", "#047857", 2, 1, new[] { WidgetSize.One, WidgetSize.Wide, WidgetSize.Large }, new[]
         {
-            new WidgetOption("hosts", "Hôtes", "1.1.1.1; 8.8.8.8", "Séparés par un point-virgule ou un espace (8 au plus)."),
+            new WidgetOption("hosts", Loc.T("Hôtes"), "1.1.1.1; 8.8.8.8", Loc.T("Séparés par un point-virgule ou un espace (8 au plus).")),
         }, RefreshSeconds: 5);
 
     /// <summary>Latence à partir de laquelle un hôte est signalé comme lent.</summary>
@@ -169,13 +169,13 @@ public sealed class PingWidget : IWidget
     public async Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
         var hosts = WidgetFormat.SplitList(context.Option("hosts", DefaultHosts));
-        if (hosts.Count == 0) throw new InvalidOperationException("Indique au moins un hôte à tester");
+        if (hosts.Count == 0) throw new InvalidOperationException(Loc.T("Indique au moins un hôte à tester"));
         var bad = hosts.FirstOrDefault(h => !WidgetFormat.IsHostName(h));
-        if (bad != null) throw new InvalidOperationException($"« {bad} » n'est pas un nom d'hôte ni une adresse IP");
+        if (bad != null) throw new InvalidOperationException(Loc.F($"« {bad} » n'est pas un nom d'hôte ni une adresse IP"));
 
         var results = await Task.WhenAll(hosts.Select(async h => (Host: h, Latency: await _probe(h, cancellation))));
         int up = results.Count(r => r.Latency != null);
-        string Line((string Host, long? Latency) r) => r.Latency is { } ms ? $"{r.Host} · {ms.ToString(context.Culture)} ms" : $"{r.Host} · hors ligne";
+        string Line((string Host, long? Latency) r) => r.Latency is { } ms ? $"{r.Host} · {ms.ToString(context.Culture)} ms" : Loc.F($"{r.Host} · hors ligne");
         var detail = string.Join("\n", results.Select(Line));
 
         if (results.Length == 1)
@@ -183,7 +183,7 @@ public sealed class PingWidget : IWidget
             var only = results[0];
             return only.Latency is { } ms
                 ? new WidgetReading($"{ms.ToString(context.Culture)} ms", only.Host, null, ms >= SlowMilliseconds ? WidgetLevel.Warning : WidgetLevel.Good)
-                : new WidgetReading("Hors ligne", only.Host, null, WidgetLevel.Danger);
+                : new WidgetReading(Loc.T("Hors ligne"), only.Host, null, WidgetLevel.Danger);
         }
         var level = up == 0 ? WidgetLevel.Danger : up < results.Length ? WidgetLevel.Warning
             : results.Any(r => r.Latency >= SlowMilliseconds) ? WidgetLevel.Warning : WidgetLevel.Good;

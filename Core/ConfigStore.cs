@@ -73,6 +73,18 @@ public static class ConfigStore
         MaxDepth = 64,
     };
 
+    /// <summary>Clé <c>Language</c> du fichier, lue avant tout le reste (les textes sont fixés au démarrage) ; null si elle est absente ou si le fichier est illisible.</summary>
+    public static string? PeekLanguage()
+    {
+        try
+        {
+            if (!File.Exists(FilePath)) return null;
+            using var json = JsonDocument.Parse(AtomicFile.ReadAllText(FilePath));
+            return json.RootElement.TryGetProperty("Language", out var value) && value.ValueKind == JsonValueKind.String ? value.GetString() : null;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException or InvalidOperationException) { return null; }   // le chargement complet le signalera
+    }
+
     /// <summary>Résultat du chargement de config.json.</summary>
     /// <param name="Config">Configuration normalisée.</param>
     /// <param name="Migrated">true si l'ancien format vient d'être converti (et réécrit).</param>
@@ -121,8 +133,8 @@ public static class ConfigStore
     {
         DeckConfig? cfg;
         try { cfg = JsonSerializer.Deserialize<DeckConfig>(json, Options); }
-        catch (JsonException ex) { throw new InvalidDataException("JSON invalide : " + ex.Message, ex); }
-        if (cfg == null) throw new InvalidDataException("configuration vide");
+        catch (JsonException ex) { throw new InvalidDataException(Loc.T("JSON invalide : ") + ex.Message, ex); }
+        if (cfg == null) throw new InvalidDataException(Loc.T("configuration vide"));
         info = ConfigNormalizer.Normalize(cfg);
         return cfg;
     }
@@ -263,7 +275,7 @@ public static class ConfigStore
     public static bool DeleteBackup(string path)
     {
         if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(BackupsDir), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Sauvegarde hors du dossier prévu");
+            throw new InvalidDataException(Loc.T("Sauvegarde hors du dossier prévu"));
         return TryDelete(path);
     }
 
@@ -291,7 +303,7 @@ public static class ConfigStore
     public static DeckConfig LoadBackup(string path)
     {
         if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(BackupsDir), StringComparison.OrdinalIgnoreCase))
-            throw new InvalidDataException("Sauvegarde hors du dossier prévu");
+            throw new InvalidDataException(Loc.T("Sauvegarde hors du dossier prévu"));
         return Parse(AtomicFile.ReadAllText(path));
     }
 
@@ -308,43 +320,43 @@ public static class ConfigStore
     {
         Version = ConfigNormalizer.CurrentVersion,
         Theme = "dark",
-        ActiveProfile = "Principal",
+        ActiveProfile = Loc.T("Principal"),
         Profiles = new List<DeckProfile>
         {
             new()
             {
-                Name = "Principal",
+                Name = Loc.T("Principal"),
                 Pages = new List<DeckPage>
                 {
                     new()
                     {
-                        Name = "Média",
+                        Name = Loc.T("Média"),
                         Buttons = new List<DeckButton>
                         {
-                            B("Play24", "Lecture / Pause", "#047857", ActionTypes.Media, "playpause"),
-                            B("Previous24", "Précédent", "#334155", ActionTypes.Media, "prev"),
-                            B("Next24", "Suivant", "#334155", ActionTypes.Media, "next"),
-                            B("SpeakerMute24", "Muet", "#BE123C", ActionTypes.Media, "mute"),
-                            B("Speaker124", "Volume -", "#334155", ActionTypes.Media, "voldown"),
-                            B("Speaker224", "Volume +", "#334155", ActionTypes.Media, "volup"),
-                            B("Desktop24", "Bureau", "#2563EB", ActionTypes.Hotkey, "win+d"),
-                            B("Cut24", "Capture", "#2563EB", ActionTypes.Hotkey, "win+shift+s"),
-                            B("DataBarVertical24", "Gestionnaire", "#2563EB", ActionTypes.Hotkey, "ctrl+shift+esc"),
-                            B("Wrench24", "Outils", "#7C3AED", ActionTypes.Page, "Outils"),
+                            B("Play24", Loc.T("Lecture / Pause"), "#047857", ActionTypes.Media, "playpause"),
+                            B("Previous24", Loc.T("Précédent"), "#334155", ActionTypes.Media, "prev"),
+                            B("Next24", Loc.T("Suivant"), "#334155", ActionTypes.Media, "next"),
+                            B("SpeakerMute24", Loc.T("Muet"), "#BE123C", ActionTypes.Media, "mute"),
+                            B("Speaker124", Loc.T("Volume -"), "#334155", ActionTypes.Media, "voldown"),
+                            B("Speaker224", Loc.T("Volume +"), "#334155", ActionTypes.Media, "volup"),
+                            B("Desktop24", Loc.T("Bureau"), "#2563EB", ActionTypes.Hotkey, "win+d"),
+                            B("Cut24", Loc.T("Capture"), "#2563EB", ActionTypes.Hotkey, "win+shift+s"),
+                            B("DataBarVertical24", Loc.T("Gestionnaire"), "#2563EB", ActionTypes.Hotkey, "ctrl+shift+esc"),
+                            B("Wrench24", Loc.T("Outils"), "#7C3AED", ActionTypes.Page, Loc.T("Outils")),
                         }
                     },
                     new()
                     {
-                        Name = "Outils",
+                        Name = Loc.T("Outils"),
                         Buttons = new List<DeckButton>
                         {
-                            B("Notepad24", "Bloc-notes", "#334155", ActionTypes.Launch, "notepad.exe"),
-                            B("Calculator24", "Calculatrice", "#334155", ActionTypes.Launch, "calc.exe"),
-                            B("Folder24", "Explorateur", "#334155", ActionTypes.Hotkey, "win+e"),
+                            B("Notepad24", Loc.T("Bloc-notes"), "#334155", ActionTypes.Launch, "notepad.exe"),
+                            B("Calculator24", Loc.T("Calculatrice"), "#334155", ActionTypes.Launch, "calc.exe"),
+                            B("Folder24", Loc.T("Explorateur"), "#334155", ActionTypes.Hotkey, "win+e"),
                             B("Globe24", "Google", "#2563EB", ActionTypes.Url, "https://www.google.com"),
-                            B("Keyboard24", "Texte", "#334155", ActionTypes.Text, "Bonjour !"),
-                            B("Flash24", "Script PS", "#7C3AED", ActionTypes.Script, "Get-Date | Out-File \"$env:TEMP\\streamdak.txt\"; notepad \"$env:TEMP\\streamdak.txt\""),
-                            B("Home24", "Retour", "#B45309", ActionTypes.Page, PageTargets.Home),
+                            B("Keyboard24", Loc.T("Texte"), "#334155", ActionTypes.Text, Loc.T("Bonjour !")),
+                            B("Flash24", Loc.T("Script PS"), "#7C3AED", ActionTypes.Script, "Get-Date | Out-File \"$env:TEMP\\streamdak.txt\"; notepad \"$env:TEMP\\streamdak.txt\""),
+                            B("Home24", Loc.T("Retour"), "#B45309", ActionTypes.Page, PageTargets.Home),
                         }
                     },
                 }

@@ -31,26 +31,26 @@ public sealed class ObsIntegration : IntegrationBase, IDisposable
     /// <inheritdoc/>
     public override string Icon => "Video24";
     /// <inheritdoc/>
-    public override string Help => "Dans OBS : Outils › Réglages du serveur WebSocket › Activer le serveur WebSocket (OBS 28 ou plus). Le mot de passe est facultatif si l'authentification est désactivée.";
+    public override string Help => Loc.T("Dans OBS : Outils › Réglages du serveur WebSocket › Activer le serveur WebSocket (OBS 28 ou plus). Le mot de passe est facultatif si l'authentification est désactivée.");
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("host", "Adresse", SettingKind.Text, "localhost", "« localhost » si OBS tourne sur ce PC."),
-        new SettingField("port", "Port", SettingKind.Number, "4455"),
-        new SettingField("password", "Mot de passe", SettingKind.Secret),
+        new SettingField("host", Loc.T("Adresse"), SettingKind.Text, "localhost", Loc.T("« localhost » si OBS tourne sur ce PC.")),
+        new SettingField("port", Loc.T("Port"), SettingKind.Number, "4455"),
+        new SettingField("password", Loc.T("Mot de passe"), SettingKind.Secret),
     };
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("scene", "Changer de scène", "Affiche la scène indiquée en sortie.", "le nom de la scène", true, "scene.{arg}", "Video24", "#7C3AED"),
-        new IntegrationCommand("mute", "Couper / rétablir un micro", "Bascule le mute d'une source audio d'OBS ; le voyant est plein quand elle est coupée.", "le nom de la source audio", true, "mute.{arg}", "MicOff24", "#BE123C"),
-        new IntegrationCommand("stream", "Démarrer / arrêter le direct", "Bascule la diffusion ; le voyant est plein pendant le direct.", null, false, "streaming", "Live24", "#BE123C"),
-        new IntegrationCommand("record", "Démarrer / arrêter l'enregistrement", "Bascule l'enregistrement ; le voyant est plein pendant l'enregistrement.", null, false, "recording", "Record24", "#BE123C"),
-        new IntegrationCommand("virtualcam", "Caméra virtuelle", "Bascule la caméra virtuelle d'OBS.", null, false, "virtualcam", "VideoPerson24", "#2563EB"),
-        new IntegrationCommand("source", "Afficher / masquer une source", "Bascule la visibilité d'une source de la scène courante.", "le nom de la source", true, null, "Eye24", "#334155"),
-        new IntegrationCommand("replay", "Sauvegarder la relecture", "Enregistre le tampon de relecture (il doit être démarré dans OBS).", null, false, null, "ArrowReply24", "#334155"),
+        new IntegrationCommand("scene", Loc.T("Changer de scène"), Loc.T("Affiche la scène indiquée en sortie."), Loc.T("le nom de la scène"), true, "scene.{arg}", "Video24", "#7C3AED"),
+        new IntegrationCommand("mute", Loc.T("Couper / rétablir un micro"), Loc.T("Bascule le mute d'une source audio d'OBS ; le voyant est plein quand elle est coupée."), Loc.T("le nom de la source audio"), true, "mute.{arg}", "MicOff24", "#BE123C"),
+        new IntegrationCommand("stream", Loc.T("Démarrer / arrêter le direct"), Loc.T("Bascule la diffusion ; le voyant est plein pendant le direct."), null, false, "streaming", "Live24", "#BE123C"),
+        new IntegrationCommand("record", Loc.T("Démarrer / arrêter l'enregistrement"), Loc.T("Bascule l'enregistrement ; le voyant est plein pendant l'enregistrement."), null, false, "recording", "Record24", "#BE123C"),
+        new IntegrationCommand("virtualcam", Loc.T("Caméra virtuelle"), Loc.T("Bascule la caméra virtuelle d'OBS."), null, false, "virtualcam", "VideoPerson24", "#2563EB"),
+        new IntegrationCommand("source", Loc.T("Afficher / masquer une source"), Loc.T("Bascule la visibilité d'une source de la scène courante."), Loc.T("le nom de la source"), true, null, "Eye24", "#334155"),
+        new IntegrationCommand("replay", Loc.T("Sauvegarder la relecture"), Loc.T("Enregistre le tampon de relecture (il doit être démarré dans OBS)."), null, false, null, "ArrowReply24", "#334155"),
     };
 
     /// <inheritdoc/>
@@ -176,39 +176,39 @@ public sealed class ObsIntegration : IntegrationBase, IDisposable
     /// <inheritdoc/>
     public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
     {
-        var client = _client ?? throw new InvalidOperationException("OBS n'est pas connecté");
+        var client = _client ?? throw new InvalidOperationException(Loc.T("OBS n'est pas connecté"));
         switch (command.ToLowerInvariant())
         {
             case "scene":
-                var scene = RequireArgument(argument, "le nom de la scène");
+                var scene = RequireArgument(argument, Loc.T("le nom de la scène"));
                 await client.CallAsync("SetCurrentProgramScene", new JsonObject { ["sceneName"] = scene }, cancellation);
-                return $"Scène : {scene}";
+                return Loc.F($"Scène : {scene}");
             case "mute":
-                var input = RequireArgument(argument, "le nom de la source audio");
+                var input = RequireArgument(argument, Loc.T("le nom de la source audio"));
                 var muted = (await client.CallAsync("ToggleInputMute", new JsonObject { ["inputName"] = input }, cancellation))["inputMuted"]?.GetValue<bool>() == true;
-                return muted ? $"{input} coupé" : $"{input} rétabli";
+                return muted ? Loc.F($"{input} coupé") : Loc.F($"{input} rétabli");
             case "stream":
                 var live = (await client.CallAsync("ToggleStream", null, cancellation))["outputActive"]?.GetValue<bool>() == true;
-                return live ? "Direct démarré" : "Direct arrêté";
+                return live ? Loc.T("Direct démarré") : Loc.T("Direct arrêté");
             case "record":
                 var recording = (await client.CallAsync("ToggleRecord", null, cancellation))["outputActive"]?.GetValue<bool>() == true;
-                return recording ? "Enregistrement démarré" : "Enregistrement arrêté";
+                return recording ? Loc.T("Enregistrement démarré") : Loc.T("Enregistrement arrêté");
             case "virtualcam":
                 var camera = (await client.CallAsync("ToggleVirtualCam", null, cancellation))["outputActive"]?.GetValue<bool>() == true;
-                return camera ? "Caméra virtuelle active" : "Caméra virtuelle arrêtée";
+                return camera ? Loc.T("Caméra virtuelle active") : Loc.T("Caméra virtuelle arrêtée");
             case "replay":
                 await client.CallAsync("SaveReplayBuffer", null, cancellation);
-                return "Relecture sauvegardée";
+                return Loc.T("Relecture sauvegardée");
             case "source":
-                var source = RequireArgument(argument, "le nom de la source");
-                var sceneName = Values.GetValueOrDefault("scene") ?? throw new InvalidOperationException("Scène courante inconnue");
+                var source = RequireArgument(argument, Loc.T("le nom de la source"));
+                var sceneName = Values.GetValueOrDefault("scene") ?? throw new InvalidOperationException(Loc.T("Scène courante inconnue"));
                 var id = (await client.CallAsync("GetSceneItemId", new JsonObject { ["sceneName"] = sceneName, ["sourceName"] = source }, cancellation))["sceneItemId"]?.GetValue<int>()
-                         ?? throw new InvalidOperationException($"Source introuvable dans « {sceneName} » : {source}");
+                         ?? throw new InvalidOperationException(Loc.F($"Source introuvable dans « {sceneName} » : {source}"));
                 var enabled = (await client.CallAsync("GetSceneItemEnabled", new JsonObject { ["sceneName"] = sceneName, ["sceneItemId"] = id }, cancellation))["sceneItemEnabled"]?.GetValue<bool>() == true;
                 await client.CallAsync("SetSceneItemEnabled", new JsonObject { ["sceneName"] = sceneName, ["sceneItemId"] = id, ["sceneItemEnabled"] = !enabled }, cancellation);
-                return enabled ? $"{source} masquée" : $"{source} affichée";
+                return enabled ? Loc.F($"{source} masquée") : Loc.F($"{source} affichée");
             default:
-                throw new ArgumentException($"Commande OBS inconnue : « {command} »");
+                throw new ArgumentException(Loc.F($"Commande OBS inconnue : « {command} »"));
         }
     }
 }

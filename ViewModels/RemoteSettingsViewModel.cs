@@ -83,13 +83,13 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
                 SelectedUrl = chosen != null && Urls.Contains(chosen) ? chosen : Urls.FirstOrDefault();
                 OnPropertyChanged(nameof(HasSeveralUrls));
             }
-            StatusText = !IsRunning ? "" : Urls.Count == 0 ? "Le PC n'est relié à aucun réseau local : connecte-le au même réseau que le téléphone." : "";
+            StatusText = !IsRunning ? "" : Urls.Count == 0 ? Loc.T("Le PC n'est relié à aucun réseau local : connecte-le au même réseau que le téléphone.") : "";
             OnPropertyChanged(nameof(CanPair));
             Phones.Clear();
             foreach (var phone in _remote.Access.Phones)
             {
                 var p = phone;
-                Phones.Add(new RemotePhoneViewModel(p.Name, _remote.IsConnected(p.Id) ? "Connecté en ce moment" : $"Associé le {p.PairedAt.ToLocalTime():d MMMM yyyy}",
+                Phones.Add(new RemotePhoneViewModel(p.Name, _remote.IsConnected(p.Id) ? Loc.T("Connecté en ce moment") : Loc.F($"Associé le {p.PairedAt.ToLocalTime():d MMMM yyyy}"),
                     new AsyncRelayCommand(() => RevokeAsync(p))));
             }
         }
@@ -104,12 +104,12 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
         Load();
     }
 
-    partial void OnIsEnabledChanged(bool value) => Set(c => c.RemoteEnabled = value, "Télécommande du téléphone");
+    partial void OnIsEnabledChanged(bool value) => Set(c => c.RemoteEnabled = value, Loc.T("Télécommande du téléphone"));
 
     partial void OnPortChanged(double? value)
     {
         int port = (int)Math.Clamp(value ?? RemoteServer.DefaultPort, 1024, 65535);
-        Set(c => c.RemotePort = port == RemoteServer.DefaultPort ? 0 : port, "Port de la télécommande");   // la valeur par défaut n'est pas écrite
+        Set(c => c.RemotePort = port == RemoteServer.DefaultPort ? 0 : port, Loc.T("Port de la télécommande"));   // la valeur par défaut n'est pas écrite
     }
 
     partial void OnSelectedUrlChanged(string? value) { if (_code != null) ShowQr(); }
@@ -144,7 +144,7 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
         if (_code == null) return;
         if (_remote.Access.CodeRemaining is { } left)
         {
-            RemainingText = $"Valable encore {(int)left.TotalMinutes} min {left.Seconds:00} s, pour un seul téléphone.";
+            RemainingText = Loc.F($"Valable encore {(int)left.TotalMinutes} min {left.Seconds:00} s, pour un seul téléphone.");
             return;
         }
         _countdown.Stop();
@@ -180,12 +180,12 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
 
     async System.Threading.Tasks.Task RevokeAsync(RemotePhone phone)
     {
-        if (!await _shell.ConfirmAsync("Retirer un téléphone", $"« {phone.Name} » ne pourra plus piloter le deck. Il faudra l'associer de nouveau.", "Retirer", danger: true)) return;
+        if (!await _shell.ConfirmAsync(Loc.T("Retirer un téléphone"), Loc.F($"« {phone.Name} » ne pourra plus piloter le deck. Il faudra l'associer de nouveau."), Loc.T("Retirer"), danger: true)) return;
         try { _remote.Access.Revoke(phone.Id); }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             Log.Error("Télécommande : retrait non enregistré", ex);
-            Notifier.Error("Le téléphone est déconnecté, mais son retrait n'a pas pu être enregistré : réessaie, sinon il reviendra au prochain démarrage.");
+            Notifier.Error(Loc.T("Le téléphone est déconnecté, mais son retrait n'a pas pu être enregistré : réessaie, sinon il reviendra au prochain démarrage."));
         }
         Load();
     }

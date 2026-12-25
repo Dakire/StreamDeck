@@ -65,7 +65,7 @@ internal sealed class UiWatchdog : IDisposable
             if (silent >= Threshold.TotalMilliseconds && silent < SleepGap.TotalMilliseconds && _blockedContext == null)
             {
                 _blockedContext = Context();   // pris pendant le blocage : c'est la tâche fautive qui est encore en cours
-                _report($"Interface sans réponse depuis {silent} ms ({_blockedContext})");
+                _report(Loc.F($"Interface sans réponse depuis {silent} ms ({_blockedContext})"));
             }
             return;
         }
@@ -78,14 +78,14 @@ internal sealed class UiWatchdog : IDisposable
             if (latency >= Threshold.TotalMilliseconds && latency < SleepGap.TotalMilliseconds)
             {
                 UiPauses.Record(latency, context);
-                _report(_blockedContext != null ? $"Interface de nouveau réactive après {latency} ms" : $"Pause de l'interface : {latency} ms ({context})");
+                _report(_blockedContext != null ? Loc.F($"Interface de nouveau réactive après {latency} ms") : Loc.F($"Pause de l'interface : {latency} ms ({context})"));
             }
             _blockedContext = null;
             Volatile.Write(ref _pending, 0);
         });
     }
 
-    string Context() => $"tâche : {LongTask.Current ?? "inconnue"}, dernière priorité : {_priority}";
+    string Context() => Loc.F($"tâche : {LongTask.Current ?? "inconnue"}, dernière priorité : {_priority}");
 
     public void Dispose()
     {

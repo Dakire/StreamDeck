@@ -18,7 +18,7 @@ public sealed class UrlAction : BackgroundActionHandler
     {
         var v = value.Trim();
         if (Uri.TryCreate(v, UriKind.Absolute, out var uri) && ActionValidator.BlockedSchemes.Contains(uri.Scheme.ToLowerInvariant()))
-            throw new InvalidOperationException($"Protocole « {uri.Scheme}: » non autorisé");
+            throw new InvalidOperationException(Loc.F($"Protocole « {uri.Scheme}: » non autorisé"));
         return v;
     }
 }

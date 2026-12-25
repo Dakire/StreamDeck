@@ -34,6 +34,7 @@ classDiagram
         int Monitor
         string? MonitorDevice
         string? LogLevel
+        string? Language
         bool Fullscreen
         bool AlwaysOnTop
         int Columns
@@ -96,6 +97,7 @@ classDiagram
 | `Version` | entier | `2` | Version du format. Absente ou `1` : ancien format, migré au chargement. |
 | `Monitor` | entier | `-1` | Index de l'écran du deck ; `-1` = premier écran secondaire, sinon l'écran principal. |
 | `MonitorDevice` | texte | absent | Identifiant Windows de l'écran (`\\.\DISPLAY2`). Il prime sur `Monitor`, dont l'index change quand on rebranche un écran. |
+| `Language` | texte | absent | Langue de l'interface (`fr`, `en`), lue au démarrage ; absente ou inconnue = langue de Windows. La variable `STREAMDAK_LANGUAGE` reste prioritaire (ADR 0047). |
 | `LogLevel` | texte | absent | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = information. Toute autre valeur est ramenée à « absent ». La variable `STREAMDAK_LOG_LEVEL` reste prioritaire (ADR 0039). |
 | `Fullscreen` | booléen | `true` | Plein écran sur la zone de travail de l'écran cible (la barre des tâches reste visible). |
 | `AlwaysOnTop` | booléen | `false` | Le deck reste au-dessus des autres fenêtres. |

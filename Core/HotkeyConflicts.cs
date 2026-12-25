@@ -17,8 +17,8 @@ public static class HotkeyConflicts
     /// <summary>Raccourcis locaux connus (ils n'agissent que si l'application a le focus), en plus de ceux des applications cibles du catalogue.</summary>
     static readonly (string Combo, string Use)[] LocalShortcuts =
     {
-        ("ctrl+shift+m", "Discord : micro (raccourci local, seulement quand Discord a le focus)"),
-        ("ctrl+shift+d", "Discord : sourdine (raccourci local, seulement quand Discord a le focus)"),
+        ("ctrl+shift+m", Loc.T("Discord : micro (raccourci local, seulement quand Discord a le focus)")),
+        ("ctrl+shift+d", Loc.T("Discord : sourdine (raccourci local, seulement quand Discord a le focus)")),
     };
 
     static readonly Lazy<Dictionary<string, List<string>>> Known = new(BuildKnown);
@@ -57,7 +57,7 @@ public static class HotkeyConflicts
     public static string Display(string? combo) =>
         string.Join("+", Normalize(combo).Split('+', StringSplitOptions.RemoveEmptyEntries).Select(p => p switch
         {
-            "ctrl" => "Ctrl", "alt" => "Alt", "shift" => "Maj", "win" => "Win",
+            "ctrl" => Loc.T("Ctrl"), "alt" => Loc.T("Alt"), "shift" => Loc.T("Maj"), "win" => Loc.T("Win"),
             _ => p.Length == 1 ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..],
         }));
 
@@ -87,15 +87,15 @@ public static class HotkeyConflicts
             var key = Normalize(combo);
             var uses = KnownUses(combo);
             if (uses.Count > 0)
-                warnings.Add($"{Display(combo)} part vers l'application au premier plan, et c'est aussi : {string.Join(" ; ", uses)}. Choisis une combinaison libre " +
-                             "(par exemple Ctrl+Alt+Maj+une lettre) et déclare-la dans l'application visée.");
+                warnings.Add(Loc.F($"{Display(combo)} part vers l'application au premier plan, et c'est aussi : {string.Join(" ; ", uses)}. Choisis une combinaison libre ") +
+                             Loc.T("(par exemple Ctrl+Alt+Maj+une lettre) et déclare-la dans l'application visée."));
             var others = config.Profiles.SelectMany(p => p.Pages.SelectMany(page => DeckDocument.AllButtons(page.Buttons).Select(b => (Profile: p.Name, Page: page.Name, Button: b))))
                 .Where(x => !ReferenceEquals(x.Button, self) && !ReferenceEquals(x.Button, button)
                             && !string.Equals(x.Button.Label, button.Label, StringComparison.Ordinal)
                             && UntargetedHotkeys(x.Button).Any(c => Normalize(c) == key))
                 .Take(3).ToList();
             if (others.Count > 0)
-                warnings.Add($"{Display(combo)} est aussi envoyé par {string.Join(", ", others.Select(o => $"« {o.Button.Label} » (page {o.Page})"))} : les deux boutons feront la même chose.");
+                warnings.Add(Loc.F($"{Display(combo)} est aussi envoyé par {string.Join(", ", others.Select(o => Loc.F($"« {o.Button.Label} » (page {o.Page})")))} : les deux boutons feront la même chose."));
         }
         return warnings;
     }

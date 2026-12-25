@@ -27,24 +27,24 @@ public sealed class NotionIntegration : RestIntegrationBase
     /// <inheritdoc/>
     public override string Icon => "Notebook24";
     /// <inheritdoc/>
-    public override string Help => "Crée une intégration interne sur notion.so/my-integrations, copie son jeton ici, puis connecte-la à ta base de données (⋯ › Connexions). L'identifiant de la base est le long nombre de son adresse.";
+    public override string Help => Loc.T("Crée une intégration interne sur notion.so/my-integrations, copie son jeton ici, puis connecte-la à ta base de données (⋯ › Connexions). L'identifiant de la base est le long nombre de son adresse.");
     /// <inheritdoc/>
     protected override string DefaultBaseUrl => "https://api.notion.com/v1";
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("token", "Jeton de l'intégration", SettingKind.Secret, null, "Commence par ntn_ ou secret_."),
-        new SettingField("database", "Base de données", SettingKind.Text, null, "Identifiant de la base où ajouter des lignes."),
-        new SettingField("titleprop", "Propriété du titre", SettingKind.Text, "Name", "Nom de la colonne titre de la base (« Nom » dans une base en français)."),
-        new SettingField("statusprop", "Propriété du statut", SettingKind.Text, "Status", "Nom de la colonne de type Statut."),
+        new SettingField("token", Loc.T("Jeton de l'intégration"), SettingKind.Secret, null, Loc.T("Commence par ntn_ ou secret_.")),
+        new SettingField("database", Loc.T("Base de données"), SettingKind.Text, null, Loc.T("Identifiant de la base où ajouter des lignes.")),
+        new SettingField("titleprop", Loc.T("Propriété du titre"), SettingKind.Text, "Name", Loc.T("Nom de la colonne titre de la base (« Nom » dans une base en français).")),
+        new SettingField("statusprop", Loc.T("Propriété du statut"), SettingKind.Text, "Status", Loc.T("Nom de la colonne de type Statut.")),
     };
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("page", "Nouvelle ligne", "Ajoute une ligne à la base de données.", "le titre de la ligne", true, null, "DocumentAdd24", "#334155"),
-        new IntegrationCommand("status", "Changer le statut", "Change la propriété Statut d'une page.", "« identifiant de la page=statut »", true, null, "CheckmarkCircle24", "#334155"),
+        new IntegrationCommand("page", Loc.T("Nouvelle ligne"), Loc.T("Ajoute une ligne à la base de données."), Loc.T("le titre de la ligne"), true, null, "DocumentAdd24", "#334155"),
+        new IntegrationCommand("status", Loc.T("Changer le statut"), Loc.T("Change la propriété Statut d'une page."), Loc.T("« identifiant de la page=statut »"), true, null, "CheckmarkCircle24", "#334155"),
     };
 
     /// <inheritdoc/>
@@ -70,8 +70,8 @@ public sealed class NotionIntegration : RestIntegrationBase
         {
             case "page":
             {
-                var title = RequireArgument(argument, "le titre de la ligne");
-                if (_database.Length == 0) throw new InvalidOperationException("Renseigne la base de données dans les réglages Notion");
+                var title = RequireArgument(argument, Loc.T("le titre de la ligne"));
+                if (_database.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne la base de données dans les réglages Notion"));
                 var body = new JsonObject
                 {
                     ["parent"] = new JsonObject { ["database_id"] = _database },
@@ -81,19 +81,19 @@ public sealed class NotionIntegration : RestIntegrationBase
                     },
                 };
                 await SendAsync(HttpMethod.Post, "pages", body, cancellation);
-                return $"Ligne ajoutée : {title}";
+                return Loc.F($"Ligne ajoutée : {title}");
             }
             case "status":
             {
-                var (page, status) = SplitPair(argument, "identifiant de la page=statut");
+                var (page, status) = SplitPair(argument, Loc.T("identifiant de la page=statut"));
                 var body = new JsonObject
                 {
                     ["properties"] = new JsonObject { [_statusProperty] = new JsonObject { ["status"] = new JsonObject { ["name"] = status } } },
                 };
                 await SendAsync(HttpMethod.Patch, $"pages/{Uri.EscapeDataString(page)}", body, cancellation);
-                return $"Statut « {status} »";
+                return Loc.F($"Statut « {status} »");
             }
-            default: throw new ArgumentException($"Commande Notion inconnue : « {command} »");
+            default: throw new ArgumentException(Loc.F($"Commande Notion inconnue : « {command} »"));
         }
     }
 }

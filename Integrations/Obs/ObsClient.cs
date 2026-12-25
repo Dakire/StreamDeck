@@ -51,17 +51,17 @@ public sealed class ObsClient : IAsyncDisposable
     public async Task ConnectAsync(string host, int port, string password, CancellationToken cancellation)
     {
         try { await _socket.ConnectAsync(new Uri($"ws://{host}:{port}"), cancellation); }
-        catch (WebSocketException ex) { throw new InvalidOperationException($"OBS ne répond pas sur {host}:{port}. Vérifie qu'OBS est lancé et que le serveur WebSocket est activé (Outils › Réglages du serveur WebSocket).", ex); }
+        catch (WebSocketException ex) { throw new InvalidOperationException(Loc.F($"OBS ne répond pas sur {host}:{port}. Vérifie qu'OBS est lancé et que le serveur WebSocket est activé (Outils › Réglages du serveur WebSocket)."), ex); }
 
-        var hello = await ReceiveAsync(cancellation) ?? throw new InvalidOperationException("OBS a fermé la connexion");
-        if (hello["op"]?.GetValue<int>() != OpHello) throw new InvalidOperationException("Réponse inattendue : ce n'est pas un serveur obs-websocket v5");
+        var hello = await ReceiveAsync(cancellation) ?? throw new InvalidOperationException(Loc.T("OBS a fermé la connexion"));
+        if (hello["op"]?.GetValue<int>() != OpHello) throw new InvalidOperationException(Loc.T("Réponse inattendue : ce n'est pas un serveur obs-websocket v5"));
         var data = hello["d"]!.AsObject();
         ServerVersion = data["obsWebSocketVersion"]?.GetValue<string>() ?? "";
 
         var identify = new JsonObject { ["rpcVersion"] = Math.Min(1, data["rpcVersion"]?.GetValue<int>() ?? 1), ["eventSubscriptions"] = EventSubscriptions };
         if (data["authentication"] is JsonObject auth)
         {
-            if (string.IsNullOrEmpty(password)) throw new InvalidOperationException("OBS demande un mot de passe : renseigne-le dans les réglages de l'intégration.");
+            if (string.IsNullOrEmpty(password)) throw new InvalidOperationException(Loc.T("OBS demande un mot de passe : renseigne-le dans les réglages de l'intégration."));
             identify["authentication"] = Authenticate(password, auth["salt"]!.GetValue<string>(), auth["challenge"]!.GetValue<string>());
         }
         await SendAsync(new JsonObject { ["op"] = OpIdentify, ["d"] = identify }, cancellation);
@@ -70,7 +70,7 @@ public sealed class ObsClient : IAsyncDisposable
         try { reply = await ReceiveAsync(cancellation); }
         catch (WebSocketException) { reply = null; }
         if (reply == null || reply["op"]?.GetValue<int>() != OpIdentified)
-            throw new InvalidOperationException(_socket.CloseStatus == (WebSocketCloseStatus)AuthenticationFailed ? "Mot de passe OBS refusé" : "OBS a refusé l'identification");
+            throw new InvalidOperationException(_socket.CloseStatus == (WebSocketCloseStatus)AuthenticationFailed ? Loc.T("Mot de passe OBS refusé") : Loc.T("OBS a refusé l'identification"));
 
         _lifetime = new CancellationTokenSource();
         _receiver = Task.Run(() => ReceiveLoopAsync(_lifetime.Token), CancellationToken.None);
@@ -96,7 +96,7 @@ public sealed class ObsClient : IAsyncDisposable
             await SendAsync(new JsonObject { ["op"] = OpRequest, ["d"] = request }, cancellation);
             return await pending.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellation);
         }
-        catch (TimeoutException) { throw new TimeoutException($"OBS n'a pas répondu à « {type} »"); }
+        catch (TimeoutException) { throw new TimeoutException(Loc.F($"OBS n'a pas répondu à « {type} »")); }
         finally { _pending.TryRemove(id, out _); }
     }
 
@@ -104,7 +104,7 @@ public sealed class ObsClient : IAsyncDisposable
     public async Task<JsonObject> CallAsync(string type, JsonObject? data, CancellationToken cancellation)
     {
         var response = await RequestAsync(type, data, cancellation);
-        if (!response.Ok) throw new InvalidOperationException(response.Comment is { Length: > 0 } c ? $"OBS : {c}" : $"OBS a refusé « {type} » (code {response.Code})");
+        if (!response.Ok) throw new InvalidOperationException(response.Comment is { Length: > 0 } c ? Loc.F($"OBS : {c}") : Loc.F($"OBS a refusé « {type} » (code {response.Code})"));
         return response.Data ?? new JsonObject();
     }
 
@@ -132,13 +132,13 @@ public sealed class ObsClient : IAsyncDisposable
 
     async Task ReceiveLoopAsync(CancellationToken stop)
     {
-        string reason = "connexion fermée";
+        string reason = Loc.T("connexion fermée");
         try
         {
             while (!stop.IsCancellationRequested)
             {
                 var message = await ReceiveAsync(stop);
-                if (message == null) { reason = "OBS a fermé la connexion"; break; }
+                if (message == null) { reason = Loc.T("OBS a fermé la connexion"); break; }
                 try { Dispatch(message); }
                 // Un message d'un format inattendu est ignoré : il ne doit pas arrêter la réception en laissant « Connecté »
                 catch (Exception ex) when (ex is not OperationCanceledException)
@@ -150,7 +150,7 @@ public sealed class ObsClient : IAsyncDisposable
         }
         catch (OperationCanceledException) { return; }
         catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
-        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException("Connexion à OBS perdue"));
+        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(Loc.T("Connexion à OBS perdue")));
         if (!stop.IsCancellationRequested) Closed?.Invoke(reason);
     }
 

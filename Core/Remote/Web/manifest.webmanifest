@@ -1,7 +1,7 @@
 {
   "name": "StreamDak",
   "short_name": "StreamDak",
-  "lang": "fr",
+  "lang": "{lang}",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

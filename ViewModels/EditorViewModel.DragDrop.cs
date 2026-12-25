@@ -37,22 +37,22 @@ public sealed partial class EditorViewModel
         {
             case DropKind.None: return;
             case DropKind.ToParent:
-                r = _doc.MoveToParent(payload.Source!, payload.SourceIndex); done = "Bouton sorti du dossier"; break;
+                r = _doc.MoveToParent(payload.Source!, payload.SourceIndex); done = Loc.T("Bouton sorti du dossier"); break;
             case DropKind.IntoFolder when payload.IsCatalog:
             {
                 var a = ActionCatalog.Find(payload.CatalogId)!;
                 var folderPlace = place.Enter(target.Index);
                 int at = _doc.FirstEmptyIndex(folderPlace);
-                r = _doc.PutButton(folderPlace, at, a.CreateButton(), $"Ajouter « {a.Name} »");
+                r = _doc.PutButton(folderPlace, at, a.CreateButton(), Loc.F($"Ajouter « {a.Name} »"));
                 if (r.Ok) _doc.AddRecent(a.Id);
-                done = $"« {a.Name} » ajouté au dossier"; break;
+                done = Loc.F($"« {a.Name} » ajouté au dossier"); break;
             }
             case DropKind.IntoFolder:
-                r = _doc.MoveIntoFolder(payload.Source!, payload.SourceIndex, place, target.Index); done = "Bouton déplacé dans le dossier"; break;
+                r = _doc.MoveIntoFolder(payload.Source!, payload.SourceIndex, place, target.Index); done = Loc.T("Bouton déplacé dans le dossier"); break;
             case DropKind.Copy:
             {
                 var b = _doc.Get(payload.Source!, payload.SourceIndex)!;
-                r = _doc.PutButton(place, target.Index, ConfigStore.Clone(b), "Copier le bouton"); done = "Bouton copié"; break;
+                r = _doc.PutButton(place, target.Index, ConfigStore.Clone(b), Loc.T("Copier le bouton")); done = Loc.T("Bouton copié"); break;
             }
             case DropKind.Move when payload.IsCatalog:
             case DropKind.Replace when payload.IsCatalog:
@@ -60,12 +60,12 @@ public sealed partial class EditorViewModel
                 return;
             default:
                 r = _doc.MoveButton(payload.Source!, payload.SourceIndex, place, target.Index);
-                done = kind == DropKind.Swap ? "Boutons échangés" : "Bouton déplacé"; break;
+                done = kind == DropKind.Swap ? Loc.T("Boutons échangés") : Loc.T("Bouton déplacé"); break;
         }
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Déplacement impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Déplacement impossible")); return; }
         if (kind is not (DropKind.IntoFolder or DropKind.ToParent)) SelectIndex(target.Index);
         else SelectIndex(-1);
-        Notifier.Success(done, "Annuler", () => _doc.Undo());
+        Notifier.Success(done, Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Dépôt sur un onglet de page : le bouton va à la première case libre de cette page.</summary>
@@ -79,8 +79,8 @@ public sealed partial class EditorViewModel
         if (!CanDropOnPage(payload, page)) return;
         var dst = new Place(_profile, page.Index);
         var r = _doc.MoveButton(payload.Source!, payload.SourceIndex, dst, _doc.FirstEmptyIndex(dst));
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Déplacement impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Déplacement impossible")); return; }
         SelectIndex(-1);
-        Notifier.Success($"Bouton déplacé vers la page « {page.Name} »", "Annuler", () => _doc.Undo());
+        Notifier.Success(Loc.F($"Bouton déplacé vers la page « {page.Name} »"), Loc.T("Annuler"), () => _doc.Undo());
     }
 }

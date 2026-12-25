@@ -37,7 +37,7 @@ public interface IStepOwner
 public sealed record IssueViewModel(Severity Severity, string Message)
 {
     /// <summary>Le niveau est écrit en toutes lettres : la couleur ne porte jamais seule l'information.</summary>
-    public string Prefix => Severity == Severity.Error ? "Erreur : " : "Attention : ";
+    public string Prefix => Severity == Severity.Error ? Loc.T("Erreur : ") : Loc.T("Attention : ");
     /// <summary>Icône selon la gravité.</summary>
     public Wpf.Ui.Controls.SymbolRegular Symbol => Severity == Severity.Error
         ? Wpf.Ui.Controls.SymbolRegular.ErrorCircle24 : Wpf.Ui.Controls.SymbolRegular.Warning24;
@@ -51,32 +51,32 @@ public partial class ActionStepViewModel : ObservableObject
 
     static readonly (string Key, string Label)[] Types =
     {
-        (ActionTypes.Hotkey, "Raccourci"), (ActionTypes.Text, "Texte"), (ActionTypes.Media, "Média"),
-        (ActionTypes.Launch, "Programme"), (ActionTypes.Script, "Script"), (ActionTypes.Url, "Lien web"),
-        (ActionTypes.Page, "Page"), (ActionTypes.Profile, "Profil"), (ActionTypes.Focus, "Fenêtre"), (ActionTypes.Delay, "Pause"),
-        (ActionTypes.Http, "Requête web"), (ActionTypes.Audio, "Audio"), (ActionTypes.AudioDevice, "Audio : périphérique"), (ActionTypes.Timer, "Minuteur"),
+        (ActionTypes.Hotkey, Loc.T("Raccourci")), (ActionTypes.Text, Loc.T("Texte")), (ActionTypes.Media, Loc.T("Média")),
+        (ActionTypes.Launch, Loc.T("Programme")), (ActionTypes.Script, Loc.T("Script")), (ActionTypes.Url, Loc.T("Lien web")),
+        (ActionTypes.Page, Loc.T("Page")), (ActionTypes.Profile, Loc.T("Profil")), (ActionTypes.Focus, Loc.T("Fenêtre")), (ActionTypes.Delay, Loc.T("Pause")),
+        (ActionTypes.Http, Loc.T("Requête web")), (ActionTypes.Audio, Loc.T("Audio")), (ActionTypes.AudioDevice, Loc.T("Audio : périphérique")), (ActionTypes.Timer, Loc.T("Minuteur")),
     };
 
     static readonly (string Key, string Label)[] AudioOptions =
     {
-        (AudioCommands.MicToggle, "Micro : couper / rétablir"), (AudioCommands.MicMute, "Couper le micro"), (AudioCommands.MicUnmute, "Rétablir le micro"),
-        (AudioCommands.OutToggle, "Son : couper / rétablir"), (AudioCommands.Volume, "Régler le volume"),
+        (AudioCommands.MicToggle, Loc.T("Micro : couper / rétablir")), (AudioCommands.MicMute, Loc.T("Couper le micro")), (AudioCommands.MicUnmute, Loc.T("Rétablir le micro")),
+        (AudioCommands.OutToggle, Loc.T("Son : couper / rétablir")), (AudioCommands.Volume, Loc.T("Régler le volume")),
     };
 
     static readonly (string Key, string Label)[] AudioDeviceOptions =
     {
-        (AudioDeviceCommands.Toggle, "Couper / rétablir"), (AudioDeviceCommands.Mute, "Couper"), (AudioDeviceCommands.Unmute, "Rétablir"),
-        (AudioDeviceCommands.Volume, "Régler le niveau"), (AudioDeviceCommands.List, "Lister les périphériques"),
+        (AudioDeviceCommands.Toggle, Loc.T("Couper / rétablir")), (AudioDeviceCommands.Mute, Loc.T("Couper")), (AudioDeviceCommands.Unmute, Loc.T("Rétablir")),
+        (AudioDeviceCommands.Volume, Loc.T("Régler le niveau")), (AudioDeviceCommands.List, Loc.T("Lister les périphériques")),
     };
 
     static readonly (string Key, string Label)[] MediaKeys =
     {
-        ("playpause", "Lecture / Pause"), ("prev", "Précédent"), ("next", "Suivant"), ("stop", "Stop"),
-        ("mute", "Muet"), ("voldown", "Volume −"), ("volup", "Volume +"),
+        ("playpause", Loc.T("Lecture / Pause")), ("prev", Loc.T("Précédent")), ("next", Loc.T("Suivant")), ("stop", Loc.T("Stop")),
+        ("mute", Loc.T("Muet")), ("voldown", "Volume −"), ("volup", Loc.T("Volume +")),
     };
 
-    const string ProgramFilter = "Programmes|*.exe;*.lnk;*.bat;*.cmd|Tous les fichiers|*.*";
-    const string ScriptFilter = "Scripts|*.ps1;*.bat;*.cmd|Tous les fichiers|*.*";
+    static string ProgramFilter => Loc.T("Programmes|*.exe;*.lnk;*.bat;*.cmd|Tous les fichiers|*.*");
+    static string ScriptFilter => Loc.T("Scripts|*.ps1;*.bat;*.cmd|Tous les fichiers|*.*");
 
     readonly IStepOwner _owner;
     readonly List<(string Key, string Label)> _types = new(Types);
@@ -142,7 +142,7 @@ public partial class ActionStepViewModel : ObservableObject
         foreach (var name in SpecialPages.Concat(owner.PageNames))
         {
             var n = name;
-            PageChoices.Add(new ChoiceViewModel(n == PageTargets.Home ? "Accueil" : n == PageTargets.Back ? "Retour" : n, () => Value = n));
+            PageChoices.Add(new ChoiceViewModel(n == PageTargets.Home ? Loc.T("Accueil") : n == PageTargets.Back ? Loc.T("Retour") : n, () => Value = n));
             _pageKeys.Add(n);
         }
         foreach (var name in owner.ProfileNames)
@@ -189,45 +189,45 @@ public partial class ActionStepViewModel : ObservableObject
     /// <summary>Libellé du champ de valeur selon le type.</summary>
     public string ValueCaption => Type switch
     {
-        ActionTypes.Hotkey => "Combinaison",
-        ActionTypes.Text => "Texte à saisir",
-        ActionTypes.Launch => "Programme ou dossier",
-        ActionTypes.Script => "Commande PowerShell ou fichier .ps1 / .bat / .cmd",
-        ActionTypes.Url => "Adresse",
-        ActionTypes.Focus => "Programme ou titre de la fenêtre",
-        ActionTypes.Delay => "Durée (millisecondes)",
-        ActionTypes.Http => "Adresse à appeler (https://…)",
-        ActionTypes.Timer => "Durée (secondes)",
+        ActionTypes.Hotkey => Loc.T("Combinaison"),
+        ActionTypes.Text => Loc.T("Texte à saisir"),
+        ActionTypes.Launch => Loc.T("Programme ou dossier"),
+        ActionTypes.Script => Loc.T("Commande PowerShell ou fichier .ps1 / .bat / .cmd"),
+        ActionTypes.Url => Loc.T("Adresse"),
+        ActionTypes.Focus => Loc.T("Programme ou titre de la fenêtre"),
+        ActionTypes.Delay => Loc.T("Durée (millisecondes)"),
+        ActionTypes.Http => Loc.T("Adresse à appeler (https://…)"),
+        ActionTypes.Timer => Loc.T("Durée (secondes)"),
         _ => "",
     };
 
     /// <summary>Aide affichée sous le champ de valeur, selon le type.</summary>
-    public string ValueHint => IsIntegration ? (Command?.Description ?? "") + (Integration!.State == ConnectionState.Connected ? "" : $"  ({Integration.Name} n'est pas connecté : réglages dans Paramètres › Intégrations.)") : Type switch
+    public string ValueHint => IsIntegration ? (Command?.Description ?? "") + (Integration!.State == ConnectionState.Connected ? "" : Loc.F($"  ({Integration.Name} n'est pas connecté : réglages dans Paramètres › Intégrations.)")) : Type switch
     {
-        ActionTypes.Hotkey => "Clique dans le champ puis appuie sur ta combinaison (ex. Ctrl+Maj+M, F13). Pour la touche Windows, tape-la : win+d, win+shift+s.",
-        ActionTypes.Focus => "Nom du programme (chrome, 3CXDesktopApp…) ou texte présent dans le titre de la fenêtre. Fenêtres ouvertes en ce moment :",
-        ActionTypes.Http => "Webhook, domotique, API locale… Sans corps : requête GET ; avec un corps : POST. Délai maximal 10 s.",
-        ActionTypes.Timer => "Toucher le bouton lance le compte à rebours, le toucher à nouveau l'arrête. Le temps restant remplace le titre (ou s'insère à la place de {timer}).",
+        ActionTypes.Hotkey => Loc.T("Clique dans le champ puis appuie sur ta combinaison (ex. Ctrl+Maj+M, F13). Pour la touche Windows, tape-la : win+d, win+shift+s."),
+        ActionTypes.Focus => Loc.T("Nom du programme (chrome, 3CXDesktopApp…) ou texte présent dans le titre de la fenêtre. Fenêtres ouvertes en ce moment :"),
+        ActionTypes.Http => Loc.T("Webhook, domotique, API locale… Sans corps : requête GET ; avec un corps : POST. Délai maximal 10 s."),
+        ActionTypes.Timer => Loc.T("Toucher le bouton lance le compte à rebours, le toucher à nouveau l'arrête. Le temps restant remplace le titre (ou s'insère à la place de {timer})."),
         _ => "",
     };
     /// <summary>true si une aide est disponible pour la valeur.</summary>
     public bool ShowValueHint => ValueHint.Length > 0;
 
     /// <summary>Libellé du champ d'arguments selon le type.</summary>
-    public string ArgsCaption => IsIntegration ? (Command?.ArgHint is { } hint ? Capitalize(hint) + (Command.ArgRequired ? "" : " (facultatif)") : "Argument (facultatif)") : Type switch
+    public string ArgsCaption => IsIntegration ? (Command?.ArgHint is { } hint ? Capitalize(hint) + (Command.ArgRequired ? "" : Loc.T(" (facultatif)")) : Loc.T("Argument (facultatif)")) : Type switch
     {
-        ActionTypes.Focus => "Si absente, lancer (facultatif)",
-        ActionTypes.Script => "Arguments (fichiers uniquement, facultatif)",
-        ActionTypes.Http => "Corps de la requête (facultatif, JSON ou texte)",
-        ActionTypes.Audio => "Volume (0 à 100)",
-        ActionTypes.AudioDevice => Value == AudioDeviceCommands.Volume ? "Périphérique=niveau (ex. Focusrite=60, Arctis=+5)" : "Nom du périphérique (ex. Focusrite, capture:Focusrite)",
-        _ => "Arguments (facultatif)",
+        ActionTypes.Focus => Loc.T("Si absente, lancer (facultatif)"),
+        ActionTypes.Script => Loc.T("Arguments (fichiers uniquement, facultatif)"),
+        ActionTypes.Http => Loc.T("Corps de la requête (facultatif, JSON ou texte)"),
+        ActionTypes.Audio => Loc.T("Volume (0 à 100)"),
+        ActionTypes.AudioDevice => Value == AudioDeviceCommands.Volume ? Loc.T("Périphérique=niveau (ex. Focusrite=60, Arctis=+5)") : Loc.T("Nom du périphérique (ex. Focusrite, capture:Focusrite)"),
+        _ => Loc.T("Arguments (facultatif)"),
     };
     /// <summary>Conseil d'enchaînement pour la fenêtre au premier plan.</summary>
     public string ArgsHint => Type == ActionTypes.Focus
-        ? "Astuce : place cette étape en premier, puis une Pause (≈150 ms), puis un Raccourci : il sera envoyé à cette fenêtre."
+        ? Loc.T("Astuce : place cette étape en premier, puis une Pause (≈150 ms), puis un Raccourci : il sera envoyé à cette fenêtre.")
         : Type == ActionTypes.AudioDevice
-            ? "Une partie du nom suffit, sans tenir compte des majuscules ; « capture: » (micro) ou « render: » (sortie) lève un doute. Le périphérique par défaut de Windows n'est pas changé. « Lister les périphériques » affiche les noms."
+            ? Loc.T("Une partie du nom suffit, sans tenir compte des majuscules ; « capture: » (micro) ou « render: » (sortie) lève un doute. Le périphérique par défaut de Windows n'est pas changé. « Lister les périphériques » affiche les noms.")
             : "";
     /// <summary>true si un conseil est disponible pour les arguments.</summary>
     public bool ShowArgsHint => ArgsHint.Length > 0;

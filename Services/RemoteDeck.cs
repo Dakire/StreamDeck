@@ -45,7 +45,7 @@ public sealed class RemoteDeck : IRemoteDeck
     /// <inheritdoc/>
     public byte[] IconFont => _font.Value;
 
-    string Current() => (_deck()?.RemoteSnapshot() ?? new RemoteView { Blocked = "Le deck n'est pas encore prêt." }).ToJson();
+    string Current() => (_deck()?.RemoteSnapshot() ?? new RemoteView { Blocked = Loc.T("Le deck n'est pas encore prêt.") }).ToJson();
 
     void PublishIfChanged()
     {

@@ -20,7 +20,7 @@ public sealed class AudioDeviceAction : BackgroundMessageActionHandler
         if (command == AudioDeviceCommands.List)
         {
             var all = audio.Endpoints();
-            return all.Count == 0 ? "Aucun périphérique audio actif" : AudioDeviceQuery.Describe(all);
+            return all.Count == 0 ? Loc.T("Aucun périphérique audio actif") : AudioDeviceQuery.Describe(all);
         }
         if (command == AudioDeviceCommands.Volume)
         {
@@ -28,14 +28,14 @@ public sealed class AudioDeviceAction : BackgroundMessageActionHandler
             var device = query.Resolve(audio.Endpoints());
             AudioDeviceSyntax.TryParseLevel(level, audio.ReadEndpoint(device.Id).Percent, out var percent);
             audio.SetEndpointVolume(device.Id, percent);
-            return $"{Short(device)} : {percent} %";
+            return Loc.F($"{Short(device)} : {percent} %");
         }
         if (command is not (AudioDeviceCommands.Mute or AudioDeviceCommands.Unmute or AudioDeviceCommands.Toggle))
-            throw new ArgumentException($"Commande audio inconnue : « {action.Value} »");
+            throw new ArgumentException(Loc.F($"Commande audio inconnue : « {action.Value} »"));
         var target = AudioDeviceQuery.Parse(action.Args).Resolve(audio.Endpoints());
         bool muted = command == AudioDeviceCommands.Mute || (command == AudioDeviceCommands.Toggle && !audio.ReadEndpoint(target.Id).Muted);
         audio.SetEndpointMute(target.Id, muted);
-        return $"{Short(target)} {(muted ? "coupé" : "rétabli")}";
+        return $"{Short(target)} {(muted ? Loc.T("coupé") : Loc.T("rétabli"))}";
     }
 
     /// <summary>Nom court pour un message : « Microphone (Focusrite USB Audio) » devient « Focusrite USB Audio » quand il y a des parenthèses.</summary>

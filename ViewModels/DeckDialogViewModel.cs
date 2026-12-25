@@ -29,7 +29,7 @@ public sealed partial class DeckDialogViewModel : ObservableObject
     /// <summary>true : un champ de mot de passe masqué suit le champ de saisie (identifiants d'une page web, AUDIT-3 7.3).</summary>
     public bool ShowPassword { get; private init; }
     /// <summary>Libellé du champ de saisie (« Identifiant » pour des identifiants).</summary>
-    public string InputLabel { get; private init; } = "Valeur";
+    public string InputLabel { get; private init; } = Loc.T("Valeur");
 
     /// <summary>Mot de passe saisi : remis à la page qui le demande, jamais enregistré ni journalisé.</summary>
     [ObservableProperty] string password = "";
@@ -57,7 +57,7 @@ public sealed partial class DeckDialogViewModel : ObservableObject
 
     /// <summary>Identifiant et mot de passe demandés par un site (authentification HTTP) : le résultat est l'identifiant, le mot de passe est dans <see cref="Password"/>.</summary>
     public static DeckDialogViewModel Credentials(string title, string message) =>
-        new(title, message, "Se connecter", true, true, false, "", true) { ShowPassword = true, InputLabel = "Identifiant" };
+        new(title, message, Loc.T("Se connecter"), true, true, false, "", true) { ShowPassword = true, InputLabel = Loc.T("Identifiant") };
 
     /// <summary>Tuiles de l'aperçu (restauration d'une sauvegarde : sa première page), ou null.</summary>
     public System.Collections.Generic.IReadOnlyList<TileFaceData>? PreviewTiles { get; private init; }
@@ -74,12 +74,12 @@ public sealed partial class DeckDialogViewModel : ObservableObject
 
     /// <summary>Boîte d'information à un seul bouton.</summary>
     public static DeckDialogViewModel Information(string title, string message) =>
-        new(title, message, "Fermer", false, false, false, "", true);
+        new(title, message, Loc.T("Fermer"), false, false, false, "", true);
 
     /// <summary>true si le bouton de validation est utilisable (un nom ne peut pas être vide).</summary>
     public bool CanConfirm => !ShowInput || _allowEmpty || !string.IsNullOrWhiteSpace(Text);
     /// <summary>Message d'erreur du champ.</summary>
-    public string ErrorText => CanConfirm ? "" : "Le nom ne peut pas être vide";
+    public string ErrorText => CanConfirm ? "" : Loc.T("Le nom ne peut pas être vide");
     /// <summary>true si <see cref="ErrorText"/> est affiché.</summary>
     public bool HasError => !CanConfirm;
 

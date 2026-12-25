@@ -1,5 +1,5 @@
 <ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:l="clr-namespace:StreamDak.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
                     xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
                     xmlns:b="clr-namespace:StreamDak.Behaviors"
                     xmlns:vm="clr-namespace:StreamDak.ViewModels">
@@ -28,25 +28,25 @@
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding MoveUpCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : monter'}" ToolTip="Monter l'étape"
+                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : monter'}" ToolTip="{l:Tr 'Monter l\'étape'}"
                          Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}"/>
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowDown24}" Command="{Binding MoveDownCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : descendre'}" ToolTip="Descendre l'étape"
+                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : descendre'}" ToolTip="{l:Tr 'Descendre l\'étape'}"
                          Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}"/>
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : supprimer'}" ToolTip="Supprimer l'étape"
+                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : supprimer'}" ToolTip="{l:Tr 'Supprimer l\'étape'}"
                          Visibility="{Binding CanRemove, Converter={StaticResource BoolVis}}"/>
             </StackPanel>
           </Grid>
 
-          <TextBlock Text="Type" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
+          <TextBlock Text="{l:Tr 'Type'}" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
           <!-- Seul le type choisi est affiché (le reste de la place va aux réglages) ; « Changer » déplie toutes les pastilles -->
           <StackPanel Orientation="Horizontal">
             <Border CornerRadius="10" Height="36" VerticalAlignment="Top" Padding="14,0" Background="{DynamicResource DeckSecondaryContainer}" AutomationProperties.Name="{Binding TypeLabel, StringFormat='Type : {0}'}">
               <TextBlock Text="{Binding TypeLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DeckOnSecondaryContainer}"/>
             </Border>
-            <ui:Button Content="Changer" Icon="{ui:SymbolIcon ChevronDown24}" Command="{Binding ToggleTypePickerCommand}" Style="{StaticResource EditorChip}"
-                       Margin="8,0,0,0" AutomationProperties.Name="Changer le type de l'étape"/>
+            <ui:Button Content="{l:Tr 'Changer'}" Icon="{ui:SymbolIcon ChevronDown24}" Command="{Binding ToggleTypePickerCommand}" Style="{StaticResource EditorChip}"
+                       Margin="8,0,0,0" AutomationProperties.Name="{l:Tr 'Changer le type de l\'étape'}"/>
           </StackPanel>
           <ItemsControl ItemsSource="{Binding TypeChoices}" Style="{StaticResource ChipWrap}" Visibility="{Binding IsTypePickerOpen, Converter={StaticResource BoolVis}}"/>
 
@@ -55,39 +55,39 @@
           <ui:TextBox Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
                       AutomationProperties.Name="{Binding ValueCaption}" b:HotkeyCapture.Enabled="True"
                       Visibility="{Binding ShowValue, Converter={StaticResource BoolVis}}"/>
-          <ui:Button Content="Parcourir…" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseValueCommand}"
+          <ui:Button Content="{l:Tr 'Parcourir…'}" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseValueCommand}"
                      Style="{StaticResource EditorChip}" Margin="0,8,0,0" HorizontalAlignment="Left"
                      Visibility="{Binding ShowBrowseValue, Converter={StaticResource BoolVis}}"/>
           <TextBlock Text="{Binding ValueHint}" Style="{StaticResource EditorHint}"
                      Visibility="{Binding ShowValueHint, Converter={StaticResource BoolVis}}"/>
 
           <StackPanel Visibility="{Binding ShowMedia, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Commande média" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Commande média'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding MediaChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
           <StackPanel Visibility="{Binding ShowAudio, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Commande audio" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Commande audio'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding AudioChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
           <StackPanel Visibility="{Binding ShowAudioDevice, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Commande sur un périphérique" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Commande sur un périphérique'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding AudioDeviceChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
           <StackPanel Visibility="{Binding ShowCommand, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Commande" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Commande'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding CommandChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
           <StackPanel Visibility="{Binding ShowPage, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Aller à la page" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Aller à la page'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding PageChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
           <StackPanel Visibility="{Binding ShowProfile, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Afficher le profil" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Afficher le profil'}" Style="{StaticResource EditorCaption}"/>
             <ItemsControl ItemsSource="{Binding ProfileChoices}" Style="{StaticResource ChipWrap}"/>
           </StackPanel>
 
@@ -98,7 +98,7 @@
             <TextBlock Text="{Binding ArgsCaption}" Style="{StaticResource EditorCaption}"/>
             <ui:TextBox Text="{Binding Args, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
                         AutomationProperties.Name="{Binding ArgsCaption}"/>
-            <ui:Button Content="Parcourir…" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseArgsCommand}"
+            <ui:Button Content="{l:Tr 'Parcourir…'}" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseArgsCommand}"
                        Style="{StaticResource EditorChip}" Margin="0,8,0,0" HorizontalAlignment="Left"
                        Visibility="{Binding ShowBrowseArgs, Converter={StaticResource BoolVis}}"/>
             <TextBlock Text="{Binding ArgsHint}" Style="{StaticResource EditorHint}"
@@ -107,13 +107,13 @@
 
           <!-- Requête web : méthode et en-têtes personnalisés (facultatifs) -->
           <StackPanel Visibility="{Binding ShowHttpExtras, Converter={StaticResource BoolVis}}">
-            <TextBlock Text="Méthode (facultatif : GET, POST, PUT, PATCH, DELETE)" Style="{StaticResource EditorCaption}"/>
-            <ui:TextBox Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="Méthode de la requête"/>
-            <TextBlock Text="En-têtes (facultatif, un « Nom: valeur » par ligne)" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="{l:Tr 'Méthode (facultatif : GET, POST, PUT, PATCH, DELETE)'}" Style="{StaticResource EditorCaption}"/>
+            <ui:TextBox Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="{l:Tr 'Méthode de la requête'}"/>
+            <TextBlock Text="{l:Tr 'En-têtes (facultatif, un « Nom: valeur » par ligne)'}" Style="{StaticResource EditorCaption}"/>
             <ui:TextBox Text="{Binding Headers, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AcceptsReturn="True" TextWrapping="Wrap"
-                        MinHeight="72" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="En-têtes de la requête"/>
+                        MinHeight="72" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{l:Tr 'En-têtes de la requête'}"/>
             <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                       Text="Ils sont enregistrés dans la configuration : n'y mets pas un secret que tu ne veux pas retrouver dans un export."/>
+                       Text="{l:Tr 'Ils sont enregistrés dans la configuration : n\'y mets pas un secret que tu ne veux pas retrouver dans un export.'}"/>
           </StackPanel>
 
           <!-- Validation en direct : message lisible, annoncé aux lecteurs d'écran -->

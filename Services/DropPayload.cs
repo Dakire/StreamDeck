@@ -36,16 +36,16 @@ public static class DropPayload
             foreach (var file in files.Take(MaxItems))
             {
                 if (DroppedItem.TryFromPath(file, out var button, out var error)) { AttachIcon(button, file); buttons.Add(button); }
-                else problems.Add($"{Path.GetFileName(file)} : {error}");
+                else problems.Add(Loc.F($"{Path.GetFileName(file)} : {error}"));
             }
-            if (files.Length > MaxItems) problems.Add($"Seuls les {MaxItems} premiers éléments ont été ajoutés");
+            if (files.Length > MaxItems) problems.Add(Loc.F($"Seuls les {MaxItems} premiers éléments ont été ajoutés"));
         }
         else if (ReadText(data) is { Length: > 0 } text)
         {
             if (DroppedItem.TryFromText(text, out var button, out var error)) buttons.Add(button);
             else problems.Add(error);
         }
-        else problems.Add("Rien à ajouter : dépose un fichier, un dossier ou une adresse web");
+        else problems.Add(Loc.T("Rien à ajouter : dépose un fichier, un dossier ou une adresse web"));
         return new DropResult(buttons, problems);
     }
 

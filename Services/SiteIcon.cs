@@ -94,7 +94,7 @@ public static partial class SiteIcon
         try { html = System.Text.Encoding.UTF8.GetString(await ReadAsync(client, page, MaxPageBytes, cancellation)); }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidDataException) { /* la page est illisible : /favicon.ico peut encore exister */ }
 
-        string problem = "Ce site ne donne pas d'icône";
+        string problem = Loc.T("Ce site ne donne pas d'icône");
         foreach (var candidate in Candidates(html, page))
         {
             try
@@ -107,8 +107,8 @@ public static partial class SiteIcon
                                            or ArgumentException or InvalidOperationException or System.Runtime.InteropServices.ExternalException)
             {
                 if (cancellation.IsCancellationRequested) throw;
-                problem = ex is HttpRequestException { StatusCode: not null } ? "Ce site ne donne pas d'icône"
-                    : ex is HttpRequestException or TaskCanceledException ? "Le site ne répond pas" : "L'icône du site n'est pas lisible";
+                problem = ex is HttpRequestException { StatusCode: not null } ? Loc.T("Ce site ne donne pas d'icône")
+                    : ex is HttpRequestException or TaskCanceledException ? Loc.T("Le site ne répond pas") : Loc.T("L'icône du site n'est pas lisible");
             }
         }
         throw new InvalidDataException(problem);
@@ -118,7 +118,7 @@ public static partial class SiteIcon
     {
         using var response = await client.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, cancellation);
         response.EnsureSuccessStatusCode();
-        if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException("Réponse trop volumineuse");
+        if (response.Content.Headers.ContentLength > limit) throw new InvalidDataException(Loc.T("Réponse trop volumineuse"));
         await using var body = await response.Content.ReadAsStreamAsync(cancellation);
         using var buffer = new MemoryStream();
         var chunk = new byte[8192];
@@ -126,7 +126,7 @@ public static partial class SiteIcon
         while ((read = await body.ReadAsync(chunk, cancellation)) > 0)
         {
             buffer.Write(chunk, 0, read);
-            if (buffer.Length > limit) throw new InvalidDataException("Réponse trop volumineuse");
+            if (buffer.Length > limit) throw new InvalidDataException(Loc.T("Réponse trop volumineuse"));
         }
         return buffer.ToArray();
     }

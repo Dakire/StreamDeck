@@ -32,7 +32,7 @@ public sealed record ProfileTemplate(string Id, string Name, string Description,
         return new DeckProfile
         {
             Name = Name, Columns = Columns, Rows = Rows,
-            Pages = new List<DeckPage> { new() { Name = "Accueil", Buttons = buttons } },
+            Pages = new List<DeckPage> { new() { Name = Loc.T("Accueil"), Buttons = buttons } },
         };
     }
 }
@@ -53,31 +53,31 @@ public static class ProfileTemplates
     /// <summary>Tous les modèles.</summary>
     public static IReadOnlyList<ProfileTemplate> All { get; } = new[]
     {
-        new ProfileTemplate("meetings", "Réunions", "Micro, caméra, main levée et raccrocher pour Zoom, Teams et Discord (raccourcis clavier, sans réglage).",
+        new ProfileTemplate("meetings", Loc.T("Réunions"), Loc.T("Micro, caméra, main levée et raccrocher pour Zoom, Teams et Discord (raccourcis clavier, sans réglage)."),
             "People24", 4, 3, new[]
             {
                 S("preset.zoom.mute"), S("preset.zoom.video"), S("preset.zoom.hand"), S("preset.zoom.leave"),
                 S("preset.teams.mute"), S("preset.teams.video"), S("preset.teams.hand"), S("preset.teams.leave"),
                 S("preset.discord.mute"), S("preset.discord.deafen"), S("audio.mute"), S("media.playpause"),
             }),
-        new ProfileTemplate("streaming", "Streaming OBS", "Scènes, micro, direct et enregistrement. Demande d'activer l'intégration OBS (Paramètres › Intégrations) et d'ajuster les noms de scènes.",
+        new ProfileTemplate("streaming", Loc.T("Streaming OBS"), Loc.T("Scènes, micro, direct et enregistrement. Demande d'activer l'intégration OBS (Paramètres › Intégrations) et d'ajuster les noms de scènes."),
             "VideoClip24", 4, 3, new[]
             {
-                S("obs.scene", "Jeu", "Jeu"), S("obs.scene", "Discussion", "Discussion"), S("obs.scene", "Pause", "Pause"), S("obs.mute", "Micro", "Micro"),
+                S("obs.scene", Loc.T("Jeu"), Loc.T("Jeu")), S("obs.scene", Loc.T("Discussion"), Loc.T("Discussion")), S("obs.scene", Loc.T("Pause"), Loc.T("Pause")), S("obs.mute", Loc.T("Micro"), Loc.T("Micro")),
                 S("obs.stream"), S("obs.record"), S("obs.virtualcam"), S("obs.replay"),
                 S("sys.playpause"), S("sys.previous"), S("sys.next"), S("audio.mute"),
             }),
-        new ProfileTemplate("editing", "Montage vidéo", "Outils de coupe de Premiere Pro et de DaVinci Resolve (raccourcis par défaut).",
+        new ProfileTemplate("editing", Loc.T("Montage vidéo"), Loc.T("Outils de coupe de Premiere Pro et de DaVinci Resolve (raccourcis par défaut)."),
             "Cut24", 4, 3, new[]
             {
                 S("preset.premiere.play"), S("preset.premiere.razor"), S("preset.premiere.select"), S("preset.premiere.cut"),
                 S("preset.davinci.play"), S("preset.davinci.blade"), S("preset.davinci.select"), S("preset.davinci.save"),
                 S("preset.premiere.ripple"), S("sys.snip"), S("media.playpause"), S("audio.mute"),
             }),
-        new ProfileTemplate("desktop", "Poste de travail", "Charge du PC, média en cours, volume et raccourcis Windows (intégration « Système Windows » pour les valeurs en direct).",
+        new ProfileTemplate("desktop", Loc.T("Poste de travail"), Loc.T("Charge du PC, média en cours, volume et raccourcis Windows (intégration « Système Windows » pour les valeurs en direct)."),
             "Desktop24", 4, 3, new[]
             {
-                S("sys.playpause", null, "{sys.media.title:Média}"), S("sys.previous"), S("sys.next"), S("audio.mute"),
+                S("sys.playpause", null, Loc.T("{sys.media.title:Média}")), S("sys.previous"), S("sys.next"), S("audio.mute"),
                 S("audio.up"), S("audio.down"), S("sys.desktop"), S("sys.lock"),
                 S("sys.snip"), S("sys.taskmgr", null, "CPU {sys.cpu} %"), S("sys.explorer"), S("sys.settings"),
             }),

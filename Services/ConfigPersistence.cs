@@ -39,8 +39,8 @@ public sealed class ConfigPersistence : IDisposable
         TimeSpan.FromMilliseconds(Math.Min(MaxRetryDelay.TotalMilliseconds, SaveDelay.TotalMilliseconds * Math.Pow(2, Math.Clamp(failures, 0, 16))));
 
     /// <summary>Message affiché quand config.json ne peut pas être écrit : ce qui se passe et quoi faire, sans texte technique.</summary>
-    public const string SaveFailedMessage =
-        "Impossible d'enregistrer la configuration (fichier en lecture seule, disque plein ou dossier inaccessible). Tes modifications sont gardées en mémoire et seront enregistrées dès que possible.";
+    public static string SaveFailedMessage =>
+        Loc.T("Impossible d'enregistrer la configuration (fichier en lecture seule, disque plein ou dossier inaccessible). Tes modifications sont gardées en mémoire et seront enregistrées dès que possible.");
 
     /// <summary>Échecs d'écriture consécutifs (tests).</summary>
     internal int ConsecutiveFailures { get { lock (_gate) return _failures; } }
@@ -158,7 +158,7 @@ public sealed class ConfigPersistence : IDisposable
         if (recovered)
         {
             _log.LogInformation("Enregistrement de config.json rétabli");
-            _ui.BeginInvoke(() => Notifier.Success("Configuration de nouveau enregistrée"));
+            _ui.BeginInvoke(() => Notifier.Success(Loc.T("Configuration de nouveau enregistrée")));
         }
     }
 
@@ -232,7 +232,7 @@ public sealed class ConfigPersistence : IDisposable
             {
                 _log.LogWarning("Modification externe de config.json ignorée : des changements locaux non enregistrés ont été écrits à la place");
                 Flush();
-                Notifier.Info("Modification externe ignorée : des changements non enregistrés ont été conservés");
+                Notifier.Info(Loc.T("Modification externe ignorée : des changements non enregistrés ont été conservés"));
                 return;
             }
             // Fichier renommé ou supprimé pendant que le deck tourne : le charger recréerait la configuration par défaut à la place des profils
@@ -241,18 +241,18 @@ public sealed class ConfigPersistence : IDisposable
                 _log.LogWarning("config.json absent : la configuration en cours est enregistrée de nouveau");
                 _dirty = true;
                 Flush();
-                if (!_dirty) Notifier.Info("config.json avait disparu : ta configuration actuelle a été enregistrée de nouveau");
+                if (!_dirty) Notifier.Info(Loc.T("config.json avait disparu : ta configuration actuelle a été enregistrée de nouveau"));
                 return;
             }
             var result = ConfigStore.LoadWithInfo();
             _suppressSave = true;
             try { _doc.Reset(result.Config); }
             finally { _suppressSave = false; }
-            Notifier.Info("Configuration rechargée");
+            Notifier.Info(Loc.T("Configuration rechargée"));
         }
         catch (Exception ex)
         {
-            Notifier.Error("Config invalide : " + ex.Message);
+            Notifier.Error(Loc.T("Config invalide : ") + ex.Message);
             _log.LogError(ex, "Rechargement de la configuration refusé");
         }
     }

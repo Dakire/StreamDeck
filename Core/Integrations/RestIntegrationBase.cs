@@ -19,7 +19,7 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
     HttpClient? _http;
 
     /// <summary>Client de la connexion en cours.</summary>
-    protected HttpClient Http => _http ?? throw new InvalidOperationException($"{Name} n'est pas connecté");
+    protected HttpClient Http => _http ?? throw new InvalidOperationException(Loc.F($"{Name} n'est pas connecté"));
     /// <summary>Adresse de base de l'API (le réglage caché « baseurl » la remplace, pour les tests).</summary>
     protected abstract string DefaultBaseUrl { get; }
     /// <summary>Jeton du service, en clair, jamais écrit au journal.</summary>
@@ -36,7 +36,7 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
     protected sealed override async Task ConnectCoreAsync(IntegrationSettings settings, CancellationToken cancellation)
     {
         Token = settings.Secret("token");
-        if (Token.Length == 0) throw new InvalidOperationException($"Renseigne le jeton {Name} dans les réglages de l'intégration");
+        if (Token.Length == 0) throw new InvalidOperationException(Loc.F($"Renseigne le jeton {Name} dans les réglages de l'intégration"));
         var baseUrl = settings.GetLocalOverride("baseurl", DefaultBaseUrl).TrimEnd('/') + "/";
         _http = new HttpClient { BaseAddress = new Uri(baseUrl), Timeout = TimeSpan.FromSeconds(15) };
         Configure(_http, Token);
@@ -52,8 +52,8 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
         if (body != null) request.Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json");
         HttpResponseMessage response;
         try { response = await Http.SendAsync(request, cancellation); }
-        catch (HttpRequestException ex) { throw new InvalidOperationException($"{Name} est injoignable : {ex.Message}", ex); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException($"{Name} ne répond pas (délai dépassé)"); }
+        catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.F($"{Name} est injoignable : {ex.Message}"), ex); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.F($"{Name} ne répond pas (délai dépassé)")); }
         using (response)
         {
             var text = await response.Content.ReadAsStringAsync(cancellation);
@@ -61,7 +61,7 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
             {
                 if (string.IsNullOrWhiteSpace(text)) return new JsonObject();
                 try { return JsonNode.Parse(text) ?? new JsonObject(); }
-                catch (JsonException) { throw new InvalidOperationException($"{Name} a répondu autre chose que du JSON"); }
+                catch (JsonException) { throw new InvalidOperationException(Loc.F($"{Name} a répondu autre chose que du JSON")); }
             }
             throw new InvalidOperationException(Describe(response, text));
         }
@@ -74,10 +74,10 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
         {
             case HttpStatusCode.Unauthorized:
             case HttpStatusCode.Forbidden:
-                return $"{Name} refuse le jeton ou l'accès (vérifie le jeton et les droits de l'intégration)";
+                return Loc.F($"{Name} refuse le jeton ou l'accès (vérifie le jeton et les droits de l'intégration)");
             case HttpStatusCode.TooManyRequests:
                 var wait = response.Headers.RetryAfter?.Delta?.TotalSeconds;
-                return wait is > 0 ? $"{Name} limite le nombre de requêtes : réessaie dans {(int)Math.Ceiling(wait.Value)} s" : $"{Name} limite le nombre de requêtes : réessaie dans un instant";
+                return wait is > 0 ? Loc.F($"{Name} limite le nombre de requêtes : réessaie dans {(int)Math.Ceiling(wait.Value)} s") : Loc.F($"{Name} limite le nombre de requêtes : réessaie dans un instant");
         }
         string detail = "";
         try
@@ -86,7 +86,7 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
             detail = json?["err"]?.ToString() ?? json?["error"]?.ToString() ?? json?["message"]?.ToString() ?? "";
         }
         catch (JsonException) { /* corps non JSON */ }
-        return detail.Length > 0 ? $"{Name} : {detail}" : $"{Name} a répondu {(int)response.StatusCode}";
+        return detail.Length > 0 ? Loc.F($"{Name} : {detail}") : Loc.F($"{Name} a répondu {(int)response.StatusCode}");
     }
 
     /// <inheritdoc/>
@@ -109,7 +109,7 @@ public abstract class RestIntegrationBase : IntegrationBase, IDisposable
     {
         var text = RequireArgument(argument, format);
         var eq = text.IndexOf('=');
-        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException($"Écris {format}");
+        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException(Loc.F($"Écris {format}"));
         return (text[..eq].Trim(), text[(eq + 1)..].Trim());
     }
 }

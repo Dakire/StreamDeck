@@ -13,7 +13,7 @@ public partial class MainViewModel
     /// <summary>Accorde les raccourcis du système avec la configuration et annonce les refus (la raison est dans l'inspecteur du bouton).</summary>
     void SyncHotkeys()
     {
-        if (_hotkeys.Sync(_doc.Config) is > 0 and var refused) Notifier.Warning($"{refused} raccourci(s) global(aux) refusé(s) : voir l'inspecteur du bouton");
+        if (_hotkeys.Sync(_doc.Config) is > 0 and var refused) Notifier.Warning(Loc.F($"{refused} raccourci(s) global(aux) refusé(s) : voir l'inspecteur du bouton"));
     }
 
     void OnHotkeyPressed(int id)
@@ -40,7 +40,7 @@ public partial class MainViewModel
         if (!result.Ok && result.Outcome != ActionOutcome.Cancelled)
         {
             Log.Warn($"Raccourci global « {button.GlobalHotkey} » ({button.Label}) : {result.Message}");
-            SetStatus($"{button.Label} : {result.Message}");
+            SetStatus(Loc.F($"{button.Label} : {result.Message}"));
         }
     }
 }

@@ -72,8 +72,8 @@ public sealed partial class PropertiesViewModel
         if (info is not { IsData: true } || b == null) return;
         foreach (var option in info.Options ?? Array.Empty<WidgetOption>())
             WidgetFields.Add(new WidgetFieldViewModel(option.Key, option.Label, option.Placeholder, option.Hint, b.Option(option.Key), OnFieldChanged));
-        WidgetFields.Add(new WidgetFieldViewModel(WidgetOptionKeys.Interval, "Rafraîchissement (secondes)", info.RefreshSeconds.ToString(CultureInfo.InvariantCulture),
-            "Entre 1 et 3600. Les relevés s'arrêtent quand la page n'est plus affichée ou que le deck est masqué.", b.Option(WidgetOptionKeys.Interval), OnFieldChanged));
+        WidgetFields.Add(new WidgetFieldViewModel(WidgetOptionKeys.Interval, Loc.T("Rafraîchissement (secondes)"), info.RefreshSeconds.ToString(CultureInfo.InvariantCulture),
+            Loc.T("Entre 1 et 3600. Les relevés s'arrêtent quand la page n'est plus affichée ou que le deck est masqué."), b.Option(WidgetOptionKeys.Interval), OnFieldChanged));
     }
 
     /// <summary>Un champ de réglage change : brouillon (l'aperçu et l'enregistrement suivent le panneau) ; un intervalle hors limites est refusé avec un message.</summary>
@@ -84,7 +84,7 @@ public sealed partial class PropertiesViewModel
         if (field.Key == WidgetOptionKeys.Interval && text.Length > 0
             && !(int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var seconds) && seconds is >= 1 and <= 3600))
         {
-            field.Error = "Un nombre de secondes entre 1 et 3600";
+            field.Error = Loc.T("Un nombre de secondes entre 1 et 3600");
             DropDraft("opt:" + field.Key);
             return;
         }
@@ -98,17 +98,17 @@ public sealed partial class PropertiesViewModel
         foreach (var (mode, label, _) in WebInputModes.All)
         {
             var m = mode;
-            WebInputChoices.Add(new ChoiceViewModel(label, () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Input, WebInputModes.ForStorage(m)), "Interaction avec la page")));
+            WebInputChoices.Add(new ChoiceViewModel(label, () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Input, WebInputModes.ForStorage(m)), Loc.T("Interaction avec la page"))));
         }
         foreach (var n in AgendaCounts)
         {
             int count = n;
-            AgendaCountChoices.Add(new ChoiceViewModel(count.ToString(CultureInfo.InvariantCulture), () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Count, count.ToString(CultureInfo.InvariantCulture)), "Nombre d'événements")));
+            AgendaCountChoices.Add(new ChoiceViewModel(count.ToString(CultureInfo.InvariantCulture), () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Count, count.ToString(CultureInfo.InvariantCulture)), Loc.T("Nombre d'événements"))));
         }
         foreach (var n in AgendaDayChoices)
         {
             int days = n;
-            AgendaDaysChoices.Add(new ChoiceViewModel(days == 1 ? "Aujourd'hui" : $"{days} jours", () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Days, days.ToString(CultureInfo.InvariantCulture)), "Jours de l'agenda")));
+            AgendaDaysChoices.Add(new ChoiceViewModel(days == 1 ? Loc.T("Aujourd'hui") : Loc.F($"{days} jours"), () => ApplyNow(b => b.SetOption(WidgetOptionKeys.Days, days.ToString(CultureInfo.InvariantCulture)), Loc.T("Jours de l'agenda"))));
         }
     }
 
@@ -164,11 +164,11 @@ public sealed partial class PropertiesViewModel
         var (fitCols, fitRows) = TileSpans.Effective(slot.Position, cols, rows, Math.Max(1, _editor.Columns), Math.Max(1, _editor.Rows), Occupied);
         if (fitCols != cols || fitRows != rows)
         {
-            Notifier.Error($"Pas la place pour {cols} × {rows} : libère les cases à droite ou en dessous, ou choisis une taille plus petite.");
+            Notifier.Error(Loc.F($"Pas la place pour {cols} × {rows} : libère les cases à droite ou en dessous, ou choisis une taille plus petite."));
             RefreshWidgetSelection(_target);
             return;
         }
-        ApplyNow(b => { b.ColSpan = cols; b.RowSpan = rows; }, $"Taille {cols} × {rows}");
+        ApplyNow(b => { b.ColSpan = cols; b.RowSpan = rows; }, Loc.F($"Taille {cols} × {rows}"));
     }
 
     /// <summary>
@@ -185,20 +185,20 @@ public sealed partial class PropertiesViewModel
             Math.Max(1, _editor.Columns), Math.Max(1, _editor.Rows), Occupied);
         var current = _doc.Get(_place, _index)?.Span();
         if (current == (fitCols, fitRows)) return;
-        ApplyNow(b => { b.ColSpan = fitCols; b.RowSpan = fitRows; }, $"Taille {fitCols} × {fitRows}", "resize");
+        ApplyNow(b => { b.ColSpan = fitCols; b.RowSpan = fitRows; }, Loc.F($"Taille {fitCols} × {fitRows}"), "resize");
     }
 
-    partial void OnClockSecondsChanged(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Seconds, value ? "1" : null), value ? "Afficher les secondes" : "Masquer les secondes");
-    partial void OnClockDateChanged(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Date, value ? null : "0"), value ? "Afficher la date" : "Masquer la date");
-    partial void OnClockHour12Changed(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Hour12, value ? "1" : null), value ? "Heure sur 12 heures" : "Heure sur 24 heures");
+    partial void OnClockSecondsChanged(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Seconds, value ? "1" : null), value ? Loc.T("Afficher les secondes") : Loc.T("Masquer les secondes"));
+    partial void OnClockDateChanged(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Date, value ? null : "0"), value ? Loc.T("Afficher la date") : Loc.T("Masquer la date"));
+    partial void OnClockHour12Changed(bool value) => ApplyNow(b => b.SetOption(WidgetOptionKeys.Hour12, value ? "1" : null), value ? Loc.T("Heure sur 12 heures") : Loc.T("Heure sur 24 heures"));
 
     partial void OnWidgetUrlChanged(string value)
     {
         if (_loading) return;
-        if (value.Trim().Length == 0) { WidgetUrlError = ""; Draft("url", "Adresse de la page", b => b.SetOption(WidgetOptionKeys.Url, null)); return; }
-        if (!WidgetTypes.IsWebAddress(value, out _)) { WidgetUrlError = "Adresse non valide : commence par https:// (ou http://)"; DropDraft("url"); return; }
+        if (value.Trim().Length == 0) { WidgetUrlError = ""; Draft("url", Loc.T("Adresse de la page"), b => b.SetOption(WidgetOptionKeys.Url, null)); return; }
+        if (!WidgetTypes.IsWebAddress(value, out _)) { WidgetUrlError = Loc.T("Adresse non valide : commence par https:// (ou http://)"); DropDraft("url"); return; }
         WidgetUrlError = "";
-        Draft("url", "Adresse de la page", b => b.SetOption(WidgetOptionKeys.Url, value));
+        Draft("url", Loc.T("Adresse de la page"), b => b.SetOption(WidgetOptionKeys.Url, value));
     }
 }
 

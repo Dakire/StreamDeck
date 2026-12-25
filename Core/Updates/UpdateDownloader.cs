@@ -127,15 +127,15 @@ public sealed class UpdateDownloader
     public async Task<string> DownloadAsync(UpdateRepo repo, ReleaseInfo release, string flavor, string folder, IProgress<DownloadProgress>? progress, CancellationToken cancellation)
     {
         var (installer, checksums) = Select(release, flavor) ?? throw new InvalidOperationException(
-            $"La release {release.Tag} ne contient pas {InstallFlavor.SetupName(release.Version, flavor)} et checksums.txt : installation refusée.");
+            Loc.F($"La release {release.Tag} ne contient pas {InstallFlavor.SetupName(release.Version, flavor)} et checksums.txt : installation refusée."));
         foreach (var asset in new[] { installer, checksums })
-            if (!repo.IsAssetUrl(asset.Url, release.Tag)) throw new InvalidOperationException($"Adresse de téléchargement refusée : {asset.Name}");
-        if (installer.Size is <= 0 or > MaxInstallerBytes) throw new InvalidOperationException("Taille de l'installateur aberrante : installation refusée.");
+            if (!repo.IsAssetUrl(asset.Url, release.Tag)) throw new InvalidOperationException(Loc.F($"Adresse de téléchargement refusée : {asset.Name}"));
+        if (installer.Size is <= 0 or > MaxInstallerBytes) throw new InvalidOperationException(Loc.T("Taille de l'installateur aberrante : installation refusée."));
 
         Directory.CreateDirectory(folder);
         var sums = Encoding.UTF8.GetString(await GetBytesAsync(checksums.Url, ChecksumFile.MaxBytes, cancellation));
         var expected = ChecksumFile.Find(sums, installer.Name)
-            ?? throw new UpdateIntegrityException($"checksums.txt ne contient pas de somme pour {installer.Name} : installation refusée.");
+            ?? throw new UpdateIntegrityException(Loc.F($"checksums.txt ne contient pas de somme pour {installer.Name} : installation refusée."));
 
         var final = Path.Combine(folder, installer.Name);
         var part = final + ".part";
@@ -155,7 +155,7 @@ public sealed class UpdateDownloader
         if (new FileInfo(part).Length != installer.Size || actual != expected)
         {
             File.Delete(part);
-            throw new UpdateIntegrityException("Le fichier téléchargé ne correspond pas à la somme SHA-256 publiée : il a été supprimé, l'installation est refusée.");
+            throw new UpdateIntegrityException(Loc.T("Le fichier téléchargé ne correspond pas à la somme SHA-256 publiée : il a été supprimé, l'installation est refusée."));
         }
         File.Move(part, final, overwrite: true);
         return final;
@@ -167,7 +167,7 @@ public sealed class UpdateDownloader
         using var watch = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         watch.CancelAfter(_stall);
         try { return await action(watch); }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException("Le serveur ne répond plus."); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException(Loc.T("Le serveur ne répond plus.")); }
     }
 
     /// <summary>Télécharge l'installateur dans <paramref name="part"/>, en reprenant à la taille du fichier partiel s'il existe et que le serveur accepte <c>Range</c>.</summary>
@@ -182,7 +182,7 @@ public sealed class UpdateDownloader
         bool resumed = have > 0 && response.StatusCode == HttpStatusCode.PartialContent;
         if (!resumed) have = 0;                                        // le serveur a renvoyé le fichier entier (200) : on repart de zéro
         long total = (response.Content.Headers.ContentLength ?? asset.Size - have) + have;
-        if (total > MaxInstallerBytes || (total != asset.Size && response.Content.Headers.ContentLength != null)) throw new UpdateIntegrityException("La taille reçue ne correspond pas à celle de la release : installation refusée.");
+        if (total > MaxInstallerBytes || (total != asset.Size && response.Content.Headers.ContentLength != null)) throw new UpdateIntegrityException(Loc.T("La taille reçue ne correspond pas à celle de la release : installation refusée."));
 
         await using var source = await response.Content.ReadAsStreamAsync(cancellation);
         await using var file = new FileStream(part, resumed ? FileMode.Append : FileMode.Create, FileAccess.Write, FileShare.None, 81920, useAsync: true);
@@ -195,10 +195,10 @@ public sealed class UpdateDownloader
             await file.WriteAsync(buffer.AsMemory(0, read), cancellation);
             watch.CancelAfter(_stall);
             received += read;
-            if (received > MaxInstallerBytes) throw new InvalidOperationException("Fichier trop volumineux : téléchargement interrompu.");
+            if (received > MaxInstallerBytes) throw new InvalidOperationException(Loc.T("Fichier trop volumineux : téléchargement interrompu."));
             progress?.Report(new DownloadProgress(received, total));
         }
-        if (received < total) throw new IOException("Connexion coupée avant la fin du fichier.");
+        if (received < total) throw new IOException(Loc.T("Connexion coupée avant la fin du fichier."));
     }
 
     /// <summary>GET d'un petit fichier (checksums.txt), redirections contrôlées, taille bornée.</summary>
@@ -216,7 +216,7 @@ public sealed class UpdateDownloader
         async Task<byte[]> ReadAsync(CancellationToken token)
         {
             using var response = await SendFollowingAsync(url, null, token);
-            if (response.Content.Headers.ContentLength > max) throw new InvalidOperationException("checksums.txt trop volumineux");
+            if (response.Content.Headers.ContentLength > max) throw new InvalidOperationException(Loc.T("checksums.txt trop volumineux"));
             await using var stream = await response.Content.ReadAsStreamAsync(token);
             using var buffer = new MemoryStream();
             var chunk = new byte[4096];
@@ -224,7 +224,7 @@ public sealed class UpdateDownloader
             while ((read = await stream.ReadAsync(chunk, token)) > 0)
             {
                 buffer.Write(chunk, 0, read);
-                if (buffer.Length > max) throw new InvalidOperationException("checksums.txt trop volumineux");
+                if (buffer.Length > max) throw new InvalidOperationException(Loc.T("checksums.txt trop volumineux"));
             }
             return buffer.ToArray();
         }
@@ -245,15 +245,15 @@ public sealed class UpdateDownloader
             {
                 response.Dispose();
                 var next = location.IsAbsoluteUri ? location : new Uri(current, location);
-                if (!UpdateRepo.IsAllowedRedirect(next)) throw new InvalidOperationException($"Redirection refusée vers {next.Host} : téléchargement interrompu.");
+                if (!UpdateRepo.IsAllowedRedirect(next)) throw new InvalidOperationException(Loc.F($"Redirection refusée vers {next.Host} : téléchargement interrompu."));
                 current = next;
                 continue;
             }
             if (response.StatusCode is HttpStatusCode.OK or HttpStatusCode.PartialContent) return response;
             var code = (int)response.StatusCode;
             response.Dispose();
-            throw new HttpRequestException($"Le serveur a répondu {code}", null, (HttpStatusCode)code);
+            throw new HttpRequestException(Loc.F($"Le serveur a répondu {code}"), null, (HttpStatusCode)code);
         }
-        throw new InvalidOperationException("Trop de redirections : téléchargement interrompu.");
+        throw new InvalidOperationException(Loc.T("Trop de redirections : téléchargement interrompu."));
     }
 }

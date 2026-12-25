@@ -22,7 +22,7 @@ public static partial class WidgetFormat
     /// <summary>Octets en « 512 Mo », « 12,4 Go », « 1,2 To » (une décimale sous 100, sans au-dessus).</summary>
     public static string Bytes(double bytes, CultureInfo culture)
     {
-        string[] units = { "o", "Ko", "Mo", "Go", "To", "Po" };
+        string[] units = { Loc.T("o"), Loc.T("Ko"), Loc.T("Mo"), Loc.T("Go"), Loc.T("To"), Loc.T("Po") };
         int unit = 0;
         while (bytes >= 1024 && unit < units.Length - 1) { bytes /= 1024; unit++; }
         return (bytes >= 100 || unit == 0 ? bytes.ToString("0", culture) : bytes.ToString("0.0", culture)) + " " + units[unit];
@@ -32,7 +32,7 @@ public static partial class WidgetFormat
     public static string Duration(TimeSpan span, CultureInfo culture)
     {
         if (span < TimeSpan.Zero) span = TimeSpan.Zero;
-        if (span.TotalDays >= 1) return $"{((int)span.TotalDays).ToString(culture)} j {span.Hours.ToString(culture)} h";
+        if (span.TotalDays >= 1) return Loc.F($"{((int)span.TotalDays).ToString(culture)} j {span.Hours.ToString(culture)} h");
         if (span.TotalHours >= 1) return $"{((int)span.TotalHours).ToString(culture)} h {span.Minutes.ToString("00", culture)}";
         return $"{Math.Max(0, span.Minutes).ToString(culture)} min";
     }
@@ -82,20 +82,20 @@ public static partial class WidgetFormat
     {
         var bytes = await GetBytesAsync(context, uri, cancellation);
         try { return JsonNode.Parse(bytes); }
-        catch (System.Text.Json.JsonException) { throw new InvalidOperationException("La réponse n'est pas du JSON"); }
+        catch (System.Text.Json.JsonException) { throw new InvalidOperationException(Loc.T("La réponse n'est pas du JSON")); }
     }
 
     /// <summary>GET d'un document : http ou https seulement, délai de 10 s, réponse limitée à <paramref name="limit"/> octets (par défaut <see cref="MaxResponseBytes"/>).</summary>
     public static async Task<byte[]> GetBytesAsync(WidgetContext context, Uri uri, CancellationToken cancellation, int limit = MaxResponseBytes)
     {
-        if (uri.Scheme is not ("http" or "https")) throw new InvalidOperationException("L'adresse doit commencer par http:// ou https://");
+        if (uri.Scheme is not ("http" or "https")) throw new InvalidOperationException(Loc.T("L'adresse doit commencer par http:// ou https://"));
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(RequestTimeout);
         try
         {
             using var response = await context.Http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, timeout.Token);
-            if (!response.IsSuccessStatusCode) throw new InvalidOperationException($"Le serveur a répondu {(int)response.StatusCode}");
-            if (response.Content.Headers.ContentLength > limit) throw new InvalidOperationException("Réponse trop volumineuse");
+            if (!response.IsSuccessStatusCode) throw new InvalidOperationException(Loc.F($"Le serveur a répondu {(int)response.StatusCode}"));
+            if (response.Content.Headers.ContentLength > limit) throw new InvalidOperationException(Loc.T("Réponse trop volumineuse"));
             await using var stream = await response.Content.ReadAsStreamAsync(timeout.Token);
             using var buffer = new System.IO.MemoryStream();
             var chunk = new byte[8192];
@@ -103,11 +103,11 @@ public static partial class WidgetFormat
             while ((read = await stream.ReadAsync(chunk, timeout.Token)) > 0)
             {
                 buffer.Write(chunk, 0, read);
-                if (buffer.Length > limit) throw new InvalidOperationException("Réponse trop volumineuse");
+                if (buffer.Length > limit) throw new InvalidOperationException(Loc.T("Réponse trop volumineuse"));
             }
             return buffer.ToArray();
         }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException("Le serveur ne répond pas (délai dépassé)"); }
-        catch (HttpRequestException ex) { throw new InvalidOperationException("Serveur injoignable : " + ex.Message, ex); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException(Loc.T("Le serveur ne répond pas (délai dépassé)")); }
+        catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.T("Serveur injoignable : ") + ex.Message, ex); }
     }
 }

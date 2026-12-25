@@ -19,7 +19,7 @@ public sealed class DiscordRpcException : Exception
     /// <summary>Erreur de code <paramref name="code"/>.</summary>
     public DiscordRpcException(int code, string message) : base(message) { Code = code; }
     /// <summary>Erreur sans code.</summary>
-    public DiscordRpcException() : base("Erreur Discord") { }
+    public DiscordRpcException() : base(Loc.T("Erreur Discord")) { }
     /// <summary>Erreur sans code.</summary>
     public DiscordRpcException(string message) : base(message) { }
     /// <summary>Erreur sans code, avec sa cause.</summary>
@@ -126,7 +126,7 @@ internal sealed class DiscordIpc : IAsyncDisposable
     {
         int code = data?["code"] is JsonValue c && c.TryGetValue(out int n) ? n : 0;
         var text = data?["message"]?.ToString();
-        return new DiscordRpcException(code, string.IsNullOrWhiteSpace(text) ? "Discord a refusé la commande" : text);
+        return new DiscordRpcException(code, string.IsNullOrWhiteSpace(text) ? Loc.T("Discord a refusé la commande") : text);
     }
 
     async Task WriteAsync(int op, JsonObject payload, CancellationToken cancellation)
@@ -144,8 +144,8 @@ internal sealed class DiscordIpc : IAsyncDisposable
         }
         catch (Exception ex) when (ex is IOException or ObjectDisposedException)
         {
-            Close("Discord a fermé la connexion");
-            throw new DiscordRpcException("Discord a fermé la connexion", ex);
+            Close(Loc.T("Discord a fermé la connexion"));
+            throw new DiscordRpcException(Loc.T("Discord a fermé la connexion"), ex);
         }
         finally { _write.Release(); }
     }
@@ -153,7 +153,7 @@ internal sealed class DiscordIpc : IAsyncDisposable
     async Task ReadLoopAsync()
     {
         var header = new byte[8];
-        string reason = "Discord a fermé la connexion (Discord quitté ?)";
+        string reason = Loc.T("Discord a fermé la connexion (Discord quitté ?)");
         try
         {
             while (!_life.IsCancellationRequested)
@@ -161,7 +161,7 @@ internal sealed class DiscordIpc : IAsyncDisposable
                 await _stream.ReadExactlyAsync(header, _life.Token);
                 int op = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(0, 4));
                 int length = BinaryPrimitives.ReadInt32LittleEndian(header.AsSpan(4, 4));
-                if (length is < 0 or > MaxFrame) { reason = "Trame de Discord illisible"; break; }
+                if (length is < 0 or > MaxFrame) { reason = Loc.T("Trame de Discord illisible"); break; }
                 var body = new byte[length];
                 await _stream.ReadExactlyAsync(body, _life.Token);
                 JsonObject? message;
@@ -217,7 +217,7 @@ internal sealed class DiscordIpc : IAsyncDisposable
         await _life.CancelAsync();
         await _stream.DisposeAsync();
         try { await _reader; } catch (Exception ex) when (ex is IOException or ObjectDisposedException or OperationCanceledException) { /* déjà fermé */ }
-        Close("Connexion fermée");
+        Close(Loc.T("Connexion fermée"));
         _life.Dispose();
         _write.Dispose();
     }

@@ -14,8 +14,8 @@ public sealed record AudioDeviceQuery(AudioFlow? Flow, string Text)
 {
     static readonly (string Prefix, AudioFlow Flow)[] Prefixes =
     {
-        ("capture", AudioFlow.Capture), ("entree", AudioFlow.Capture), ("entrée", AudioFlow.Capture), ("micro", AudioFlow.Capture), ("in", AudioFlow.Capture),
-        ("render", AudioFlow.Render), ("sortie", AudioFlow.Render), ("lecture", AudioFlow.Render), ("out", AudioFlow.Render),
+        ("capture", AudioFlow.Capture), ("entree", AudioFlow.Capture), (Loc.T("entrée"), AudioFlow.Capture), ("micro", AudioFlow.Capture), ("in", AudioFlow.Capture),
+        ("render", AudioFlow.Render), (Loc.T("sortie"), AudioFlow.Render), ("lecture", AudioFlow.Render), ("out", AudioFlow.Render),
     };
 
     /// <summary>Découpe « sens:nom » (le sens est facultatif) ; lève <see cref="ArgumentException"/> si le nom est vide.</summary>
@@ -31,7 +31,7 @@ public sealed record AudioDeviceQuery(AudioFlow? Flow, string Text)
     }
 
     static AudioDeviceQuery Check(AudioDeviceQuery query) =>
-        query.Text.Length == 0 ? throw new ArgumentException("Indique le nom du périphérique audio (par exemple Focusrite)") : query;
+        query.Text.Length == 0 ? throw new ArgumentException(Loc.T("Indique le nom du périphérique audio (par exemple Focusrite)")) : query;
 
     /// <summary>Le périphérique visé parmi ceux du système. Lève <see cref="InvalidOperationException"/> (message lisible) s'il n'y en a aucun ou plusieurs.</summary>
     public AudioEndpoint Resolve(IReadOnlyList<AudioEndpoint> endpoints)
@@ -47,13 +47,13 @@ public sealed record AudioDeviceQuery(AudioFlow? Flow, string Text)
         }
         if (matches.Count == 1) return matches[0];
         if (matches.Count == 0)
-            throw new InvalidOperationException($"Aucun périphérique audio ne correspond à « {Text} » (commande « Lister » pour voir les noms)");
-        throw new InvalidOperationException($"Plusieurs périphériques correspondent à « {Text} » : {Describe(matches)}. Précise le nom, ou « capture: » / « render: »");
+            throw new InvalidOperationException(Loc.F($"Aucun périphérique audio ne correspond à « {Text} » (commande « Lister » pour voir les noms)"));
+        throw new InvalidOperationException(Loc.F($"Plusieurs périphériques correspondent à « {Text} » : {Describe(matches)}. Précise le nom, ou « capture: » / « render: »"));
     }
 
     /// <summary>Liste lisible : « Sortie : Haut-parleurs (Focusrite) ; Entrée : Micro (Focusrite) ».</summary>
     public static string Describe(IEnumerable<AudioEndpoint> endpoints) =>
-        string.Join(" ; ", endpoints.Select(e => (e.Flow == AudioFlow.Capture ? "Entrée : " : "Sortie : ") + e.Name));
+        string.Join(" ; ", endpoints.Select(e => (e.Flow == AudioFlow.Capture ? Loc.T("Entrée : ") : Loc.T("Sortie : ")) + e.Name));
 }
 
 /// <summary>Argument d'une commande « audiodevice » : « périphérique » ou « périphérique=niveau ».</summary>
@@ -64,9 +64,9 @@ public static class AudioDeviceSyntax
     {
         var text = args?.Trim() ?? "";
         var eq = text.LastIndexOf('=');
-        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException("Écris périphérique=niveau, par exemple Focusrite=50 ou capture:Focusrite=+5");
+        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException(Loc.T("Écris périphérique=niveau, par exemple Focusrite=50 ou capture:Focusrite=+5"));
         var level = text[(eq + 1)..].Trim();
-        if (!TryParseLevel(level, 0, out _)) throw new ArgumentException("Le niveau doit être un nombre de 0 à 100 (ou +5, -5)");
+        if (!TryParseLevel(level, 0, out _)) throw new ArgumentException(Loc.T("Le niveau doit être un nombre de 0 à 100 (ou +5, -5)"));
         return (AudioDeviceQuery.Parse(text[..eq]), level);
     }
 

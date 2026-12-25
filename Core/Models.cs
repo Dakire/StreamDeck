@@ -20,6 +20,9 @@ public class DeckConfig
     /// </summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? LogLevel { get; set; }
+    /// <summary>Langue de l'interface (« fr », « en »…) ; absente = langue de Windows (ADR 0047). Lue au démarrage.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Language { get; set; }
     /// <summary>true = plein écran sur l'écran cible ; false = fenêtre (utile pour tester).</summary>
     public bool Fullscreen { get; set; } = true;
     /// <summary>true = reste au-dessus des autres fenêtres. Par défaut non.</summary>
@@ -127,7 +130,7 @@ public class IntegrationConfig
 public class DeckProfile
 {
     /// <summary>Nom unique (sans distinction de casse), visé par les actions « profile ».</summary>
-    public string Name { get; set; } = "Profil";
+    public string Name { get; set; } = Loc.T("Profil");
     /// <summary>Colonnes / lignes de ce profil (format de l'appareil). 0 = réglage global de la configuration.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public int Columns { get; set; }
@@ -145,7 +148,7 @@ public class DeckProfile
 public class DeckPage
 {
     /// <summary>Nom unique dans le profil, visé par les actions « page ».</summary>
-    public string Name { get; set; } = "Page";
+    public string Name { get; set; } = Loc.T("Page");
     /// <summary>Page non listée dans la barre d'onglets (accessible via une action "page").</summary>
     public bool Hidden { get; set; }
     /// <summary>Cases dans l'ordre de la grille. Une case <see cref="DeckButton.Blank"/> est un emplacement vide.</summary>

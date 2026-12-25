@@ -98,8 +98,8 @@ public sealed class RemoteService : IDisposable
             {
                 Urls = Array.Empty<string>();
                 Error = ex is SocketException { SocketErrorCode: SocketError.AddressAlreadyInUse or SocketError.AccessDenied }
-                    ? $"Le port {_applied.Port} est déjà pris par un autre programme : choisis-en un autre."
-                    : "La télécommande n'a pas pu démarrer : " + ex.Message;
+                    ? Loc.F($"Le port {_applied.Port} est déjà pris par un autre programme : choisis-en un autre.")
+                    : Loc.T("La télécommande n'a pas pu démarrer : ") + ex.Message;
                 Log.Error("Télécommande non démarrée", ex);
             }
         }
@@ -127,7 +127,7 @@ public sealed class RemoteService : IDisposable
 
     void OnPaired(RemotePhone phone) => _ui.BeginInvoke(() =>
     {
-        Notifier.Success($"« {phone.Name} » peut maintenant piloter le deck");
+        Notifier.Success(Loc.F($"« {phone.Name} » peut maintenant piloter le deck"));
         Changed?.Invoke();
     });
 

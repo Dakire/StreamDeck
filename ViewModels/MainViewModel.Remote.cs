@@ -20,7 +20,7 @@ public partial class MainViewModel
 
     /// <summary>Raison pour laquelle le téléphone ne peut pas agir, ou null.</summary>
     string? RemoteBlocked =>
-        IsEdit ? "Le deck est en cours de modification sur le PC." : HasDialog ? "Une question attend une réponse sur le PC." : null;
+        IsEdit ? Loc.T("Le deck est en cours de modification sur le PC.") : HasDialog ? Loc.T("Une question attend une réponse sur le PC.") : null;
 
     /// <summary>Vue à envoyer au téléphone.</summary>
     internal RemoteView RemoteSnapshot() => new()
@@ -77,12 +77,12 @@ public partial class MainViewModel
         var (label, value, detail, progress) = widget switch
         {
             ClockWidgetViewModel c => (null, c.Time, c.ShowDate ? c.Date : null, null),
-            AgendaWidgetViewModel a => ("Agenda", null, a.HasStatus ? a.Status : string.Join('\n', a.Entries.Take(4).Select(e => $"{e.When}  {e.Title}")), null),
+            AgendaWidgetViewModel a => (Loc.T("Agenda"), null, a.HasStatus ? a.Status : string.Join('\n', a.Entries.Take(4).Select(e => $"{e.When}  {e.Title}")), null),
             SystemMeterWidgetViewModel s => (s.Title, s.HasReading ? s.Headline : null, s.HasStatus ? s.Status : s.Detail, s.HasReading ? Share(s.Percent) : null),
             DataWidgetViewModel d => (d.Title, d.HasReading ? d.Headline : null, d.HasStatus ? d.Status : d.Detail, d.HasReading ? Share(d.Percent) : null),
             LevelWidgetViewModel v => (v.ShortTitle, v.HasReading ? LevelText(v) : null, v.HasStatus ? v.Status : null, v.HasReading ? Share(v.Level) : null),
-            MixerWidgetViewModel m => ("Mixage", null, string.Join('\n', m.Channels.Select(c => $"{c.ShortTitle} : {(c.HasReading ? LevelText(c) : "indisponible")}")), null),
-            WebWidgetViewModel w => (w.Button.Label.Length > 0 ? w.Button.Label : w.Title, null, "Page web visible sur le PC", null),
+            MixerWidgetViewModel m => (Loc.T("Mixage"), null, string.Join('\n', m.Channels.Select(c => Loc.F($"{c.ShortTitle} : {(c.HasReading ? LevelText(c) : Loc.T("indisponible"))}"))), null),
+            WebWidgetViewModel w => (w.Button.Label.Length > 0 ? w.Button.Label : w.Title, null, Loc.T("Page web visible sur le PC"), null),
             _ => ((string?)widget.AccessibleName, (string?)null, (string?)null, (double?)null),
         };
         return new RemoteTile
@@ -92,7 +92,7 @@ public partial class MainViewModel
         };
     }
 
-    static string LevelText(LevelWidgetViewModel level) => level.IsMuted ? "Muet" : $"{level.Level} %";
+    static string LevelText(LevelWidgetViewModel level) => level.IsMuted ? Loc.T("Muet") : $"{level.Level} %";
 
     static double? Share(double? percent) => percent is { } p && double.IsFinite(p) ? Math.Round(Math.Clamp(p / 100, 0, 1), 2) : null;
 

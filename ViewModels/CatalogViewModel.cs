@@ -28,7 +28,7 @@ public sealed partial class CatalogItemViewModel : ObservableObject
     /// <summary>Étoile pleine ou vide selon l'état favori.</summary>
     public SymbolRegular FavoriteGlyph => IsFavorite ? SymbolRegular.Star24 : SymbolRegular.StarOff24;
     /// <summary>Nom accessible du bouton favori, qui dit ce que fait le prochain appui.</summary>
-    public string FavoriteName => IsFavorite ? $"Retirer {Name} des favoris" : $"Ajouter {Name} aux favoris";
+    public string FavoriteName => IsFavorite ? Loc.F($"Retirer {Name} des favoris") : Loc.F($"Ajouter {Name} aux favoris");
     /// <summary>Ligne sous le nom : la description, précédée de la catégorie dans les résultats d'une recherche (toutes catégories mêlées).</summary>
     public string Subtitle { get; }
     /// <summary>État de l'intégration visée (« Non connectée », « Désactivée »), ou null.</summary>
@@ -36,7 +36,7 @@ public sealed partial class CatalogItemViewModel : ObservableObject
     /// <summary>true si un état d'intégration est affiché.</summary>
     public bool HasStatus => Status != null;
     /// <summary>Nom accessible de la ligne : nom, description et état éventuel.</summary>
-    public string AutomationName => Status == null ? $"{Name} — {Description}" : $"{Name} — {Description} (intégration {Status.ToLowerInvariant()})";
+    public string AutomationName => Status == null ? $"{Name} — {Description}" : Loc.F($"{Name} — {Description} (intégration {Status.ToLowerInvariant()})");
     /// <summary>Ajoute ou retire l'action des favoris.</summary>
     public ICommand ToggleFavoriteCommand { get; }
     /// <summary>Choisit l'action (toucher d'une ligne du panneau d'actions du deck) : le propriétaire la pose dans la case visée.</summary>
@@ -72,7 +72,7 @@ public sealed partial class CatalogSectionViewModel : ObservableObject
     public ObservableCollection<CatalogItemViewModel> Items { get; } = new();
     [ObservableProperty] bool _isExpanded;
     /// <summary>Nombre d'actions, affiché à côté du titre.</summary>
-    public string CountText => Items.Count == 1 ? "1 action" : $"{Items.Count} actions";
+    public string CountText => Items.Count == 1 ? Loc.T("1 action") : Loc.F($"{Items.Count} actions");
     /// <summary>Nom accessible de l'en-tête : titre et nombre d'actions.</summary>
     public string AutomationName => $"{Title}, {CountText}";
 
@@ -86,8 +86,8 @@ public sealed partial class CatalogSectionViewModel : ObservableObject
 /// <summary>Catalogue d'actions : favoris, récents, catégories repliables et recherche instantanée.</summary>
 public sealed partial class CatalogViewModel : ObservableObject
 {
-    const string FavoritesTitle = "Favoris";
-    const string RecentsTitle = "Récemment utilisées";
+    static string FavoritesTitle => Loc.T("Favoris");
+    static string RecentsTitle => Loc.T("Récemment utilisées");
 
     readonly DeckDocument _doc;
     // État replié / déplié conservé pendant la session, par section
@@ -110,7 +110,7 @@ public sealed partial class CatalogViewModel : ObservableObject
     readonly Func<CatalogAction, string?>? _status;
 
     /// <summary>Titre de la section des résultats d'une recherche, triés par pertinence.</summary>
-    public const string ResultsTitle = "Meilleurs résultats";
+    public static string ResultsTitle => Loc.T("Meilleurs résultats");
 
     /// <summary>
     /// Catalogue de l'éditeur ; les favoris et récents sont lus dans le document. <paramref name="status"/> : état de l'intégration visée par une entrée
@@ -169,8 +169,8 @@ public sealed partial class CatalogViewModel : ObservableObject
             }
 
             HasResults = Sections.Count > 0;
-            ResultsText = !searching ? "" : matches.Count == 0 ? $"Aucune action ne correspond à « {Search.Trim()} »"
-                : matches.Count == 1 ? "1 action trouvée" : $"{matches.Count} actions trouvées";
+            ResultsText = !searching ? "" : matches.Count == 0 ? Loc.F($"Aucune action ne correspond à « {Search.Trim()} »")
+                : matches.Count == 1 ? Loc.T("1 action trouvée") : Loc.F($"{matches.Count} actions trouvées");
         }
         finally { _refreshing = false; }
     }

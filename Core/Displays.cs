@@ -17,9 +17,9 @@ public sealed record DisplayInfo(int Index, string Device, PixelRect Bounds, Pix
     /// <summary>true si l'écran est plus haut que large.</summary>
     public bool IsPortrait => Height > Width;
     /// <summary>Nom affiché : « Écran 2 », « Écran 1 (principal) ».</summary>
-    public string Name => Primary ? $"Écran {Index + 1} (principal)" : $"Écran {Index + 1}";
+    public string Name => Primary ? Loc.F($"Écran {Index + 1} (principal)") : Loc.F($"Écran {Index + 1}");
     /// <summary>Résolution affichée : « 1920×1080 », avec « portrait » le cas échéant.</summary>
-    public string Resolution => $"{Width}×{Height}" + (IsPortrait ? " portrait" : "");
+    public string Resolution => $"{Width}×{Height}" + (IsPortrait ? Loc.T(" portrait") : "");
     /// <summary>Nom et résolution, pour les listes de choix.</summary>
     public override string ToString() => $"{Name} · {Resolution}";
 }
@@ -74,10 +74,10 @@ public static class DisplayResolver
         var target = Resolve(displays, monitor, device);
         if (target == null)
             return auto
-                ? ("Aucun écran secondaire — le deck s'affiche en fenêtre", false)
-                : ($"Écran {Math.Max(monitor, 0) + 1} absent — le deck reste sur l'écran courant", false);
+                ? (Loc.T("Aucun écran secondaire — le deck s'affiche en fenêtre"), false)
+                : (Loc.F($"Écran {Math.Max(monitor, 0) + 1} absent — le deck reste sur l'écran courant"), false);
         if (!string.IsNullOrEmpty(device) && !string.Equals(target.Device, device, StringComparison.OrdinalIgnoreCase))
-            return ($"{target} — écran mémorisé absent, celui-ci le remplace", true);
-        return ($"{target} — connecté{(auto ? " (automatique)" : "")}", true);
+            return (Loc.F($"{target} — écran mémorisé absent, celui-ci le remplace"), true);
+        return (Loc.F($"{target} — connecté{(auto ? Loc.T(" (automatique)") : "")}"), true);
     }
 }

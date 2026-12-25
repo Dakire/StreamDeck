@@ -24,12 +24,12 @@ public partial class EditorViewModel
     /// <summary>Texte de la barre de sélection : « 3 boutons sélectionnés ».</summary>
     public string MultiSelectionText => _multi.Count switch
     {
-        0 => "Touche les boutons à sélectionner",
-        1 => "1 bouton sélectionné",
-        var n => $"{n} boutons sélectionnés",
+        0 => Loc.T("Touche les boutons à sélectionner"),
+        1 => Loc.T("1 bouton sélectionné"),
+        var n => Loc.F($"{n} boutons sélectionnés"),
     };
     /// <summary>Libellé du bouton du mode édition.</summary>
-    public string MultiSelectLabel => IsMultiSelect ? "Fin de la sélection" : "Sélectionner";
+    public string MultiSelectLabel => IsMultiSelect ? Loc.T("Fin de la sélection") : Loc.T("Sélectionner");
 
     /// <summary>true si ce bouton fait partie de la sélection multiple.</summary>
     public bool IsInMultiSelection(int index) => _multi.Contains(index);
@@ -99,7 +99,7 @@ public partial class EditorViewModel
         if (!_doc.ClearButtons(Place, _multi).Ok) return;
         AfterGroupOp();
         SelectIndex(-1);
-        Notifier.Success(n == 1 ? "1 bouton supprimé" : $"{n} boutons supprimés", "Annuler", () => _doc.Undo());
+        Notifier.Success(n == 1 ? Loc.T("1 bouton supprimé") : Loc.F($"{n} boutons supprimés"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     [RelayCommand(CanExecute = nameof(HasMultiSelection))]
@@ -110,7 +110,7 @@ public partial class EditorViewModel
         var before = _multi.ToList();
         if (!_doc.DuplicateButtons(Place, _multi).Ok) return;
         AfterGroupOp(before);
-        Notifier.Success(n == 1 ? "1 bouton dupliqué" : $"{n} boutons dupliqués", "Annuler", () => _doc.Undo());
+        Notifier.Success(n == 1 ? Loc.T("1 bouton dupliqué") : Loc.F($"{n} boutons dupliqués"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     [RelayCommand(CanExecute = nameof(HasMultiSelection))]
@@ -119,7 +119,7 @@ public partial class EditorViewModel
         SyncMultiPlace();
         if (!_doc.CopyButtons(Place, _multi)) return;
         NotifyHistory();
-        Notifier.Info(_multi.Count == 1 ? "1 bouton copié" : $"{_multi.Count} boutons copiés : « Coller » les pose à partir de la case choisie");
+        Notifier.Info(_multi.Count == 1 ? Loc.T("1 bouton copié") : Loc.F($"{_multi.Count} boutons copiés : « Coller » les pose à partir de la case choisie"));
     }
 
     /// <summary>Donne cette couleur à tous les boutons sélectionnés (une étape d'annulation).</summary>
@@ -131,7 +131,7 @@ public partial class EditorViewModel
         if (!_doc.RecolorButtons(Place, _multi, color).Ok) return;
         AfterGroupOp(before);
         Properties.Show(_selectedIndex >= 0 ? Place : null, _selectedIndex);
-        Notifier.Success(n == 1 ? "Couleur changée" : $"Couleur de {n} boutons changée", "Annuler", () => _doc.Undo());
+        Notifier.Success(n == 1 ? Loc.T("Couleur changée") : Loc.F($"Couleur de {n} boutons changée"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Envoie les boutons sélectionnés vers une autre grille, dans ses premières cases libres.</summary>
@@ -140,9 +140,9 @@ public partial class EditorViewModel
         SyncMultiPlace();
         int n = _multi.Count;
         var r = _doc.MoveButtonsTo(Place, _multi, destination);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Déplacement impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Déplacement impossible")); return; }
         AfterGroupOp();
         SelectIndex(-1);
-        Notifier.Success(n == 1 ? $"1 bouton déplacé vers « {destinationName} »" : $"{n} boutons déplacés vers « {destinationName} »", "Annuler", () => _doc.Undo());
+        Notifier.Success(n == 1 ? Loc.F($"1 bouton déplacé vers « {destinationName} »") : Loc.F($"{n} boutons déplacés vers « {destinationName} »"), Loc.T("Annuler"), () => _doc.Undo());
     }
 }

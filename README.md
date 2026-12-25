@@ -298,6 +298,7 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `Version` | Version du format (`2`) | `2` |
 | `Monitor` | Index de l'écran, `-1` = premier écran secondaire | `-1` |
 | `MonitorDevice` | Identifiant Windows de l'écran choisi (`\\.\DISPLAY2`), prioritaire sur `Monitor` dont l'index change au rebranchement ; facultatif | absent |
+| `Language` | Langue de l'interface : `fr` ou `en` ; absente = langue de Windows (anglais si elle n'est pas proposée). S'applique au prochain démarrage ; facultatif | absent |
 | `LogLevel` | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = normal. La variable `STREAMDAK_LOG_LEVEL` reste prioritaire ; facultatif | absent |
 | `Fullscreen` | Plein écran sur l'écran cible | `true` |
 | `AlwaysOnTop` | Reste au-dessus des autres fenêtres | `false` |
@@ -365,7 +366,7 @@ sauf `Pages` qui descend dans `Profiles[].Pages`. Les nouvelles clés sont facul
 Chaque étape a un délai maximal (5 s pour le clavier, 10 s pour `http` et `focus`, 15 s pour lancer un programme ;
 aucun pour `delay` et `timer`). La première étape en échec arrête la séquence, et la touche affiche une alerte.
 
-**Titres dynamiques** : `{time}` (heure), `{date}` (date), `{time:HH:mm:ss}`, `{date:dddd d MMMM}` (formats .NET, en français) et
+**Titres dynamiques** : `{time}` (heure), `{date}` (date), `{time:HH:mm:ss}`, `{date:dddd d MMMM}` (formats .NET, dans la langue de l'interface) et
 `{timer}` (temps restant du minuteur du bouton). Le titre enregistré ne change pas ; seul l'affichage est calculé.
 Un bouton sans action dont le titre contient `{time}` ou `{date}` sert d'horloge.
 
@@ -417,7 +418,7 @@ animations coupées par le réglage StreamDak ou celui de Windows.
 
 - Pas de périphérique matériel : StreamDak n'est pas un pilote de Stream Deck Elgato. Le « périphérique » est l'écran du deck.
 - Plugins : seulement du code local posé par l'utilisateur dans `plugins\` (jamais téléchargé), exécuté avec ses droits (voir `docs/plugins.md`).
-- Pas de traduction : l'interface est en français, il n'y a pas de sélecteur de langue.
+- Langues : français et anglais (Paramètres › Apparence › Langue). Le journal et les rapports de plantage restent en français.
 - Les profils par application se basent sur le nom du programme au premier plan, signalé par un événement Windows (un relevé de contrôle toutes les 5 s).
 - Le glisser-déposer tactile dépend de la prise en charge de Windows ; le presse-papiers interne et `Alt+flèches` / le menu *Déplacer* offrent des alternatives.
 - La touche Menu (ou Maj+F10) n'ouvre pas le menu d'une case : le deck ne prend jamais le focus clavier. Clic droit, appui long, ou bouton **Case** du dock en mode édition.

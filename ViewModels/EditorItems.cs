@@ -26,9 +26,9 @@ public sealed partial class PageTabViewModel : ObservableObject
     [ObservableProperty] bool _isSelected;
     [ObservableProperty] bool _isDropTarget;
     /// <summary>Texte de l'onglet.</summary>
-    public string Display => Hidden ? Name + " (masquée)" : Name;
+    public string Display => Hidden ? Name + Loc.T(" (masquée)") : Name;
     /// <summary>Nom accessible de l'onglet.</summary>
-    public string AutomationName => Hidden ? $"Page {Name}, masquée dans les onglets du deck" : $"Page {Name}";
+    public string AutomationName => Hidden ? Loc.F($"Page {Name}, masquée dans les onglets du deck") : Loc.F($"Page {Name}");
 }
 
 /// <summary>Élément du fil d'Ariane (profil › page › dossiers) au-dessus de la grille de l'éditeur.</summary>
@@ -60,7 +60,7 @@ public sealed class ProfileItemViewModel
     /// <summary>Détail affiché sous le nom (format de grille, application associée).</summary>
     public string Detail { get; init; } = "";
     /// <summary>Texte de la liste, avec la mention du profil actif.</summary>
-    public string Display => IsActive ? Name + "  (actif sur le deck)" : Name;
+    public string Display => IsActive ? Name + Loc.T("  (actif sur le deck)") : Name;
     /// <summary>Texte affiché par la liste déroulante.</summary>
     public override string ToString() => Display;
 }
@@ -98,7 +98,7 @@ public sealed record ScreenChoice(int Monitor, string Text, string? Device = nul
                        ?? (c.MonitorDevice == null ? list.FirstOrDefault(s => s.Monitor == c.Monitor) : null);
         if (selected == null)
         {
-            selected = new ScreenChoice(c.Monitor, $"Écran {c.Monitor + 1} (absent)", c.MonitorDevice);
+            selected = new ScreenChoice(c.Monitor, Loc.F($"Écran {c.Monitor + 1} (absent)"), c.MonitorDevice);
             list.Add(selected);
         }
         return (list, selected);

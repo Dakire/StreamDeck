@@ -297,7 +297,7 @@ public static class AppHost
     {
         if (!options.Simulate) return WindowsPlatform.Create();
         var sim = new SimulatedPlatform();
-        sim.Performed += what => Application.Current?.Dispatcher.BeginInvoke(() => Notifier.Info("Simulation : " + what));
+        sim.Performed += what => Application.Current?.Dispatcher.BeginInvoke(() => Notifier.Info(Loc.T("Simulation : ") + what));
         return sim.Services;
     }
 }

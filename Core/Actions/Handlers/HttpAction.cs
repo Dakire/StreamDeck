@@ -19,10 +19,10 @@ public sealed class HttpAction : ActionHandler
     public override async Task<string?> ExecuteAsync(DeckAction action, StepContext context, CancellationToken cancellation)
     {
         if (!Uri.TryCreate(action.Value.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
-            throw new InvalidOperationException("L'adresse doit commencer par http:// ou https://");
+            throw new InvalidOperationException(Loc.T("L'adresse doit commencer par http:// ou https://"));
         // Valeur masquée à l'export (AUDIT-3 7.4) : rien n'est envoyé à une adresse factice
-        if (ExportRedactor.HasMarker(action)) throw new InvalidOperationException("Adresse ou jeton masqué à l'export : ressaisis-le dans le bouton");
-        if (!HttpHeaderSpec.IsValidMethod(action.Method)) throw new InvalidOperationException("Méthode non acceptée : GET, POST, PUT, PATCH ou DELETE");
+        if (ExportRedactor.HasMarker(action)) throw new InvalidOperationException(Loc.T("Adresse ou jeton masqué à l'export : ressaisis-le dans le bouton"));
+        if (!HttpHeaderSpec.IsValidMethod(action.Method)) throw new InvalidOperationException(Loc.T("Méthode non acceptée : GET, POST, PUT, PATCH ou DELETE"));
         if (!HttpHeaderSpec.TryParse(action.Headers, out var headers, out var why)) throw new InvalidOperationException(why);
         var method = string.IsNullOrWhiteSpace(action.Method) ? (string.IsNullOrEmpty(action.Args) ? HttpMethod.Get : HttpMethod.Post) : new HttpMethod(action.Method.Trim().ToUpperInvariant());
         using var request = new HttpRequestMessage(method, uri);
@@ -45,9 +45,9 @@ public sealed class HttpAction : ActionHandler
         }
         using var response = await context.Services.Http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
         if ((int)response.StatusCode is >= 300 and < 400)
-            throw new InvalidOperationException($"Le serveur a répondu {(int)response.StatusCode} (redirection) : StreamDak ne suit pas les redirections. Indique directement l'adresse finale.");
+            throw new InvalidOperationException(Loc.F($"Le serveur a répondu {(int)response.StatusCode} (redirection) : StreamDak ne suit pas les redirections. Indique directement l'adresse finale."));
         if (!response.IsSuccessStatusCode)
-            throw new InvalidOperationException($"Le serveur a répondu {(int)response.StatusCode} {response.ReasonPhrase}");
+            throw new InvalidOperationException(Loc.F($"Le serveur a répondu {(int)response.StatusCode} {response.ReasonPhrase}"));
         return null;
     }
 }

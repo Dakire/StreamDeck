@@ -107,6 +107,6 @@ public static class LongTask
             if (LastLogged.TryGetValue(name, out var last) && now - last < 5_000) return;
             LastLogged[name] = now;
         }
-        Sink($"Tâche longue : {name} a pris {elapsed.TotalMilliseconds:0} ms");
+        Sink(Loc.F($"Tâche longue : {name} a pris {elapsed.TotalMilliseconds:0} ms"));
     }
 }

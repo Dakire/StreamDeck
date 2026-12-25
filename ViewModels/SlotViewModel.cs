@@ -13,8 +13,8 @@ public partial class SlotViewModel : ObservableObject
     [ObservableProperty] bool _isEmpty = true;
     [ObservableProperty] bool _isFolder;
     [ObservableProperty] TileFaceData _face = TileFaceData.Empty;
-    [ObservableProperty] string _automationName = "Case vide";
-    [ObservableProperty] string _tooltip = "Case vide";
+    [ObservableProperty] string _automationName = Loc.T("Case vide");
+    [ObservableProperty] string _tooltip = Loc.T("Case vide");
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasIssue), nameof(IssueSymbol))] Severity? _issue;
     [ObservableProperty] string _issueText = "";
     [ObservableProperty] bool _isDropTarget;

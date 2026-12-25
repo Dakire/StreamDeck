@@ -36,32 +36,32 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
     /// <inheritdoc/>
     public override string Icon => "People24";
     /// <inheritdoc/>
-    public override string Help => "Dans Teams : Paramètres › Confidentialité › Gérer l'API › Activer l'API. Puis clique sur « Associer à Teams » ici et accepte la demande dans Teams. Les commandes n'agissent que pendant une réunion.";
+    public override string Help => Loc.T("Dans Teams : Paramètres › Confidentialité › Gérer l'API › Activer l'API. Puis clique sur « Associer à Teams » ici et accepte la demande dans Teams. Les commandes n'agissent que pendant une réunion.");
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("port", "Port", SettingKind.Number, "8124"),
-        new SettingField("token", "Jeton d'association", SettingKind.Secret, null, "Rempli par le bouton « Associer à Teams »."),
+        new SettingField("port", Loc.T("Port"), SettingKind.Number, "8124"),
+        new SettingField("token", Loc.T("Jeton d'association"), SettingKind.Secret, null, Loc.T("Rempli par le bouton « Associer à Teams ».")),
     };
 
     /// <inheritdoc/>
-    public string PairLabel => "Associer à Teams";
+    public string PairLabel => Loc.T("Associer à Teams");
     /// <inheritdoc/>
-    public string PairHelp => "Clique sur « Associer à Teams », puis accepte la demande qui s'affiche dans Teams (30 secondes).";
+    public string PairHelp => Loc.T("Clique sur « Associer à Teams », puis accepte la demande qui s'affiche dans Teams (30 secondes).");
     /// <inheritdoc/>
     public string PairedSecretField => "token";
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("mute", "Micro", "Coupe ou rétablit le micro ; le voyant est plein quand il est coupé.", null, false, "muted", "MicOff24", "#6264A7"),
-        new IntegrationCommand("camera", "Caméra", "Active ou coupe la caméra ; le voyant est plein quand elle est allumée.", null, false, "camera", "Video24", "#6264A7"),
-        new IntegrationCommand("hand", "Lever la main", "Lève ou baisse la main.", null, false, "hand", "HandLeft24", "#6264A7"),
-        new IntegrationCommand("blur", "Flou d'arrière-plan", "Active ou coupe le flou d'arrière-plan.", null, false, "blur", "PersonCircle24", "#6264A7"),
-        new IntegrationCommand("record", "Enregistrement", "Démarre ou arrête l'enregistrement de la réunion.", null, false, "recording", "Record24", "#BE123C"),
-        new IntegrationCommand("react", "Réaction", "Envoie une réaction.", "applause, laugh, like, love ou wow", true, null, "Emoji24", "#6264A7"),
-        new IntegrationCommand("leave", "Quitter la réunion", "Raccroche.", null, false, null, "CallEnd24", "#BE123C"),
+        new IntegrationCommand("mute", Loc.T("Micro"), Loc.T("Coupe ou rétablit le micro ; le voyant est plein quand il est coupé."), null, false, "muted", "MicOff24", "#6264A7"),
+        new IntegrationCommand("camera", Loc.T("Caméra"), Loc.T("Active ou coupe la caméra ; le voyant est plein quand elle est allumée."), null, false, "camera", "Video24", "#6264A7"),
+        new IntegrationCommand("hand", Loc.T("Lever la main"), Loc.T("Lève ou baisse la main."), null, false, "hand", "HandLeft24", "#6264A7"),
+        new IntegrationCommand("blur", Loc.T("Flou d'arrière-plan"), Loc.T("Active ou coupe le flou d'arrière-plan."), null, false, "blur", "PersonCircle24", "#6264A7"),
+        new IntegrationCommand("record", Loc.T("Enregistrement"), Loc.T("Démarre ou arrête l'enregistrement de la réunion."), null, false, "recording", "Record24", "#BE123C"),
+        new IntegrationCommand("react", Loc.T("Réaction"), Loc.T("Envoie une réaction."), Loc.T("applause, laugh, like, love ou wow"), true, null, "Emoji24", "#6264A7"),
+        new IntegrationCommand("leave", Loc.T("Quitter la réunion"), Loc.T("Raccroche."), null, false, null, "CallEnd24", "#BE123C"),
     };
 
     static readonly Dictionary<string, string> Actions = new(StringComparer.OrdinalIgnoreCase)
@@ -78,13 +78,13 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
     protected override async Task ConnectCoreAsync(IntegrationSettings settings, CancellationToken cancellation)
     {
         var token = settings.Secret("token");
-        if (token.Length == 0) throw new InvalidOperationException("StreamDak n'est pas encore associé à Teams : clique sur « Associer à Teams » dans les réglages");
+        if (token.Length == 0) throw new InvalidOperationException(Loc.T("StreamDak n'est pas encore associé à Teams : clique sur « Associer à Teams » dans les réglages"));
         var socket = new ClientWebSocket();
         try { await socket.ConnectAsync(BuildUri(settings.GetInt("port", 8124), token), cancellation); }
         catch (WebSocketException ex)
         {
             socket.Dispose();
-            throw new InvalidOperationException("Teams ne répond pas. Vérifie que Teams est lancé et que l'API est activée (Paramètres › Confidentialité › Gérer l'API).", ex);
+            throw new InvalidOperationException(Loc.T("Teams ne répond pas. Vérifie que Teams est lancé et que l'API est activée (Paramètres › Confidentialité › Gérer l'API)."), ex);
         }
         _socket = socket;
         _lifetime = new CancellationTokenSource();
@@ -100,7 +100,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
         try { await socket.ConnectAsync(BuildUri(settings.GetInt("port", 8124), ""), cancellation); }
         catch (WebSocketException ex)
         {
-            throw new InvalidOperationException("Teams ne répond pas. Vérifie que Teams est lancé et que l'API est activée (Paramètres › Confidentialité › Gérer l'API).", ex);
+            throw new InvalidOperationException(Loc.T("Teams ne répond pas. Vérifie que Teams est lancé et que l'API est activée (Paramètres › Confidentialité › Gérer l'API)."), ex);
         }
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
@@ -114,7 +114,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
                 do
                 {
                     result = await socket.ReceiveAsync(buffer, timeout.Token);
-                    if (result.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException("Teams a refusé l'association");
+                    if (result.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException(Loc.T("Teams a refusé l'association"));
                     message.Write(buffer, 0, result.Count);
                 } while (!result.EndOfMessage);
                 if (JsonNode.Parse(message.ToArray())?["tokenRefresh"]?.GetValue<string>() is { Length: > 0 } token) return token;
@@ -122,15 +122,15 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new InvalidOperationException("Aucune réponse de Teams : accepte la demande d'association affichée dans Teams, puis réessaie.");
+            throw new InvalidOperationException(Loc.T("Aucune réponse de Teams : accepte la demande d'association affichée dans Teams, puis réessaie."));
         }
-        catch (WebSocketException ex) { throw new InvalidOperationException("Teams a refusé l'association", ex); }
+        catch (WebSocketException ex) { throw new InvalidOperationException(Loc.T("Teams a refusé l'association"), ex); }
     }
 
     async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken stop)
     {
         var buffer = new byte[16 * 1024];
-        string reason = "Teams a fermé la connexion";
+        string reason = Loc.T("Teams a fermé la connexion");
         bool unreadableLogged = false;   // une seule ligne de journal par connexion
         try
         {
@@ -157,7 +157,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
         catch (OperationCanceledException) { return; }
         catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
         closed:
-        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException("Connexion à Teams perdue"));
+        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(Loc.T("Connexion à Teams perdue")));
         if (!stop.IsCancellationRequested) ConnectionLost(reason);
     }
 
@@ -189,7 +189,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
 
     async Task SendRawAsync(JsonObject message, CancellationToken cancellation)
     {
-        var socket = _socket ?? throw new InvalidOperationException("Teams n'est pas connecté");
+        var socket = _socket ?? throw new InvalidOperationException(Loc.T("Teams n'est pas connecté"));
         var bytes = Encoding.UTF8.GetBytes(message.ToJsonString());
         await _send.WaitAsync(cancellation);
         try { await socket.SendAsync(bytes, WebSocketMessageType.Text, true, cancellation); }
@@ -199,15 +199,15 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
     /// <inheritdoc/>
     public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
     {
-        if (!Actions.TryGetValue(command, out var action)) throw new ArgumentException($"Commande Teams inconnue : « {command} »");
+        if (!Actions.TryGetValue(command, out var action)) throw new ArgumentException(Loc.F($"Commande Teams inconnue : « {command} »"));
         if (Values.TryGetValue("inMeeting", out var inMeeting) && inMeeting != "true")
-            throw new InvalidOperationException("Aucune réunion Teams en cours : les commandes n'agissent que pendant une réunion");
+            throw new InvalidOperationException(Loc.T("Aucune réunion Teams en cours : les commandes n'agissent que pendant une réunion"));
 
         var parameters = new JsonObject();
         if (command.Equals("react", StringComparison.OrdinalIgnoreCase))
         {
-            var reaction = RequireArgument(argument, "la réaction (applause, laugh, like, love, wow)").ToLowerInvariant();
-            if (Array.IndexOf(Reactions, reaction) < 0) throw new ArgumentException($"Réaction inconnue : « {reaction} ». Choisis parmi {string.Join(", ", Reactions)}");
+            var reaction = RequireArgument(argument, Loc.T("la réaction (applause, laugh, like, love, wow)")).ToLowerInvariant();
+            if (Array.IndexOf(Reactions, reaction) < 0) throw new ArgumentException(Loc.F($"Réaction inconnue : « {reaction} ». Choisis parmi {string.Join(", ", Reactions)}"));
             parameters["type"] = reaction;
         }
 
@@ -219,14 +219,14 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
             await SendRawAsync(new JsonObject { ["action"] = action, ["parameters"] = parameters, ["requestId"] = id }, cancellation);
             var response = await pending.Task.WaitAsync(ActionTimeout, cancellation);
             if (response.Length > 0 && !response.Equals("Success", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException($"Teams a refusé la commande : {response}");
+                throw new InvalidOperationException(Loc.F($"Teams a refusé la commande : {response}"));
         }
-        catch (TimeoutException) { throw new InvalidOperationException("Teams n'a pas répondu à la commande"); }
+        catch (TimeoutException) { throw new InvalidOperationException(Loc.T("Teams n'a pas répondu à la commande")); }
         finally { _pending.TryRemove(id, out _); }
         return command.ToLowerInvariant() switch
         {
-            "mute" => "Micro basculé", "camera" => "Caméra basculée", "hand" => "Main basculée", "blur" => "Flou basculé",
-            "record" => "Enregistrement basculé", "react" => $"Réaction {parameters["type"]}", _ => "Réunion quittée",
+            "mute" => Loc.T("Micro basculé"), "camera" => Loc.T("Caméra basculée"), "hand" => Loc.T("Main basculée"), "blur" => Loc.T("Flou basculé"),
+            "record" => Loc.T("Enregistrement basculé"), "react" => Loc.F($"Réaction {parameters["type"]}"), _ => Loc.T("Réunion quittée"),
         };
     }
 

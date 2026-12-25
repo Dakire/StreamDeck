@@ -120,7 +120,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     /// <summary>true si le bouton a au moins une étape.</summary>
     public bool HasSteps => StepCount > 0;
     /// <summary>Titre de la section des étapes (« Ce que fait ce bouton » ou « Étapes »).</summary>
-    public string StepsCaption => StepCount > 1 ? "Étapes (exécutées dans l'ordre)" : "Ce que fait ce bouton";
+    public string StepsCaption => StepCount > 1 ? Loc.T("Étapes (exécutées dans l'ordre)") : Loc.T("Ce que fait ce bouton");
 
     /// <summary>Étapes éditables du bouton.</summary>
     public ObservableCollection<ActionStepViewModel> Steps { get; } = new();
@@ -143,13 +143,13 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public PropertiesViewModel(DeckDocument doc, EditorViewModel editor, IEditorShell shell, IWindowService windows, IntegrationManager integrations, IAudioDevices? audio = null)
     {
         _doc = doc; _editor = editor; _shell = shell; _windows = windows; _integrations = integrations;
-        foreach (var (key, label) in new (string?, string)[] { (null, "Sous l'icône"), ("top", "En haut"), ("middle", "Au centre"), ("bottom", "En bas") })
+        foreach (var (key, label) in new (string?, string)[] { (null, Loc.T("Sous l'icône")), ("top", Loc.T("En haut")), ("middle", Loc.T("Au centre")), ("bottom", Loc.T("En bas")) })
         {
             var k = key;
             PositionChoices.Add(new ChoiceViewModel(label, () => SetPosition(k)));
         }
-        FitChoices.Add(new ChoiceViewModel("Remplir", () => ImageFit = "cover"));
-        FitChoices.Add(new ChoiceViewModel("Image entière", () => ImageFit = "contain"));
+        FitChoices.Add(new ChoiceViewModel(Loc.T("Remplir"), () => ImageFit = "cover"));
+        FitChoices.Add(new ChoiceViewModel(Loc.T("Image entière"), () => ImageFit = "contain"));
         foreach (var c in Palette) Swatches.Add(new SwatchViewModel(c, v => { Color = v; Flush(); }));
         foreach (var c in TextPalette) TextSwatches.Add(new SwatchViewModel(c, v => { TextColor = v; Flush(); }));
         InitWidgetChoices();
@@ -215,7 +215,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         for (int i = 0; i < Steps.Count; i++)
         {
             var s = Steps[i];
-            s.Title = Steps.Count > 1 ? $"Étape {i + 1}" : "Action";
+            s.Title = Steps.Count > 1 ? Loc.F($"Étape {i + 1}") : Loc.T("Action");
             s.CanMoveUp = i > 0;
             s.CanMoveDown = i < Steps.Count - 1;
             s.CanRemove = true;
@@ -241,9 +241,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         Preview = TileFaceData.From(b);
         RefreshHotkeyProblem(b);
         var cat = ActionCatalog.Identify(b);
-        HeaderText = b.IsFolder ? "Dossier" : WidgetTypes.Find(b.Widget)?.Name ?? cat?.Name ?? (b.Actions.Count == 1 ? TypeName(b.Actions[0].Type) : b.Actions.Count == 0 ? "Bouton sans action" : "Multi-actions");
-        Subtitle = b.IsFolder ? "" : b.Actions.Count switch { 0 => "", 1 => cat?.Description ?? "", _ => $"{b.Actions.Count} étapes" };
-        FolderInfo = b.IsFolder ? (b.Children?.Count(c => !c.Blank) ?? 0) switch { 0 => "Dossier vide", 1 => "1 bouton dans ce dossier", var n => $"{n} boutons dans ce dossier" } : "";
+        HeaderText = b.IsFolder ? Loc.T("Dossier") : WidgetTypes.Find(b.Widget)?.Name ?? cat?.Name ?? (b.Actions.Count == 1 ? TypeName(b.Actions[0].Type) : b.Actions.Count == 0 ? Loc.T("Bouton sans action") : Loc.T("Multi-actions"));
+        Subtitle = b.IsFolder ? "" : b.Actions.Count switch { 0 => "", 1 => cat?.Description ?? "", _ => Loc.F($"{b.Actions.Count} étapes") };
+        FolderInfo = b.IsFolder ? (b.Children?.Count(c => !c.Blank) ?? 0) switch { 0 => Loc.T("Dossier vide"), 1 => Loc.T("1 bouton dans ce dossier"), var n => Loc.F($"{n} boutons dans ce dossier") } : "";
 
         // Les problèmes d'une étape s'affichent sous l'étape ; le bouton ne garde que les siens (aucune action, image absente)
         ButtonIssues.Clear();
@@ -252,12 +252,12 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             foreach (var issue in ActionValidator.Validate(b, _doc.Config, Profile)) ButtonIssues.Add(new IssueViewModel(issue.Severity, issue.Message));
         }
         else if (!b.IsFolder && b.Actions.Count == 0)
-            ButtonIssues.Add(new IssueViewModel(Severity.Warning, "Ce bouton n'a aucune action"));
+            ButtonIssues.Add(new IssueViewModel(Severity.Warning, Loc.T("Ce bouton n'a aucune action")));
         else if (!b.IsFolder)
             foreach (var warning in HotkeyConflicts.Warnings(b, _doc.Config, _target)) ButtonIssues.Add(new IssueViewModel(Severity.Warning, warning));
         if (TextContrastWarning(b) is { } contrast) ButtonIssues.Add(new IssueViewModel(Severity.Warning, contrast));
         if (!string.IsNullOrEmpty(b.ImagePath) && IconStore.Resolve(b.ImagePath) is { } img && !PathProbe.Exists(img))
-            ButtonIssues.Add(new IssueViewModel(Severity.Warning, "L'image du bouton est introuvable"));
+            ButtonIssues.Add(new IssueViewModel(Severity.Warning, Loc.T("L'image du bouton est introuvable")));
         ButtonIssueCount = ButtonIssues.Count;
         foreach (var s in Steps) s.Revalidate();
     }
@@ -283,16 +283,16 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         try
         {
             var ratio = Theme.Contrast(b.TextColor!.Trim(), Theme.TileFillColor(string.IsNullOrWhiteSpace(b.Color) ? Theme.Accent : b.Color));
-            return ratio < MinTextContrast ? $"Le texte est peu lisible sur cette couleur (contraste {ratio:0.0} : 1, au moins {MinTextContrast:0.0} : 1 recommandé)" : null;
+            return ratio < MinTextContrast ? Loc.F($"Le texte est peu lisible sur cette couleur (contraste {ratio:0.0} : 1, au moins {MinTextContrast:0.0} : 1 recommandé)") : null;
         }
         catch (FormatException) { return null; }   // couleur de fond invalide : signalée par ailleurs
     }
 
     static string TypeName(string type) => type switch
     {
-        ActionTypes.Hotkey => "Raccourci clavier", ActionTypes.Text => "Saisie de texte", ActionTypes.Media => "Touche média", ActionTypes.Launch => "Ouvrir un programme",
-        ActionTypes.Script => "Script", ActionTypes.Url => "Ouvrir un site web", ActionTypes.Page => "Aller à une page", ActionTypes.Profile => "Changer de profil",
-        ActionTypes.Delay => "Pause", ActionTypes.Focus => "Fenêtre au premier plan", _ => "Action",
+        ActionTypes.Hotkey => Loc.T("Raccourci clavier"), ActionTypes.Text => Loc.T("Saisie de texte"), ActionTypes.Media => Loc.T("Touche média"), ActionTypes.Launch => Loc.T("Ouvrir un programme"),
+        ActionTypes.Script => Loc.T("Script"), ActionTypes.Url => Loc.T("Ouvrir un site web"), ActionTypes.Page => Loc.T("Aller à une page"), ActionTypes.Profile => Loc.T("Changer de profil"),
+        ActionTypes.Delay => Loc.T("Pause"), ActionTypes.Focus => Loc.T("Fenêtre au premier plan"), _ => Loc.T("Action"),
     };
 
     // ---------- application au document ----------
@@ -358,10 +358,10 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         var cur = _doc.Get(_place, _index);
         if (_baseline == null)
         {
-            if (cur != null) _doc.ClearButton(_place, _index, "Annuler la création");
+            if (cur != null) _doc.ClearButton(_place, _index, Loc.T("Annuler la création"));
         }
         else if (cur == null || JsonSerializer.Serialize(cur, ConfigStore.Options) != JsonSerializer.Serialize(_baseline, ConfigStore.Options))
-            _doc.PutButton(_place, _index, ConfigStore.Clone(_baseline), "Annuler les modifications");
+            _doc.PutButton(_place, _index, ConfigStore.Clone(_baseline), Loc.T("Annuler les modifications"));
         Reload();
         return true;
     }
@@ -380,7 +380,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         try
         {
             var r = _doc.UpdateButton(_place, _index, edit, label, coalesce);
-            if (!r.Ok) { Notifier.Error(r.Message ?? "Modification impossible"); return; }
+            if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Modification impossible")); return; }
         }
         finally { IsApplying = false; }
         _target = _doc.Get(_place, _index);
@@ -388,15 +388,15 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         RefreshSelection();
     }
 
-    partial void OnTitleChanged(string value) => Draft("title", "Modifier le titre", b => b.Label = value);
+    partial void OnTitleChanged(string value) => Draft("title", Loc.T("Modifier le titre"), b => b.Label = value);
     partial void OnGlobalHotkeyChanged(string value)
     {
         if (_loading) return;
-        if (string.IsNullOrWhiteSpace(value)) { GlobalHotkeyError = ""; Draft("hotkey", "Retirer le raccourci global", b => b.GlobalHotkey = null); return; }
+        if (string.IsNullOrWhiteSpace(value)) { GlobalHotkeyError = ""; Draft("hotkey", Loc.T("Retirer le raccourci global"), b => b.GlobalHotkey = null); return; }
         if (!StreamDak.Hotkeys.GlobalHotkeyPlan.TryValidate(value, out var error)) { GlobalHotkeyError = error; DropDraft("hotkey"); return; }
         GlobalHotkeyError = "";
         var combo = StreamDak.Hotkeys.GlobalHotkeyPlan.Normalize(value);
-        Draft("hotkey", "Raccourci global", b => b.GlobalHotkey = combo);
+        Draft("hotkey", Loc.T("Raccourci global"), b => b.GlobalHotkey = combo);
     }
 
     partial void OnIsToggleChanged(bool value)
@@ -406,35 +406,35 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         {
             if (!value) { b.States = null; return; }
             b.States ??= new DeckButtonStates { Id = ToggleStates.NewId(), Alternate = new DeckButtonState { Label = b.Label } };
-        }, value ? "Bascule à deux états" : "Retirer la bascule");
+        }, value ? Loc.T("Bascule à deux états") : Loc.T("Retirer la bascule"));
         if (value && AltTitle.Length == 0) { _loading = true; AltTitle = _target?.States?.Alternate.Label ?? ""; _loading = false; }
     }
 
     void DraftToggle(string key, string label, Action<DeckButtonStates> edit) =>
         Draft(key, label, b => { if (b.States != null) edit(b.States); });
 
-    partial void OnAltTitleChanged(string value) => DraftToggle("altTitle", "Titre de l'état B", s => s.Alternate.Label = value);
-    partial void OnAltIconChanged(string value) => DraftToggle("altIcon", "Icône de l'état B", s => s.Alternate.Icon = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnAltTitleChanged(string value) => DraftToggle("altTitle", Loc.T("Titre de l'état B"), s => s.Alternate.Label = value);
+    partial void OnAltIconChanged(string value) => DraftToggle("altIcon", Loc.T("Icône de l'état B"), s => s.Alternate.Icon = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
     partial void OnAltColorChanged(string value)
     {
         if (_loading) return;
         if (value.Length > 0 && !Theme.TryBrush(value, out _)) { DropDraft("altColor"); return; }
-        DraftToggle("altColor", "Couleur de l'état B", s => s.Alternate.Color = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+        DraftToggle("altColor", Loc.T("Couleur de l'état B"), s => s.Alternate.Color = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
     }
-    partial void OnToggleSourceChanged(string value) => DraftToggle("toggleSource", "Valeur suivie", s => s.Source = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
-    partial void OnToggleOnValueChanged(string value) => DraftToggle("toggleOn", "Valeur de l'état B", s => s.OnValue = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnToggleSourceChanged(string value) => DraftToggle("toggleSource", Loc.T("Valeur suivie"), s => s.Source = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
+    partial void OnToggleOnValueChanged(string value) => DraftToggle("toggleOn", Loc.T("Valeur de l'état B"), s => s.OnValue = string.IsNullOrWhiteSpace(value) ? null : value.Trim());
 
-    partial void OnShowTitleChanged(bool value) => ApplyNow(b => b.HideTitle = !value, value ? "Afficher le titre" : "Masquer le titre");
+    partial void OnShowTitleChanged(bool value) => ApplyNow(b => b.HideTitle = !value, value ? Loc.T("Afficher le titre") : Loc.T("Masquer le titre"));
 
     void SetPosition(string? position)
     {
         TitlePosition = position;
-        ApplyNow(b => b.TitlePosition = position, "Position du titre");
+        ApplyNow(b => b.TitlePosition = position, Loc.T("Position du titre"));
     }
 
     partial void OnIconChanged(string value)
     {
-        Draft("icon", "Modifier l'icône", b => b.Icon = value);
+        Draft("icon", Loc.T("Modifier l'icône"), b => b.Icon = value);
         if (!_loading) RefreshIconSelection();
     }
 
@@ -443,21 +443,21 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     partial void OnColorChanged(string value)
     {
         if (_loading) return;
-        if (!Theme.TryBrush(value, out _)) { ColorError = "Couleur non valide. Exemple : #2563EB"; DropDraft("color"); return; }
+        if (!Theme.TryBrush(value, out _)) { ColorError = Loc.T("Couleur non valide. Exemple : #2563EB"); DropDraft("color"); return; }
         ColorError = "";
-        Draft("color", "Modifier la couleur", b => b.Color = value.Trim());
+        Draft("color", Loc.T("Modifier la couleur"), b => b.Color = value.Trim());
     }
 
     partial void OnTextColorChanged(string value)
     {
         if (_loading) return;
-        if (value.Length == 0) { TextColorError = ""; Draft("textcolor", "Couleur du texte", b => b.TextColor = null); return; }
-        if (!Theme.TryBrush(value, out _)) { TextColorError = "Couleur non valide. Exemple : #FFFFFF"; DropDraft("textcolor"); return; }
+        if (value.Length == 0) { TextColorError = ""; Draft("textcolor", Loc.T("Couleur du texte"), b => b.TextColor = null); return; }
+        if (!Theme.TryBrush(value, out _)) { TextColorError = Loc.T("Couleur non valide. Exemple : #FFFFFF"); DropDraft("textcolor"); return; }
         TextColorError = "";
-        Draft("textcolor", "Couleur du texte", b => b.TextColor = value.Trim());
+        Draft("textcolor", Loc.T("Couleur du texte"), b => b.TextColor = value.Trim());
     }
 
-    partial void OnImageFitChanged(string value) => ApplyNow(b => b.ImageFit = value == "contain" ? "contain" : null, "Ajustement de l'image");
+    partial void OnImageFitChanged(string value) => ApplyNow(b => b.ImageFit = value == "contain" ? "contain" : null, Loc.T("Ajustement de l'image"));
 
     void RebuildIcons()
     {
@@ -517,7 +517,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     }
 
     /// <inheritdoc/>
-    public void StepChanged(ActionStepViewModel step) => CommitSteps("Modifier l'action", "steps", draft: true);
+    public void StepChanged(ActionStepViewModel step) => CommitSteps(Loc.T("Modifier l'action"), "steps", draft: true);
 
     /// <inheritdoc/>
     public void MoveStep(ActionStepViewModel step, int delta)
@@ -526,7 +526,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         if (i < 0 || j < 0 || j >= Steps.Count) return;
         Steps.Move(i, j);
         RefreshOrder();
-        CommitSteps("Réordonner les étapes", null);
+        CommitSteps(Loc.T("Réordonner les étapes"), null);
     }
 
     /// <inheritdoc/>
@@ -534,7 +534,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         if (!Steps.Remove(step)) return;
         RefreshOrder();
-        CommitSteps("Supprimer l'étape", null);
+        CommitSteps(Loc.T("Supprimer l'étape"), null);
     }
 
     [RelayCommand]
@@ -542,7 +542,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         Steps.Add(new ActionStepViewModel(new DeckAction { Type = ActionTypes.Hotkey }, this));
         RefreshOrder();
-        CommitSteps("Ajouter une étape", null);
+        CommitSteps(Loc.T("Ajouter une étape"), null);
     }
 
     // ---------- image ----------
@@ -550,19 +550,19 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [RelayCommand]
     void ImportImage()
     {
-        var path = _shell.PickOpenFile("Choisir une image pour le bouton", IconStore.DialogFilter);
+        var path = _shell.PickOpenFile(Loc.T("Choisir une image pour le bouton"), IconStore.DialogFilter);
         if (path == null) return;
         try
         {
             var name = IconStore.Import(path);
             ImageName = name;
             // Montrée comme une icône au-dessus du titre (ADR 0036) ; « Remplir » reste au choix dans l'ajustement
-            ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, "Importer une image");
+            ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, Loc.T("Importer une image"));
             ImageFit = "contain";
-            Notifier.Success("Image importée");
+            Notifier.Success(Loc.T("Image importée"));
         }
         catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error(Loc.T("Lecture impossible : ") + ex.Message); }
     }
 
     /// <summary>Recadre l'image du bouton en carré centré ; la modification est annulable (l'image d'origine reste enregistrée).</summary>
@@ -571,13 +571,13 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         try
         {
-            if (IconStore.CropSquare(ImageName) is not { } name) { Notifier.Info("L'image est déjà carrée"); return; }
+            if (IconStore.CropSquare(ImageName) is not { } name) { Notifier.Info(Loc.T("L'image est déjà carrée")); return; }
             ImageName = name;
-            ApplyNow(b => b.ImagePath = name, "Recadrer l'image");
-            Notifier.Success("Image recadrée au carré", "Annuler", () => _doc.Undo());
+            ApplyNow(b => b.ImagePath = name, Loc.T("Recadrer l'image"));
+            Notifier.Success(Loc.T("Image recadrée au carré"), Loc.T("Annuler"), () => _doc.Undo());
         }
         catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error("Lecture impossible : " + ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Notifier.Error(Loc.T("Lecture impossible : ") + ex.Message); }
     }
 
     /// <summary>Icône du site de la première étape « Lien web » (favicon), enregistrée comme image du bouton ; demandée par l'utilisateur, jamais en arrière-plan.</summary>
@@ -585,20 +585,20 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     async System.Threading.Tasks.Task FetchSiteIcon()
     {
         var step = Steps.FirstOrDefault(st => st.Type == ActionTypes.Url && SiteIcon.IsPageAddress(st.Value, out _));
-        if (step == null || !SiteIcon.IsPageAddress(step.Value, out var page)) { Notifier.Info("Ajoute d'abord une étape « Lien web » avec l'adresse du site"); return; }
+        if (step == null || !SiteIcon.IsPageAddress(step.Value, out var page)) { Notifier.Info(Loc.T("Ajoute d'abord une étape « Lien web » avec l'adresse du site")); return; }
         var (place, index) = (_place, _index);
-        Notifier.Info("Recherche de l'icône du site…");
+        Notifier.Info(Loc.T("Recherche de l'icône du site…"));
         try
         {
             var name = await SiteIcon.FetchAsync(page);
-            if (!Equals(place, _place) || index != _index) { Notifier.Info("La sélection a changé : icône non appliquée"); return; }
+            if (!Equals(place, _place) || index != _index) { Notifier.Info(Loc.T("La sélection a changé : icône non appliquée")); return; }
             ImageName = name;
-            ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, "Icône du site");
+            ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, Loc.T("Icône du site"));
             ImageFit = "contain";
-            Notifier.Success("Icône du site enregistrée");
+            Notifier.Success(Loc.T("Icône du site enregistrée"));
         }
         catch (InvalidDataException ex) { Notifier.Error(ex.Message); }
-        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException) { Notifier.Error("Le site ne répond pas"); }
+        catch (Exception ex) when (ex is System.Net.Http.HttpRequestException or System.Threading.Tasks.TaskCanceledException) { Notifier.Error(Loc.T("Le site ne répond pas")); }
     }
 
     /// <summary>Icône du programme de la première étape « Lancer » ou « Fenêtre » (ou d'un fichier .ico), enregistrée comme image du bouton.</summary>
@@ -606,20 +606,20 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     void UseAppIcon()
     {
         var program = AppIcon.FirstProgram(Steps.Select(st => new DeckAction { Type = st.Type, Value = st.Value, Args = st.Args }));
-        if (program == null) { Notifier.Info("Ajoute d'abord une étape « Programme » ou « Fenêtre » qui désigne un programme existant"); return; }
+        if (program == null) { Notifier.Info(Loc.T("Ajoute d'abord une étape « Programme » ou « Fenêtre » qui désigne un programme existant")); return; }
         var name = AppIcon.Store(program);
-        if (name == null) { Notifier.Error("Ce programme n'a pas d'icône lisible"); return; }
+        if (name == null) { Notifier.Error(Loc.T("Ce programme n'a pas d'icône lisible")); return; }
         ImageName = name;
-        ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, "Icône de l'application");
+        ApplyNow(b => { b.ImagePath = name; b.ImageFit = "contain"; }, Loc.T("Icône de l'application"));
         ImageFit = "contain";
-        Notifier.Success("Icône de l'application enregistrée");
+        Notifier.Success(Loc.T("Icône de l'application enregistrée"));
     }
 
     [RelayCommand]
     void RemoveImage()
     {
         ImageName = null;
-        ApplyNow(b => b.ImagePath = null, "Retirer l'image");
+        ApplyNow(b => b.ImagePath = null, Loc.T("Retirer l'image"));
     }
 
     // ---------- réinitialisation et actions rapides ----------
@@ -638,9 +638,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             b.HideTitle = false; b.TitlePosition = null; b.TextColor = null; b.ImagePath = null; b.ImageFit = null;
             b.Color = cat?.Color ?? DefaultColor;
             if (cat != null) { b.Icon = cat.Icon; if (!b.IsFolder) b.Label = cat.Name; }
-        }, "Réinitialiser le bouton");
+        }, Loc.T("Réinitialiser le bouton"));
         Reload();
-        Notifier.Success("Apparence réinitialisée");
+        Notifier.Success(Loc.T("Apparence réinitialisée"));
     }
 
     [RelayCommand] void CreateFolder() => _editor.CreateFolderHere();

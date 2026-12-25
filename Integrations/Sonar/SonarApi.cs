@@ -116,7 +116,7 @@ public static class SonarApi
     /// <summary>Nom affiché d'un canal (« chatCapture » devient « Micro »).</summary>
     public static string Label(string channel) => channel.ToLowerInvariant() switch
     {
-        "master" => "Principal", "game" => "Jeu", "chatrender" => "Discussion", "media" => "Média", "aux" => "Aux", "chatcapture" => "Micro", _ => channel,
+        "master" => Loc.T("Principal"), "game" => Loc.T("Jeu"), "chatrender" => Loc.T("Discussion"), "media" => Loc.T("Média"), "aux" => Loc.T("Aux"), "chatcapture" => Loc.T("Micro"), _ => channel,
     };
 
     /// <summary>true si l'adresse vise cette machine en HTTP ou HTTPS, sans identifiants : GG et Sonar ne se parlent jamais ailleurs.</summary>
@@ -151,10 +151,10 @@ public static class SonarApi
     /// </summary>
     public static Uri SonarAddress(JsonNode? subApps)
     {
-        var sonar = (subApps?["subApps"] ?? subApps)?["sonar"] ?? throw new InvalidOperationException("GG répond, mais Sonar n'y est pas (Sonar n'est pas installé ou pas activé dans GG)");
-        if (sonar["isEnabled"]?.GetValue<bool>() == false) throw new InvalidOperationException("Sonar est désactivé dans SteelSeries GG");
+        var sonar = (subApps?["subApps"] ?? subApps)?["sonar"] ?? throw new InvalidOperationException(Loc.T("GG répond, mais Sonar n'y est pas (Sonar n'est pas installé ou pas activé dans GG)"));
+        if (sonar["isEnabled"]?.GetValue<bool>() == false) throw new InvalidOperationException(Loc.T("Sonar est désactivé dans SteelSeries GG"));
         if (sonar["isRunning"]?.GetValue<bool>() == false || sonar["isReady"]?.GetValue<bool>() == false)
-            throw new InvalidOperationException("Sonar démarre ou n'est pas prêt : réessaie dans un instant");
+            throw new InvalidOperationException(Loc.T("Sonar démarre ou n'est pas prêt : réessaie dans un instant"));
         var metadata = sonar["metadata"] as JsonObject;
         foreach (var key in new[] { "webServerAddress", "encryptedWebServerAddress" })
         {
@@ -163,10 +163,10 @@ public static class SonarApi
             {
                 var uri = ParseLocalAddress(text, key.StartsWith("encrypted", StringComparison.OrdinalIgnoreCase));
                 if (uri != null) return uri;
-                throw new InvalidOperationException("Sonar annonce une adresse qui n'est pas locale : refusée");
+                throw new InvalidOperationException(Loc.T("Sonar annonce une adresse qui n'est pas locale : refusée"));
             }
         }
-        throw new InvalidOperationException("GG n'annonce pas l'adresse de Sonar (API non reconnue : lance la commande « Diagnostic »)");
+        throw new InvalidOperationException(Loc.T("GG n'annonce pas l'adresse de Sonar (API non reconnue : lance la commande « Diagnostic »)"));
     }
 
     /// <summary>
@@ -237,7 +237,7 @@ public static class SonarApi
             .Replace("{value}", Uri.EscapeDataString(value), StringComparison.Ordinal)
             .TrimStart('/');
         if (route.Contains("://", StringComparison.Ordinal) || route.Split('/').Any(s => s == ".."))
-            throw new InvalidOperationException("Route Sonar invalide : elle doit être relative à l'adresse de Sonar");
+            throw new InvalidOperationException(Loc.T("Route Sonar invalide : elle doit être relative à l'adresse de Sonar"));
         return route;
     }
 
@@ -249,7 +249,7 @@ public static class SonarApi
     {
         text = text.Trim().TrimEnd('%').Trim();
         if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n))
-            throw new ArgumentException("Le niveau doit être un nombre de 0 à 100 (ou +5, -5)");
+            throw new ArgumentException(Loc.T("Le niveau doit être un nombre de 0 à 100 (ou +5, -5)"));
         return Math.Clamp(text.StartsWith('+') || text.StartsWith('-') ? current + n : n, 0, 100);
     }
 }

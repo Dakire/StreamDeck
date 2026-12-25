@@ -44,8 +44,8 @@ public sealed partial class PropertiesViewModel
     public bool IsAudioWidget => IsLevelWidget || IsMixerWidget;
 
     static IEnumerable<(LevelTarget Target, string Label)> FixedTargets() =>
-        LevelOptions.SonarChannels.Select(c => (new LevelTarget(LevelBackend.Sonar, c.Channel), "Sonar : " + c.Label))
-            .Concat(LevelOptions.DiscordTargets.Select(d => (new LevelTarget(LevelBackend.Discord, d.Target), "Discord : " + d.Label)));
+        LevelOptions.SonarChannels.Select(c => (new LevelTarget(LevelBackend.Sonar, c.Channel), Loc.T("Sonar : ") + c.Label))
+            .Concat(LevelOptions.DiscordTargets.Select(d => (new LevelTarget(LevelBackend.Discord, d.Target), Loc.T("Discord : ") + d.Label)));
 
     void InitLevelChoices(IAudioDevices? audio)
     {
@@ -58,22 +58,22 @@ public sealed partial class PropertiesViewModel
             {
                 _levelWindowsMode = false;
                 ShowLevelDevice = false;
-                ApplyNow(b => b.SetOption(LevelOptions.Source, t.ToText()), t.Backend == LevelBackend.Discord ? "Volume Discord" : "Canal Sonar");
+                ApplyNow(b => b.SetOption(LevelOptions.Source, t.ToText()), t.Backend == LevelBackend.Discord ? Loc.T("Volume Discord") : Loc.T("Canal Sonar"));
             }));
         }
         _levelTargets.Add(null);
-        LevelTargetChoices.Add(new ChoiceViewModel("Périphérique Windows", () =>
+        LevelTargetChoices.Add(new ChoiceViewModel(Loc.T("Périphérique Windows"), () =>
         {
             _levelWindowsMode = true;
             ShowLevelDevice = true;
             RefreshLevelDevices();
-            ApplyNow(b => b.SetOption(LevelOptions.Source, LevelDevice.Trim().Length > 0 ? WindowsPrefix + LevelDevice.Trim() : null), "Périphérique audio");
+            ApplyNow(b => b.SetOption(LevelOptions.Source, LevelDevice.Trim().Length > 0 ? WindowsPrefix + LevelDevice.Trim() : null), Loc.T("Périphérique audio"));
             RefreshLevelSelection(_target);
         }));
         foreach (var (shape, label) in LevelShapes.All)
         {
             var s = shape;
-            LevelShapeChoices.Add(new ChoiceViewModel(label, () => ApplyNow(b => b.SetOption(LevelOptions.Shape, LevelShapes.KeyOf(s)), "Forme du contrôle")));
+            LevelShapeChoices.Add(new ChoiceViewModel(label, () => ApplyNow(b => b.SetOption(LevelOptions.Shape, LevelShapes.KeyOf(s)), Loc.T("Forme du contrôle"))));
         }
     }
 
@@ -119,12 +119,12 @@ public sealed partial class PropertiesViewModel
         {
             if (_audioDevices != null)
                 targets.AddRange(_audioDevices.Endpoints().Select(e => (new LevelTarget(LevelBackend.Windows, (e.Flow == AudioFlow.Capture ? "capture:" : "render:") + e.Name),
-                    (e.Flow == AudioFlow.Capture ? "Entrée : " : "Sortie : ") + e.Name)));
+                    (e.Flow == AudioFlow.Capture ? Loc.T("Entrée : ") : Loc.T("Sortie : ")) + e.Name)));
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { /* liste indisponible : Sonar et Discord restent proposés */ }
         // Un périphérique du mélangeur débranché reste affiché (coché) pour pouvoir le retirer
         foreach (var text in chosen.Where(c => targets.All(t => !t.Target.ToText().Equals(c, StringComparison.OrdinalIgnoreCase))))
-            if (LevelTarget.TryParse(text, out var missing)) targets.Add((missing, missing.Name + " (absent)"));
+            if (LevelTarget.TryParse(text, out var missing)) targets.Add((missing, missing.Name + Loc.T(" (absent)")));
 
         MixerChoices.Clear();
         _mixerTargets.Clear();
@@ -147,7 +147,7 @@ public sealed partial class PropertiesViewModel
             else if (current.Count < 8) current.Add(text);
             var joined = string.Join(",", current);
             b.SetOption(LevelOptions.Sources, joined.Equals(LevelOptions.DefaultMixer, StringComparison.OrdinalIgnoreCase) ? null : joined);
-        }, "Canaux du mélangeur");
+        }, Loc.T("Canaux du mélangeur"));
     }
 
     partial void OnLevelResetChanged(string value)
@@ -156,12 +156,12 @@ public sealed partial class PropertiesViewModel
         var text = value.Trim().TrimEnd('%').Trim();
         if (text.Length > 0 && !(int.TryParse(text, System.Globalization.NumberStyles.Integer, System.Globalization.CultureInfo.InvariantCulture, out var n) && n is >= 0 and <= 100))
         {
-            LevelResetError = "Un nombre de 0 à 100";
+            LevelResetError = Loc.T("Un nombre de 0 à 100");
             DropDraft("level-reset");
             return;
         }
         LevelResetError = "";
-        Draft("level-reset", "Niveau de réinitialisation", b => b.SetOption(LevelOptions.Reset, text.Length > 0 ? text : null));
+        Draft("level-reset", Loc.T("Niveau de réinitialisation"), b => b.SetOption(LevelOptions.Reset, text.Length > 0 ? text : null));
     }
 
     /// <summary>Périphériques audio actifs, en pastilles : un toucher remplit le nom (nom complet, avec le sens pour lever tout doute).</summary>
@@ -175,13 +175,13 @@ public sealed partial class PropertiesViewModel
             foreach (var endpoint in _audioDevices.Endpoints())
             {
                 var text = (endpoint.Flow == AudioFlow.Capture ? "capture:" : "render:") + endpoint.Name;
-                LevelDeviceChoices.Add(new ChoiceViewModel((endpoint.Flow == AudioFlow.Capture ? "Entrée : " : "Sortie : ") + endpoint.Name, () => { LevelDevice = text; Flush(); }));
+                LevelDeviceChoices.Add(new ChoiceViewModel((endpoint.Flow == AudioFlow.Capture ? Loc.T("Entrée : ") : Loc.T("Sortie : ")) + endpoint.Name, () => { LevelDevice = text; Flush(); }));
             }
-            if (LevelDeviceChoices.Count == 0) LevelDeviceMessage = "Aucun périphérique audio actif.";
+            if (LevelDeviceChoices.Count == 0) LevelDeviceMessage = Loc.T("Aucun périphérique audio actif.");
         }
         catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException)
         {
-            LevelDeviceMessage = "Liste des périphériques indisponible.";
+            LevelDeviceMessage = Loc.T("Liste des périphériques indisponible.");
         }
     }
 
@@ -194,6 +194,6 @@ public sealed partial class PropertiesViewModel
             try { AudioDeviceQuery.Parse(text); }
             catch (ArgumentException) { DropDraft("level-device"); return; }
         }
-        Draft("level-device", "Périphérique audio", b => b.SetOption(LevelOptions.Source, text.Length > 0 ? WindowsPrefix + text : null));
+        Draft("level-device", Loc.T("Périphérique audio"), b => b.SetOption(LevelOptions.Source, text.Length > 0 ? WindowsPrefix + text : null));
     }
 }

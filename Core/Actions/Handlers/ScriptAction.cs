@@ -28,13 +28,13 @@ public sealed class ScriptAction : ActionHandler
     /// <summary>Message de la touche pour un résultat ; lève <see cref="InvalidOperationException"/> si le script a échoué.</summary>
     public static string? Describe(ScriptResult result)
     {
-        if (!result.Finished) return "Script lancé : il continue en arrière-plan";
+        if (!result.Finished) return Loc.T("Script lancé : il continue en arrière-plan");
         if (result.ExitCode != 0)
         {
             var why = LastLine(result.Error) ?? LastLine(result.Output);
-            throw new InvalidOperationException($"Le script a échoué (code {result.ExitCode})" + (why != null ? " : " + why : ""));
+            throw new InvalidOperationException(Loc.F($"Le script a échoué (code {result.ExitCode})") + (why != null ? " : " + why : ""));
         }
-        return FirstLine(result.Output) is { } first ? "Script terminé : " + first : "Script terminé";
+        return FirstLine(result.Output) is { } first ? Loc.T("Script terminé : ") + first : Loc.T("Script terminé");
     }
 
     static string? FirstLine(string text) => Short(text.Split('\n').Select(l => l.Trim()).FirstOrDefault(l => l.Length > 0));

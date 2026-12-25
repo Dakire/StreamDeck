@@ -23,6 +23,7 @@ dotnet publish -c Release -r win-x64 --self-contained false
 | Variable / option | Effet |
 |---|---|
 | `STREAMDAK_DATA_DIR` | Dossier de configuration à utiliser (essais) au lieu de `%APPDATA%\StreamDak`. |
+| `STREAMDAK_LANGUAGE` | Langue imposée (`fr`, `en`), prioritaire sur la configuration. Avec `STREAMDAK_SHOTS`, donne les captures dans une autre langue (les tests qui lisent un texte français échouent alors). |
 | `STREAMDAK_SHOTS` | Dossier où les tests UI gardent leurs captures PNG (deck sombre / clair, 1080p, portrait, éditeur…). Utile pour comparer un rendu avant / après au pixel près. |
 | `STREAMDAK_BENCH` | Active `BenchmarkTests` (désactivé sinon) : création du deck, rendu d'une grille de 32 touches, reconstruction, mémoire, CPU au repos. Résultats ajoutés à `bench.md` dans ce dossier. À lancer en `-c Release`. |
 | `--simulate` | Plateforme simulée : chaque action est affichée (« Simulation : hotkey ctrl+c ») au lieu d'être exécutée. Un badge « Simulation » s'affiche. |

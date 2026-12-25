@@ -51,15 +51,15 @@ public static class ThemeCustom
         void Check(string what, string fg, string bg, double min)
         {
             double c = Theme.Contrast(fg, bg);
-            if (c < min) list.Add($"{what} : contraste {c:0.0} : 1, il faut au moins {min:0.#} : 1.");
+            if (c < min) list.Add(Loc.F($"{what} : contraste {c:0.0} : 1, il faut au moins {min:0.#} : 1."));
         }
-        Check("Texte sur le fond", p.Text, p.Window, 4.5);
-        Check("Texte sur les surfaces", p.Text, p.Surface, 4.5);
-        Check("Texte atténué sur les surfaces", p.Dim, p.SurfaceHi, 4.5);
-        Check("Accent sur le fond", p.AccentText, p.Window, 3.0);
-        Check("Texte sur l'accent", p.OnAccent, p.Accent, 4.5);
-        Check("Erreur sur les surfaces", p.Danger, p.Surface, 4.5);
-        Check("Succès sur les surfaces", p.Success, p.Surface, 3.0);
+        Check(Loc.T("Texte sur le fond"), p.Text, p.Window, 4.5);
+        Check(Loc.T("Texte sur les surfaces"), p.Text, p.Surface, 4.5);
+        Check(Loc.T("Texte atténué sur les surfaces"), p.Dim, p.SurfaceHi, 4.5);
+        Check(Loc.T("Accent sur le fond"), p.AccentText, p.Window, 3.0);
+        Check(Loc.T("Texte sur l'accent"), p.OnAccent, p.Accent, 4.5);
+        Check(Loc.T("Erreur sur les surfaces"), p.Danger, p.Surface, 4.5);
+        Check(Loc.T("Succès sur les surfaces"), p.Success, p.Surface, 3.0);
         return list;
     }
 }

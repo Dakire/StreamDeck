@@ -51,26 +51,26 @@ public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, ILiveWid
         _post = post;
         _clock = clock ?? (() => Environment.TickCount64);
         _sender = new LevelSender(async percent => await Required().SetLevelAsync(percent), delay, ReportError);
-        _status = source == null ? "Choisis un canal Sonar ou un périphérique dans les propriétés (mode édition)" : "Lecture du niveau…";   // jamais un faux zéro en attendant le premier relevé
+        _status = source == null ? Loc.T("Choisis un canal Sonar ou un périphérique dans les propriétés (mode édition)") : Loc.T("Lecture du niveau…");   // jamais un faux zéro en attendant le premier relevé
     }
 
     readonly Action<Action> _background;
     int _refreshing;
 
-    ILevelSource Required() => _source ?? throw new InvalidOperationException("Aucune cible");
+    ILevelSource Required() => _source ?? throw new InvalidOperationException(Loc.T("Aucune cible"));
 
     /// <summary>Forme du contrôle.</summary>
     public LevelShape Shape { get; }
     /// <summary>true pour la roue.</summary>
     public bool IsWheel => Shape == LevelShape.Wheel;
     /// <summary>Nom affiché dans l'en-tête de la tuile.</summary>
-    public string Title => _source?.Title ?? "Niveau audio";
+    public string Title => _source?.Title ?? Loc.T("Niveau audio");
     /// <summary>true pour le curseur vertical (tuile compacte : icône qui coupe, niveau, nom du canal).</summary>
     public bool IsVertical => Shape == LevelShape.VerticalSlider;
     /// <summary>Nom court du canal sous le curseur vertical (« Jeu » pour « Sonar · Jeu »).</summary>
     public string ShortTitle { get { var title = Title; int i = title.LastIndexOf(" · ", StringComparison.Ordinal); return i >= 0 ? title[(i + 3)..] : title; } }
     /// <summary>Nom accessible de l'icône : l'action et le canal (« Couper ou rétablir Jeu »).</summary>
-    public string MuteAccessibleName => "Couper ou rétablir " + ShortTitle;
+    public string MuteAccessibleName => Loc.T("Couper ou rétablir ") + ShortTitle;
     /// <summary>true quand un message remplace le contrôle.</summary>
     public bool HasStatus => Status.Length > 0;
     /// <summary>true quand le niveau est affiché.</summary>
@@ -78,7 +78,7 @@ public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, ILiveWid
     /// <summary>true quand la cible répond (pastille verte) ; false : périphérique absent, Sonar ou Discord fermé (pastille grise, message à la place du contrôle).</summary>
     public bool IsAvailable => HasReading;
     /// <summary>Disponibilité en toutes lettres (lecteurs d'écran, info-bulle de la pastille).</summary>
-    public string Availability => HasReading ? "Disponible" : "Indisponible : " + Status;
+    public string Availability => HasReading ? Loc.T("Disponible") : Loc.T("Indisponible : ") + Status;
     /// <summary>Ce que le contrôle règle réellement (« Volume du canal Jeu dans le mélangeur Sonar »).</summary>
     public string Controls => _source?.Controls ?? "";
     /// <summary>true si la description de la cible existe.</summary>
@@ -88,7 +88,7 @@ public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, ILiveWid
     /// <summary>Niveau rendu par le bouton de réinitialisation.</summary>
     public int ResetLevel { get; }
     /// <summary>Texte du bouton de réinitialisation (« Revenir à 100 % »).</summary>
-    public string ResetText => $"Revenir à {ResetLevel} %";
+    public string ResetText => Loc.F($"Revenir à {ResetLevel} %");
     /// <summary>true pour un curseur : la coupure a son propre bouton (la roue coupe au toucher du centre).</summary>
     public bool ShowMuteButton => !IsWheel;
     /// <summary>true si la tuile a la place d'afficher ses boutons (couper, réinitialiser) : au moins deux cases.</summary>
@@ -133,7 +133,7 @@ public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, ILiveWid
 
     void ReportError(Exception ex)
     {
-        var message = ex is System.Runtime.InteropServices.COMException ? "Périphérique audio injoignable" : ex.Message;
+        var message = ex is System.Runtime.InteropServices.COMException ? Loc.T("Périphérique audio injoignable") : ex.Message;
         _post(() => ErrorReported?.Invoke(message));
     }
 

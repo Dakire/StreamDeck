@@ -122,7 +122,7 @@ public sealed class NotificationProvider : INotificationProvider
         StartUrl = new Uri(startUrl);
         Mode = Enum.IsDefined(mode) ? mode : BadgeMode.Auto;
         _hosts = hosts.Select(h => h.Trim().ToLowerInvariant()).Where(h => h.Length > 0).ToArray();
-        if (_hosts.Length == 0) throw new ArgumentException("Au moins un nom d'hôte est nécessaire", nameof(hosts));
+        if (_hosts.Length == 0) throw new ArgumentException(Loc.T("Au moins un nom d'hôte est nécessaire"), nameof(hosts));
         _titlePattern = titlePattern;
         _title = titlePattern == null ? null : new Regex(titlePattern, RegexOptions.CultureInvariant, RegexTimeout);
         Selector = string.IsNullOrWhiteSpace(selector) ? null : selector.Trim();
@@ -191,11 +191,11 @@ public sealed class NotificationProvider : INotificationProvider
     /// <summary>Vérifie qu'une expression de libellés compile, a un groupe de capture et reste courte ; <see cref="FormatException"/> sinon.</summary>
     public static void ValidateLabelPattern(string pattern)
     {
-        if (pattern.Length > 200) throw new FormatException("labelPattern : 200 caractères au plus");
+        if (pattern.Length > 200) throw new FormatException(Loc.T("labelPattern : 200 caractères au plus"));
         Regex regex;
         try { regex = new Regex(pattern, RegexOptions.CultureInvariant | RegexOptions.IgnoreCase, RegexTimeout); }
-        catch (ArgumentException ex) { throw new FormatException("labelPattern : expression invalide (" + ex.Message + ")"); }
-        if (regex.GetGroupNumbers().Length < 2) throw new FormatException("labelPattern : au moins un groupe de capture (le nombre) est nécessaire");
+        catch (ArgumentException ex) { throw new FormatException(Loc.T("labelPattern : expression invalide (") + ex.Message + ")"); }
+        if (regex.GetGroupNumbers().Length < 2) throw new FormatException(Loc.T("labelPattern : au moins un groupe de capture (le nombre) est nécessaire"));
     }
 
     /// <inheritdoc/>
@@ -362,28 +362,28 @@ public sealed partial class NotificationProviders
             string? id = Text(item, "id");
             try
             {
-                if (id == null || !IdPattern().IsMatch(id)) throw new FormatException("identifiant : 1 à 32 lettres minuscules, chiffres ou tirets");
-                if (BuiltIn.Any(b => b.Id == id) || list.Any(p => p.Id == id)) throw new FormatException("identifiant déjà pris");
+                if (id == null || !IdPattern().IsMatch(id)) throw new FormatException(Loc.T("identifiant : 1 à 32 lettres minuscules, chiffres ou tirets"));
+                if (BuiltIn.Any(b => b.Id == id) || list.Any(p => p.Id == id)) throw new FormatException(Loc.T("identifiant déjà pris"));
                 var name = Text(item, "name") ?? id;
-                if (name.Length > 60) throw new FormatException("nom de plus de 60 caractères");
-                if (!WidgetTypes.IsWebAddress(Text(item, "url"), out var url)) throw new FormatException("adresse : http ou https attendu");
+                if (name.Length > 60) throw new FormatException(Loc.T("nom de plus de 60 caractères"));
+                if (!WidgetTypes.IsWebAddress(Text(item, "url"), out var url)) throw new FormatException(Loc.T("adresse : http ou https attendu"));
                 var hosts = item.TryGetProperty("hosts", out var h) && h.ValueKind == JsonValueKind.Array
                     ? h.EnumerateArray().Where(e => e.ValueKind == JsonValueKind.String).Select(e => e.GetString()!).Take(5).ToArray() : new[] { url.Host };
-                if (hosts.Length == 0 || hosts.Any(x => !WidgetFormat.IsHostName(x))) throw new FormatException("hosts : noms d'hôte valides attendus");
+                if (hosts.Length == 0 || hosts.Any(x => !WidgetFormat.IsHostName(x))) throw new FormatException(Loc.T("hosts : noms d'hôte valides attendus"));
                 var regex = Text(item, "titleRegex");
-                if (regex is { Length: > 200 }) throw new FormatException("titleRegex : 200 caractères au plus");
+                if (regex is { Length: > 200 }) throw new FormatException(Loc.T("titleRegex : 200 caractères au plus"));
                 var selector = Text(item, "selector");
-                if (selector is { Length: > 200 }) throw new FormatException("selector : 200 caractères au plus");
+                if (selector is { Length: > 200 }) throw new FormatException(Loc.T("selector : 200 caractères au plus"));
                 var attribute = Text(item, "attribute");
-                if (attribute != null && !AttributePattern().IsMatch(attribute)) throw new FormatException("attribute : lettres, chiffres, tiret ou deux-points");
+                if (attribute != null && !AttributePattern().IsMatch(attribute)) throw new FormatException(Loc.T("attribute : lettres, chiffres, tiret ou deux-points"));
                 var mode = ReadMode(item) ?? BadgeMode.Auto;
-                if (regex == null && selector == null && mode != BadgeMode.Off) throw new FormatException("titleRegex ou selector est nécessaire");
-                if (mode == BadgeMode.Selector && selector == null) throw new FormatException("badgeMode « selector » demande un selector");
+                if (regex == null && selector == null && mode != BadgeMode.Off) throw new FormatException(Loc.T("titleRegex ou selector est nécessaire"));
+                if (mode == BadgeMode.Selector && selector == null) throw new FormatException(Loc.T("badgeMode « selector » demande un selector"));
                 list.Add(new NotificationProvider(id, name, url.AbsoluteUri, hosts, regex, selector, attribute, mode, ReadFavicon(item) ?? false));
             }
             catch (Exception ex) when (ex is FormatException or ArgumentException or RegexParseException or UriFormatException)
             {
-                warn($"{FileName} : service « {id ?? "?"} » ignoré ({ex.Message})");
+                warn(Loc.F($"{FileName} : service « {id ?? "?"} » ignoré ({ex.Message})"));
             }
         }
         return list;
@@ -402,19 +402,19 @@ public sealed partial class NotificationProviders
         {
             try
             {
-                if (!IdPattern().IsMatch(entry.Name)) throw new FormatException("identifiant : 1 à 32 lettres minuscules, chiffres ou tirets");
-                if (entry.Value.ValueKind != JsonValueKind.Object) throw new FormatException("objet attendu");
+                if (!IdPattern().IsMatch(entry.Name)) throw new FormatException(Loc.T("identifiant : 1 à 32 lettres minuscules, chiffres ou tirets"));
+                if (entry.Value.ValueKind != JsonValueKind.Object) throw new FormatException(Loc.T("objet attendu"));
                 var selector = Text(entry.Value, "selector");
-                if (selector is { Length: > 200 }) throw new FormatException("selector : 200 caractères au plus");
+                if (selector is { Length: > 200 }) throw new FormatException(Loc.T("selector : 200 caractères au plus"));
                 var attribute = Text(entry.Value, "attribute");
-                if (attribute != null && !AttributePattern().IsMatch(attribute)) throw new FormatException("attribute : lettres, chiffres, tiret ou deux-points");
+                if (attribute != null && !AttributePattern().IsMatch(attribute)) throw new FormatException(Loc.T("attribute : lettres, chiffres, tiret ou deux-points"));
                 var mode = ReadMode(entry.Value);
-                if (mode == BadgeMode.Selector && selector == null) throw new FormatException("badgeMode « selector » demande un selector");
+                if (mode == BadgeMode.Selector && selector == null) throw new FormatException(Loc.T("badgeMode « selector » demande un selector"));
                 var pattern = Text(entry.Value, "labelPattern");
                 if (pattern != null) NotificationProvider.ValidateLabelPattern(pattern);
                 result[entry.Name] = new BadgeOverride(mode, selector, attribute, ReadFavicon(entry.Value), pattern);
             }
-            catch (FormatException ex) { warn($"{FileName} : réglage de badge « {entry.Name} » ignoré ({ex.Message})"); }
+            catch (FormatException ex) { warn(Loc.F($"{FileName} : réglage de badge « {entry.Name} » ignoré ({ex.Message})")); }
         }
         return result;
     }
@@ -424,7 +424,7 @@ public sealed partial class NotificationProviders
     {
         if (!item.TryGetProperty("favicon", out var v) || v.ValueKind == JsonValueKind.Null) return null;
         if (v.ValueKind is JsonValueKind.True or JsonValueKind.False) return v.GetBoolean();
-        throw new FormatException("favicon : true ou false");
+        throw new FormatException(Loc.T("favicon : true ou false"));
     }
 
     /// <summary>Mode de badge de <c>badgeMode</c> (sans casse) ; null si la clé est absente ; <see cref="FormatException"/> si la valeur est inconnue.</summary>
@@ -432,7 +432,7 @@ public sealed partial class NotificationProviders
     {
         if (!item.TryGetProperty("badgeMode", out var v) || v.ValueKind == JsonValueKind.Null) return null;
         if (v.ValueKind == JsonValueKind.String && Enum.TryParse<BadgeMode>(v.GetString(), ignoreCase: true, out var mode) && Enum.IsDefined(mode)) return mode;
-        throw new FormatException("badgeMode : auto, title, selector ou off");
+        throw new FormatException(Loc.T("badgeMode : auto, title, selector ou off"));
     }
 
     static string? Text(JsonElement item, string name) =>
@@ -464,9 +464,9 @@ public static class NotificationBadge
     /// </summary>
     public static string Describe(string badge)
     {
-        if (badge == ActivityText) return "activité";
-        if (badge.EndsWith('+')) return $"plus de {badge.TrimEnd('+')} notifications non lues";
-        return badge == "1" ? "1 notification non lue" : badge + " notifications non lues";
+        if (badge == ActivityText) return Loc.T("activité");
+        if (badge.EndsWith('+')) return Loc.F($"plus de {badge.TrimEnd('+')} notifications non lues");
+        return badge == "1" ? Loc.T("1 notification non lue") : badge + Loc.T(" notifications non lues");
     }
 
     /// <summary>Le nombre s'il y en a un à afficher, sinon le point d'activité, sinon null.</summary>

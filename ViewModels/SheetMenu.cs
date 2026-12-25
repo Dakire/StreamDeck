@@ -41,7 +41,7 @@ public sealed class SheetMenu(IList<object> entries, Action closeSheet)
         entries.Add(new MenuHeaderViewModel { Text = level.Title });
         if (_trail.Count > 1)
         {
-            entries.Add(Entry(SymbolRegular.ArrowLeft24, "Retour", () => { _trail.RemoveAt(_trail.Count - 1); Render(); }));
+            entries.Add(Entry(SymbolRegular.ArrowLeft24, Loc.T("Retour"), () => { _trail.RemoveAt(_trail.Count - 1); Render(); }));
             entries.Add(new MenuSeparatorViewModel());
         }
         foreach (var spec in level.Items)

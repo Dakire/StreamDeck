@@ -26,21 +26,21 @@ public sealed record ConfigDiffSummary(int ProfilesBefore, int ProfilesAfter, IR
     {
         get
         {
-            if (Same) return "Mêmes profils, pages et boutons que la configuration actuelle.";
+            if (Same) return Loc.T("Mêmes profils, pages et boutons que la configuration actuelle.");
             var lines = new List<string>();
             if (ProfilesBefore != ProfilesAfter || AddedProfiles.Count + RemovedProfiles.Count > 0)
             {
                 var detail = new List<string>();
-                if (AddedProfiles.Count > 0) detail.Add("revient : " + string.Join(", ", AddedProfiles.Take(5)));
-                if (RemovedProfiles.Count > 0) detail.Add("disparaît : " + string.Join(", ", RemovedProfiles.Take(5)));
-                lines.Add($"Profils : {ProfilesBefore} → {ProfilesAfter}" + (detail.Count > 0 ? " (" + string.Join(" ; ", detail) + ")" : ""));
+                if (AddedProfiles.Count > 0) detail.Add(Loc.T("revient : ") + string.Join(", ", AddedProfiles.Take(5)));
+                if (RemovedProfiles.Count > 0) detail.Add(Loc.T("disparaît : ") + string.Join(", ", RemovedProfiles.Take(5)));
+                lines.Add(Loc.F($"Profils : {ProfilesBefore} → {ProfilesAfter}") + (detail.Count > 0 ? " (" + string.Join(" ; ", detail) + ")" : ""));
             }
-            if (PagesBefore != PagesAfter) lines.Add($"Pages : {PagesBefore} → {PagesAfter}");
+            if (PagesBefore != PagesAfter) lines.Add(Loc.F($"Pages : {PagesBefore} → {PagesAfter}"));
             var buttons = new List<string>();
-            if (ButtonsAdded > 0) buttons.Add(ButtonsAdded == 1 ? "1 revient" : $"{ButtonsAdded} reviennent");
-            if (ButtonsRemoved > 0) buttons.Add(ButtonsRemoved == 1 ? "1 disparaît" : $"{ButtonsRemoved} disparaissent");
-            if (ButtonsChanged > 0) buttons.Add(ButtonsChanged == 1 ? "1 change" : $"{ButtonsChanged} changent");
-            if (buttons.Count > 0) lines.Add("Boutons : " + string.Join(", ", buttons));
+            if (ButtonsAdded > 0) buttons.Add(ButtonsAdded == 1 ? Loc.T("1 revient") : Loc.F($"{ButtonsAdded} reviennent"));
+            if (ButtonsRemoved > 0) buttons.Add(ButtonsRemoved == 1 ? Loc.T("1 disparaît") : Loc.F($"{ButtonsRemoved} disparaissent"));
+            if (ButtonsChanged > 0) buttons.Add(ButtonsChanged == 1 ? Loc.T("1 change") : Loc.F($"{ButtonsChanged} changent"));
+            if (buttons.Count > 0) lines.Add(Loc.T("Boutons : ") + string.Join(", ", buttons));
             return string.Join("\n", lines);
         }
     }

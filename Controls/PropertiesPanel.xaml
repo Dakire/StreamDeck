@@ -1,6 +1,6 @@
 <UserControl x:Class="StreamDak.Controls.PropertiesPanel"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              xmlns:b="clr-namespace:StreamDak.Behaviors"
              xmlns:vm="clr-namespace:StreamDak.ViewModels"
@@ -24,13 +24,13 @@
     <ScrollViewer x:Name="PropertiesScroll" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="0,0,6,0"
                   PreviewKeyDown="OnPropertiesKeyDown" LostKeyboardFocus="OnPropertiesLostFocus">
       <StackPanel Margin="12,8,8,12" DataContext="{Binding Properties}">
-        <TextBlock Text="Propriétés" Style="{StaticResource PanelTitle}" Margin="0,0,0,12"/>
+        <TextBlock Text="{l:Tr 'Propriétés'}" Style="{StaticResource PanelTitle}" Margin="0,0,0,12"/>
 
         <!-- Rien de sélectionné -->
         <StackPanel Margin="0,40,0,0" HorizontalAlignment="Center" Visibility="{Binding IsNone, Converter={StaticResource BoolVis}}">
           <ui:SymbolIcon Symbol="CursorClick24" FontSize="44" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center"/>
-          <TextBlock Text="Aucune case sélectionnée" FontWeight="SemiBold" Margin="0,12,0,4" HorizontalAlignment="Center"/>
-          <TextBlock Text="Clique sur une case de la grille pour régler son action, son titre et son icône." Style="{StaticResource EditorHint}"
+          <TextBlock Text="{l:Tr 'Aucune case sélectionnée'}" FontWeight="SemiBold" Margin="0,12,0,4" HorizontalAlignment="Center"/>
+          <TextBlock Text="{l:Tr 'Clique sur une case de la grille pour régler son action, son titre et son icône.'}" Style="{StaticResource EditorHint}"
                      TextAlignment="Center" MaxWidth="280"/>
         </StackPanel>
 
@@ -38,13 +38,13 @@
         <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}">
           <Border Style="{StaticResource Card}" Padding="12">
             <StackPanel>
-              <TextBlock Text="Case vide" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
-              <TextBlock Text="Glisse une action du catalogue sur cette case, ou choisis une option ci-dessous." Style="{StaticResource EditorHint}"/>
-              <ui:Button Content="Parcourir les actions" Icon="{ui:SymbolIcon Search24}" Command="{Binding BrowseCatalogCommand}" Appearance="Primary"
+              <TextBlock Text="{l:Tr 'Case vide'}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
+              <TextBlock Text="{l:Tr 'Glisse une action du catalogue sur cette case, ou choisis une option ci-dessous.'}" Style="{StaticResource EditorHint}"/>
+              <ui:Button Content="{l:Tr 'Parcourir les actions'}" Icon="{ui:SymbolIcon Search24}" Command="{Binding BrowseCatalogCommand}" Appearance="Primary"
                          Style="{StaticResource EditorChip}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
-              <ui:Button Content="Créer un dossier" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding CreateFolderCommand}"
+              <ui:Button Content="{l:Tr 'Créer un dossier'}" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding CreateFolderCommand}"
                          Style="{StaticResource EditorChip}" Margin="0,0,0,0" HorizontalAlignment="Left"/>
-              <ui:Button Content="Coller" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}"
+              <ui:Button Content="{l:Tr 'Coller'}" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}"
                          Style="{StaticResource EditorChip}" HorizontalAlignment="Left"/>
             </StackPanel>
           </Border>
@@ -66,7 +66,7 @@
                 <ColumnDefinition Width="*"/>
               </Grid.ColumnDefinitions>
               <Border Width="84" Height="84" CornerRadius="12" Background="{Binding Preview.Background}" BorderBrush="{Binding Preview.Border}" BorderThickness="1"
-                      AutomationProperties.Name="Aperçu du bouton" AutomationProperties.HelpText="Rendu fidèle du bouton sur le deck">
+                      AutomationProperties.Name="{l:Tr 'Aperçu du bouton'}" AutomationProperties.HelpText="{l:Tr 'Rendu fidèle du bouton sur le deck'}">
                 <controls:TileFace Face="{Binding Preview}" CornerRadius="12"/>
               </Border>
               <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
@@ -81,34 +81,34 @@
           <!-- Apparence -->
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Titre" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Titre'}" Style="{StaticResource EditorCaption}"/>
               <ui:TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="Titre affiché sur le bouton" AutomationProperties.Name="Titre du bouton"/>
-              <ui:ToggleSwitch Content="Afficher le titre sur le bouton" IsChecked="{Binding ShowTitle, Mode=TwoWay}" Margin="0,6,0,0" MinHeight="36"
-                               AutomationProperties.Name="Afficher le titre"/>
+                          PlaceholderText="{l:Tr 'Titre affiché sur le bouton'}" AutomationProperties.Name="{l:Tr 'Titre du bouton'}"/>
+              <ui:ToggleSwitch Content="{l:Tr 'Afficher le titre sur le bouton'}" IsChecked="{Binding ShowTitle, Mode=TwoWay}" Margin="0,6,0,0" MinHeight="36"
+                               AutomationProperties.Name="{l:Tr 'Afficher le titre'}"/>
             </StackPanel>
           </Border>
 
           <!-- Bascule à deux états (ADR 0042) : second aspect ; chaque appui bascule, ou l'état suit une valeur d'intégration -->
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <ui:ToggleSwitch Content="Bascule à deux états" IsChecked="{Binding IsToggle}" MinHeight="36" AutomationProperties.Name="Bascule à deux états"/>
+              <ui:ToggleSwitch Content="{l:Tr 'Bascule à deux états'}" IsChecked="{Binding IsToggle}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Bascule à deux états'}"/>
               <StackPanel Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
-                <TextBlock Text="Titre de l'état B" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding AltTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="Titre de l'état B"/>
-                <TextBlock Text="Icône de l'état B" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding AltIcon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. MicOff24 ou 🔇"
-                            AutomationProperties.Name="Icône de l'état B"/>
-                <TextBlock Text="Couleur de l'état B" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Titre de l\'état B'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="{l:Tr 'Titre de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Icône de l\'état B'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltIcon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. MicOff24 ou 🔇'}"
+                            AutomationProperties.Name="{l:Tr 'Icône de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Couleur de l\'état B'}" Style="{StaticResource EditorCaption}"/>
                 <ui:TextBox Text="{Binding AltColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. #BE123C"
-                            AutomationProperties.Name="Couleur de l'état B"/>
-                <TextBlock Text="Suivre une valeur (facultatif)" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding ToggleSource, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. discord.mute"
-                            AutomationProperties.Name="Valeur d'intégration suivie"/>
-                <ui:TextBox Text="{Binding ToggleOnValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,6,0,0" PlaceholderText="Valeur de l'état B (true par défaut)"
-                            AutomationProperties.Name="Valeur qui donne l'état B"/>
+                            AutomationProperties.Name="{l:Tr 'Couleur de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Suivre une valeur (facultatif)'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding ToggleSource, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. discord.mute'}"
+                            AutomationProperties.Name="{l:Tr 'Valeur d\'intégration suivie'}"/>
+                <ui:TextBox Text="{Binding ToggleOnValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,6,0,0" PlaceholderText="{l:Tr 'Valeur de l\'état B (true par défaut)'}"
+                            AutomationProperties.Name="{l:Tr 'Valeur qui donne l\'état B'}"/>
                 <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                           Text="Sans valeur suivie, chaque appui réussi passe à l'autre état. Avec une valeur (même nom que dans un titre), l'état B s'affiche quand elle vaut la valeur indiquée."/>
+                           Text="{l:Tr 'Sans valeur suivie, chaque appui réussi passe à l\'autre état. Avec une valeur (même nom que dans un titre), l\'état B s\'affiche quand elle vaut la valeur indiquée.'}"/>
               </StackPanel>
             </StackPanel>
           </Border>
@@ -116,9 +116,9 @@
           <!-- Raccourci clavier global : déclenche ce bouton depuis n'importe quelle application -->
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Raccourci clavier global" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Raccourci clavier global'}" Style="{StaticResource EditorCaption}"/>
               <ui:TextBox Margin="0,4,0,0" Text="{Binding GlobalHotkey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="ex. ctrl+alt+f1" AutomationProperties.Name="Raccourci clavier global" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
+                          PlaceholderText="{l:Tr 'ex. ctrl+alt+f1'}" AutomationProperties.Name="{l:Tr 'Raccourci clavier global'}" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
               <TextBlock Text="{Binding GlobalHotkeyError}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,4,0,0" AutomationProperties.LiveSetting="Polite">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
@@ -128,11 +128,11 @@
                 </TextBlock.Style>
               </TextBlock>
               <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                         Text="Un modificateur (Ctrl, Alt, Maj, Win) est obligatoire, sauf pour F13 à F24. Si une autre application a déjà ce raccourci, un message le dit."/>
+                         Text="{l:Tr 'Un modificateur (Ctrl, Alt, Maj, Win) est obligatoire, sauf pour F13 à F24. Si une autre application a déjà ce raccourci, un message le dit.'}"/>
             </StackPanel>
           </Border>
 
-          <ui:Button Content="Supprimer ce bouton" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteCommand}" Appearance="Danger"
+          <ui:Button Content="{l:Tr 'Supprimer ce bouton'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteCommand}" Appearance="Danger"
                      Style="{StaticResource EditorChip}" HorizontalAlignment="Left"/>
           </StackPanel>
           <StackPanel Grid.Column="1">
@@ -141,22 +141,22 @@
             <StackPanel>
               <TextBlock Text="{Binding WidgetName}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
               <TextBlock Text="{Binding WidgetDescription}" Style="{StaticResource EditorHint}"/>
-              <TextBlock Text="Taille en cases (largeur × hauteur)" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Taille en cases (largeur × hauteur)'}" Style="{StaticResource EditorCaption}"/>
               <ItemsControl ItemsSource="{Binding SizeChoices}" Style="{StaticResource ChipWrap}"/>
-              <TextBlock Text="Les cases à droite et en dessous doivent être vides." Style="{StaticResource EditorHint}"/>
+              <TextBlock Text="{l:Tr 'Les cases à droite et en dessous doivent être vides.'}" Style="{StaticResource EditorHint}"/>
 
               <StackPanel Visibility="{Binding IsClockWidget, Converter={StaticResource BoolVis}}" Margin="0,8,0,0">
-                <ui:ToggleSwitch Content="Afficher la date" IsChecked="{Binding ClockDate, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="Afficher la date"/>
-                <ui:ToggleSwitch Content="Afficher les secondes" IsChecked="{Binding ClockSeconds, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="Afficher les secondes"/>
-                <ui:ToggleSwitch Content="Heure sur 12 heures (AM / PM)" IsChecked="{Binding ClockHour12, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="Heure sur 12 heures"/>
+                <ui:ToggleSwitch Content="{l:Tr 'Afficher la date'}" IsChecked="{Binding ClockDate, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Afficher la date'}"/>
+                <ui:ToggleSwitch Content="{l:Tr 'Afficher les secondes'}" IsChecked="{Binding ClockSeconds, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Afficher les secondes'}"/>
+                <ui:ToggleSwitch Content="{l:Tr 'Heure sur 12 heures (AM / PM)'}" IsChecked="{Binding ClockHour12, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Heure sur 12 heures'}"/>
               </StackPanel>
 
               <StackPanel Visibility="{Binding IsAgendaWidget, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="Événements affichés" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Événements affichés'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding AgendaCountChoices}" Style="{StaticResource ChipWrap}"/>
-                <TextBlock Text="Période" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Période'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding AgendaDaysChoices}" Style="{StaticResource ChipWrap}"/>
-                <TextBlock Text="Lit l'agenda principal de ton compte Google : connecte-le dans Paramètres › Intégrations › Google Workspace." Style="{StaticResource EditorHint}"/>
+                <TextBlock Text="{l:Tr 'Lit l\'agenda principal de ton compte Google : connecte-le dans Paramètres › Intégrations › Google Workspace.'}" Style="{StaticResource EditorHint}"/>
               </StackPanel>
 
               <!-- Widgets de données : un champ par réglage déclaré par le widget, plus l'intervalle de rafraîchissement -->
@@ -177,47 +177,47 @@
 
               <!-- Niveau audio : ce que la roue règle (canal Sonar ou périphérique Windows) et sa forme -->
               <StackPanel Visibility="{Binding IsLevelWidget, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="Ce que le contrôle règle" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Ce que le contrôle règle'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding LevelTargetChoices}" Style="{StaticResource ChipWrap}"/>
                 <StackPanel Visibility="{Binding ShowLevelDevice, Converter={StaticResource BoolVis}}">
-                  <TextBlock Text="Nom du périphérique Windows" Style="{StaticResource EditorCaption}"/>
+                  <TextBlock Text="{l:Tr 'Nom du périphérique Windows'}" Style="{StaticResource EditorCaption}"/>
                   <ui:TextBox Text="{Binding LevelDevice, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                              PlaceholderText="Focusrite, capture:Focusrite, render:Arctis" AutomationProperties.Name="Nom du périphérique audio Windows"/>
-                  <TextBlock Text="Une partie du nom suffit, sans tenir compte des majuscules. « capture: » vise un micro, « render: » une sortie. Le périphérique par défaut de Windows n'est pas changé." Style="{StaticResource EditorHint}"/>
-                  <TextBlock Text="Périphériques détectés" Style="{StaticResource EditorCaption}"/>
+                              PlaceholderText="Focusrite, capture:Focusrite, render:Arctis" AutomationProperties.Name="{l:Tr 'Nom du périphérique audio Windows'}"/>
+                  <TextBlock Text="{l:Tr 'Une partie du nom suffit, sans tenir compte des majuscules. « capture: » vise un micro, « render: » une sortie. Le périphérique par défaut de Windows n\'est pas changé.'}" Style="{StaticResource EditorHint}"/>
+                  <TextBlock Text="{l:Tr 'Périphériques détectés'}" Style="{StaticResource EditorCaption}"/>
                   <ItemsControl ItemsSource="{Binding LevelDeviceChoices}" Style="{StaticResource ChipWrap}"/>
                   <TextBlock Text="{Binding LevelDeviceMessage}" Style="{StaticResource EditorHint}"/>
                 </StackPanel>
-                <TextBlock Text="Forme" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Forme'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding LevelShapeChoices}" Style="{StaticResource ChipWrap}"/>
-                <TextBlock Text="Sonar règle le volume d'un canal de son mélangeur ; « Périphérique Windows » règle le volume Windows du périphérique ; Discord règle ses propres volumes. Aucun ne règle le gain matériel d'une carte son. Active Sonar ou Discord dans Paramètres › Intégrations. Roue : tourne l'anneau au doigt, touche le centre pour couper." Style="{StaticResource EditorHint}"/>
+                <TextBlock Text="{l:Tr 'Sonar règle le volume d\'un canal de son mélangeur ; « Périphérique Windows » règle le volume Windows du périphérique ; Discord règle ses propres volumes. Aucun ne règle le gain matériel d\'une carte son. Active Sonar ou Discord dans Paramètres › Intégrations. Roue : tourne l\'anneau au doigt, touche le centre pour couper.'}" Style="{StaticResource EditorHint}"/>
               </StackPanel>
 
               <!-- Mélangeur audio : canaux affichés, un curseur par canal -->
               <StackPanel Visibility="{Binding IsMixerWidget, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="Canaux du mélangeur" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Canaux du mélangeur'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding MixerChoices}" Style="{StaticResource ChipWrap}"/>
-                <TextBlock Text="Touche un canal pour l'ajouter ou le retirer (huit au plus). Chaque ligne dit ce qu'elle règle : canal Sonar, volume Discord ou volume Windows d'un périphérique." Style="{StaticResource EditorHint}"/>
+                <TextBlock Text="{l:Tr 'Touche un canal pour l\'ajouter ou le retirer (huit au plus). Chaque ligne dit ce qu\'elle règle : canal Sonar, volume Discord ou volume Windows d\'un périphérique.'}" Style="{StaticResource EditorHint}"/>
               </StackPanel>
 
               <!-- Niveau du bouton de réinitialisation (niveau audio et mélangeur) -->
               <StackPanel Visibility="{Binding IsAudioWidget, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="Niveau de réinitialisation (%)" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Niveau de réinitialisation (%)'}" Style="{StaticResource EditorCaption}"/>
                 <ui:TextBox Text="{Binding LevelReset, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                            PlaceholderText="100 (Sonar, Discord), 50 (Windows)" AutomationProperties.Name="Niveau de réinitialisation en pourcentage" AutomationProperties.HelpText="{Binding LevelResetError}" AutomationProperties.ItemStatus="{Binding LevelResetError}"/>
+                            PlaceholderText="100 (Sonar, Discord), 50 (Windows)" AutomationProperties.Name="{l:Tr 'Niveau de réinitialisation en pourcentage'}" AutomationProperties.HelpText="{Binding LevelResetError}" AutomationProperties.ItemStatus="{Binding LevelResetError}"/>
                 <TextBlock Text="{Binding LevelResetError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
                            AutomationProperties.LiveSetting="Assertive"/>
-                <TextBlock Text="Le bouton ↺ de la tuile remet ce niveau. Au démarrage, la tuile affiche toujours le niveau réel : aucun ancien niveau n'est réappliqué." Style="{StaticResource EditorHint}"/>
+                <TextBlock Text="{l:Tr 'Le bouton ↺ de la tuile remet ce niveau. Au démarrage, la tuile affiche toujours le niveau réel : aucun ancien niveau n\'est réappliqué.'}" Style="{StaticResource EditorHint}"/>
               </StackPanel>
 
               <StackPanel Visibility="{Binding IsWebWidget, Converter={StaticResource BoolVis}}">
-                <TextBlock Text="Adresse de la page" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'Adresse de la page'}" Style="{StaticResource EditorCaption}"/>
                 <ui:TextBox Text="{Binding WidgetUrl, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                            PlaceholderText="https://…" AutomationProperties.Name="Adresse de la page web" AutomationProperties.HelpText="{Binding WidgetUrlError}" AutomationProperties.ItemStatus="{Binding WidgetUrlError}"/>
+                            PlaceholderText="https://…" AutomationProperties.Name="{l:Tr 'Adresse de la page web'}" AutomationProperties.HelpText="{Binding WidgetUrlError}" AutomationProperties.ItemStatus="{Binding WidgetUrlError}"/>
                 <TextBlock Text="{Binding WidgetUrlError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
                            AutomationProperties.LiveSetting="Assertive"/>
-                <TextBlock Text="La page s'affiche dans un cadre isolé : elle ne peut pas agir sur StreamDak. Le clavier reste à l'application active." Style="{StaticResource EditorHint}"/>
-                <TextBlock Text="Interaction avec la souris et le doigt" Style="{StaticResource EditorCaption}"/>
+                <TextBlock Text="{l:Tr 'La page s\'affiche dans un cadre isolé : elle ne peut pas agir sur StreamDak. Le clavier reste à l\'application active.'}" Style="{StaticResource EditorHint}"/>
+                <TextBlock Text="{l:Tr 'Interaction avec la souris et le doigt'}" Style="{StaticResource EditorCaption}"/>
                 <ItemsControl ItemsSource="{Binding WebInputChoices}" Style="{StaticResource ChipWrap}"/>
                 <TextBlock Text="{Binding WebInputHint}" Style="{StaticResource EditorHint}"/>
               </StackPanel>
@@ -230,7 +230,7 @@
             <StackPanel>
               <TextBlock Text="{Binding StepsCaption}" Style="{StaticResource TextSubtitle}" Margin="0,0,0,8"/>
               <ItemsControl ItemsSource="{Binding Steps}" Focusable="False"/>
-              <TextBlock Text="Ce bouton n'a encore aucune action." Margin="2,0,0,8">
+              <TextBlock Text="{l:Tr 'Ce bouton n\'a encore aucune action.'}" Margin="2,0,0,8">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
                     <Setter Property="Visibility" Value="Collapsed"/>
@@ -240,80 +240,80 @@
                   </Style>
                 </TextBlock.Style>
               </TextBlock>
-              <ui:Button Content="Ajouter une étape" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddStepCommand}" Style="{StaticResource EditorChip}"/>
-              <TextBlock Text="Plusieurs étapes s'exécutent l'une après l'autre : programme, pause, raccourci, lien…" Style="{StaticResource EditorHint}"/>
+              <ui:Button Content="{l:Tr 'Ajouter une étape'}" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddStepCommand}" Style="{StaticResource EditorChip}"/>
+              <TextBlock Text="{l:Tr 'Plusieurs étapes s\'exécutent l\'une après l\'autre : programme, pause, raccourci, lien…'}" Style="{StaticResource EditorHint}"/>
             </StackPanel>
           </Border>
 
           <Border Style="{StaticResource Card}" Padding="12" Visibility="{Binding IsFolder, Converter={StaticResource BoolVis}}">
             <StackPanel>
-              <TextBlock Text="Contenu du dossier" FontWeight="SemiBold"/>
+              <TextBlock Text="{l:Tr 'Contenu du dossier'}" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding FolderInfo}" Style="{StaticResource EditorHint}"/>
-              <ui:Button Content="Ouvrir le dossier" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Appearance="Primary"
+              <ui:Button Content="{l:Tr 'Ouvrir le dossier'}" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Appearance="Primary"
                          Style="{StaticResource EditorChip}" Margin="0,12,0,0"/>
             </StackPanel>
           </Border>
 
           <!-- Réglages d'apparence repliés par défaut : ce que fait le bouton (action) passe avant son habillage -->
           <Expander x:Name="AppearanceExpander" Margin="0,4,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Header="Apparence : position du titre, icône, image, couleurs" AutomationProperties.Name="Apparence du bouton"
+                    Header="{l:Tr 'Apparence : position du titre, icône, image, couleurs'}" AutomationProperties.Name="{l:Tr 'Apparence du bouton'}"
                     FocusVisualStyle="{StaticResource DeckFocusVisual}" IsExpanded="False">
             <StackPanel Margin="0,6,0,0">
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Position du titre" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
+              <TextBlock Text="{l:Tr 'Position du titre'}" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
               <ItemsControl ItemsSource="{Binding PositionChoices}" Style="{StaticResource ChipWrap}"/>
             </StackPanel>
           </Border>
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Icône" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Icône'}" Style="{StaticResource EditorCaption}"/>
               <ui:TextBox x:Name="IconBox" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="Nom Fluent (Play24), emoji ou texte court" AutomationProperties.Name="Icône du bouton"/>
+                          PlaceholderText="{l:Tr 'Nom Fluent (Play24), emoji ou texte court'}" AutomationProperties.Name="{l:Tr 'Icône du bouton'}"/>
               <ui:TextBox Text="{Binding IconSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,10,0,0"
-                          PlaceholderText="Chercher une icône (micro, dossier, jeu…)" Icon="{ui:SymbolIcon Search24}"
-                          AutomationProperties.Name="Chercher une icône"/>
+                          PlaceholderText="{l:Tr 'Chercher une icône (micro, dossier, jeu…)'}" Icon="{ui:SymbolIcon Search24}"
+                          AutomationProperties.Name="{l:Tr 'Chercher une icône'}"/>
               <ItemsControl ItemsSource="{Binding IconChoices}" Style="{StaticResource ChipWrap}" Margin="0,10,0,0"/>
-              <TextBlock Text="Emoji" Style="{StaticResource EditorCaption}" Visibility="{Binding EmojiChoices.Count, Converter={StaticResource CountVis}}"/>
-              <ItemsControl ItemsSource="{Binding EmojiChoices}" Style="{StaticResource ChipWrap}" AutomationProperties.Name="Emoji"/>
+              <TextBlock Text="{l:Tr 'Emoji'}" Style="{StaticResource EditorCaption}" Visibility="{Binding EmojiChoices.Count, Converter={StaticResource CountVis}}"/>
+              <ItemsControl ItemsSource="{Binding EmojiChoices}" Style="{StaticResource ChipWrap}" AutomationProperties.Name="{l:Tr 'Emoji'}"/>
 
-              <TextBlock Text="Image personnalisée" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Image personnalisée'}" Style="{StaticResource EditorCaption}"/>
               <WrapPanel>
-                <ui:Button Content="Importer une image…" Icon="{ui:SymbolIcon ImageAdd24}" Command="{Binding ImportImageCommand}" Style="{StaticResource EditorChip}"/>
-                <ui:Button Content="Icône du site" Icon="{ui:SymbolIcon Globe24}" Command="{Binding FetchSiteIconCommand}" Style="{StaticResource EditorChip}"
-                           ToolTip="Récupère le favicon du site de l'étape « Lien web »" AutomationProperties.Name="Utiliser l'icône du site de l'étape Lien web"/>
-                <ui:Button Content="Icône de l'appli" Icon="{ui:SymbolIcon Window24}" Command="{Binding UseAppIconCommand}" Style="{StaticResource EditorChip}"
-                           ToolTip="Utilise l'icône du programme de l'étape « Programme » ou « Fenêtre »" AutomationProperties.Name="Utiliser l'icône du programme"/>
-                <ui:Button Content="Recadrer au carré" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CropImageCommand}" Style="{StaticResource EditorChip}"
-                           Visibility="{Binding CanCropImage, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Recadrer l'image au carré"/>
-                <ui:Button Content="Retirer" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveImageCommand}" Style="{StaticResource EditorChip}"
+                <ui:Button Content="{l:Tr 'Importer une image…'}" Icon="{ui:SymbolIcon ImageAdd24}" Command="{Binding ImportImageCommand}" Style="{StaticResource EditorChip}"/>
+                <ui:Button Content="{l:Tr 'Icône du site'}" Icon="{ui:SymbolIcon Globe24}" Command="{Binding FetchSiteIconCommand}" Style="{StaticResource EditorChip}"
+                           ToolTip="{l:Tr 'Récupère le favicon du site de l\'étape « Lien web »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du site de l\'étape Lien web'}"/>
+                <ui:Button Content="{l:Tr 'Icône de l\'appli'}" Icon="{ui:SymbolIcon Window24}" Command="{Binding UseAppIconCommand}" Style="{StaticResource EditorChip}"
+                           ToolTip="{l:Tr 'Utilise l\'icône du programme de l\'étape « Programme » ou « Fenêtre »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du programme'}"/>
+                <ui:Button Content="{l:Tr 'Recadrer au carré'}" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CropImageCommand}" Style="{StaticResource EditorChip}"
+                           Visibility="{Binding CanCropImage, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Recadrer l\'image au carré'}"/>
+                <ui:Button Content="{l:Tr 'Retirer'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveImageCommand}" Style="{StaticResource EditorChip}"
                            Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
               </WrapPanel>
               <ItemsControl ItemsSource="{Binding FitChoices}" Style="{StaticResource ChipWrap}"
                             Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
-              <TextBlock Text="PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP, 15 Mo maximum. L'image est réduite à 512 px et copiée dans la configuration."
+              <TextBlock Text="{l:Tr 'PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP, 15 Mo maximum. L\'image est réduite à 512 px et copiée dans la configuration.'}"
                          Style="{StaticResource EditorHint}"/>
             </StackPanel>
           </Border>
 
           <Border Style="{StaticResource Card}">
             <StackPanel>
-              <TextBlock Text="Couleur du bouton" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Couleur du bouton'}" Style="{StaticResource EditorCaption}"/>
               <ItemsControl ItemsSource="{Binding Swatches}" Style="{StaticResource ChipWrap}"/>
               <ui:TextBox Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="#RRGGBB" AutomationProperties.Name="Couleur du bouton en hexadécimal" AutomationProperties.HelpText="{Binding ColorError}" AutomationProperties.ItemStatus="{Binding ColorError}"/>
+                          PlaceholderText="#RRGGBB" AutomationProperties.Name="{l:Tr 'Couleur du bouton en hexadécimal'}" AutomationProperties.HelpText="{Binding ColorError}" AutomationProperties.ItemStatus="{Binding ColorError}"/>
               <TextBlock Text="{Binding ColorError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
                          AutomationProperties.LiveSetting="Assertive"/>
 
-              <TextBlock Text="Couleur du texte et de l'icône" Style="{StaticResource EditorCaption}"/>
+              <TextBlock Text="{l:Tr 'Couleur du texte et de l\'icône'}" Style="{StaticResource EditorCaption}"/>
               <ItemsControl ItemsSource="{Binding TextSwatches}" Style="{StaticResource ChipWrap}"/>
               <ui:TextBox Text="{Binding TextColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="Blanc par défaut" AutomationProperties.Name="Couleur du texte en hexadécimal" AutomationProperties.HelpText="{Binding TextColorError}" AutomationProperties.ItemStatus="{Binding TextColorError}"/>
+                          PlaceholderText="{l:Tr 'Blanc par défaut'}" AutomationProperties.Name="{l:Tr 'Couleur du texte en hexadécimal'}" AutomationProperties.HelpText="{Binding TextColorError}" AutomationProperties.ItemStatus="{Binding TextColorError}"/>
               <TextBlock Text="{Binding TextColorError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
                          AutomationProperties.LiveSetting="Assertive"/>
 
-              <ui:Button Content="Réinitialiser l'apparence" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetAppearanceCommand}"
+              <ui:Button Content="{l:Tr 'Réinitialiser l\'apparence'}" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetAppearanceCommand}"
                          Style="{StaticResource EditorChip}" Margin="0,14,0,0"/>
             </StackPanel>
           </Border>
@@ -337,10 +337,10 @@
         </Style>
       </Border.Style>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <ui:Button Content="Annuler" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelButtonCommand}" MinHeight="36" MinWidth="120" Margin="0,0,10,0" CornerRadius="10"
-                   AutomationProperties.Name="Annuler les modifications de cette case" ToolTip="Revenir à l'état de la case à l'ouverture (Échap)"/>
-        <ui:Button Content="Enregistrer" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding SaveButtonCommand}" Appearance="Primary" MinHeight="36" MinWidth="140" CornerRadius="10"
-                   AutomationProperties.Name="Enregistrer cette case" ToolTip="Valider et enregistrer (Entrée dans le titre)"/>
+        <ui:Button Content="{l:Tr 'Annuler'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelButtonCommand}" MinHeight="36" MinWidth="120" Margin="0,0,10,0" CornerRadius="10"
+                   AutomationProperties.Name="{l:Tr 'Annuler les modifications de cette case'}" ToolTip="{l:Tr 'Revenir à l\'état de la case à l\'ouverture (Échap)'}"/>
+        <ui:Button Content="{l:Tr 'Enregistrer'}" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding SaveButtonCommand}" Appearance="Primary" MinHeight="36" MinWidth="140" CornerRadius="10"
+                   AutomationProperties.Name="{l:Tr 'Enregistrer cette case'}" ToolTip="{l:Tr 'Valider et enregistrer (Entrée dans le titre)'}"/>
       </StackPanel>
     </Border>
    </Grid>

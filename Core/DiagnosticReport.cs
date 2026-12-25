@@ -54,22 +54,22 @@ public static class DiagnosticReport
     {
         var inv = CultureInfo.InvariantCulture;
         var sb = new StringBuilder();
-        sb.AppendLine("StreamDak : diagnostic");
+        sb.AppendLine(Loc.T("StreamDak : diagnostic"));
         sb.AppendLine(d.Version);
-        var startup = d.StartupMilliseconds > 0 ? string.Format(inv, " · deck affiché {0} ms après le lancement", d.StartupMilliseconds) : "";
-        sb.AppendLine(inv, $"En marche depuis {FormatUptime(d.Uptime)} · mode économie : {(d.EconomyMode ? "oui" : "non")}{startup}");
-        sb.AppendLine(inv, $"Contenu : {d.Content.Profiles} profil(s), {d.Content.Pages} page(s), {d.Content.Buttons} bouton(s)");
-        sb.AppendLine(inv, $"Mémoire : application {Mb(d.WorkingSetBytes)} Mo · WebView2 {d.WebView.Count} processus, {Mb(d.WebView.WorkingSetBytes)} Mo · total {Mb(d.WorkingSetBytes + d.WebView.WorkingSetBytes)} Mo");
+        var startup = d.StartupMilliseconds > 0 ? Loc.F($" · deck affiché {d.StartupMilliseconds} ms après le lancement") : "";
+        sb.AppendLine(Loc.F($"En marche depuis {FormatUptime(d.Uptime)} · mode économie : {(d.EconomyMode ? Loc.T("oui") : Loc.T("non"))}{startup}"));
+        sb.AppendLine(Loc.F($"Contenu : {d.Content.Profiles} profil(s), {d.Content.Pages} page(s), {d.Content.Buttons} bouton(s)"));
+        sb.AppendLine(Loc.F($"Mémoire : application {Mb(d.WorkingSetBytes)} Mo · WebView2 {d.WebView.Count} processus, {Mb(d.WebView.WorkingSetBytes)} Mo · total {Mb(d.WorkingSetBytes + d.WebView.WorkingSetBytes)} Mo"));
         var p = d.Pauses;
-        sb.AppendLine(inv, $"Interface : {p.Count} pause(s) de {UiWatchdogThresholdMs} ms ou plus, la plus longue {p.MaxMilliseconds} ms, {p.LongTasks} tâche(s) longue(s)");
+        sb.AppendLine(Loc.F($"Interface : {p.Count} pause(s) de {UiWatchdogThresholdMs} ms ou plus, la plus longue {p.MaxMilliseconds} ms, {p.LongTasks} tâche(s) longue(s)"));
         foreach (var pause in p.Recent.TakeLast(10)) sb.AppendLine(inv, $"  {pause.At:HH:mm:ss} {pause.Milliseconds} ms ({pause.Context})");
-        sb.AppendLine("Intégrations :");
+        sb.AppendLine(Loc.T("Intégrations :"));
         foreach (var i in d.Integrations.Where(i => i.Enabled))
             sb.AppendLine(inv, $"  {i.Name} : {i.State}{(string.IsNullOrEmpty(i.Error) ? "" : " : " + i.Error)}");
-        if (!d.Integrations.Any(i => i.Enabled)) sb.AppendLine("  aucune activée");
-        sb.AppendLine("Derniers avertissements :");
+        if (!d.Integrations.Any(i => i.Enabled)) sb.AppendLine(Loc.T("  aucune activée"));
+        sb.AppendLine(Loc.T("Derniers avertissements :"));
         foreach (var line in d.RecentLog.TakeLast(20)) sb.AppendLine("  " + line);
-        if (d.RecentLog.Count == 0) sb.AppendLine("  aucun");
+        if (d.RecentLog.Count == 0) sb.AppendLine(Loc.T("  aucun"));
         return LogRedactor.Redact(sb.ToString().TrimEnd());
 
         string Mb(long bytes) => (bytes / 1048576.0).ToString("0", inv);
