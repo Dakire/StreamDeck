@@ -71,6 +71,29 @@ public class SecurityHardeningTests
         Assert.True(ImportedWebHosts.IsPending("evil.example.net"));
     }
 
+    [Fact]
+    public async Task AnImportWhoseImagesCannotBeWrittenIsRefusedAndChangesNothing()
+    {
+        using var dir = new TempConfigDir();
+        var pixel = IconStore.Store(System.Windows.Media.Imaging.BitmapSource.Create(1, 1, 96, 96, System.Windows.Media.PixelFormats.Bgra32, null, new byte[] { 1, 2, 3, 255 }, 4));
+        var profile = new DeckProfile { Name = "Avec image", Pages = [new DeckPage { Name = "A", Buttons = [new DeckButton { Label = "B", ImagePath = pixel }] }] };
+        var one = Path.Combine(dir.Path, "p.streamdak");
+        var all = Path.Combine(dir.Path, "c.streamdak");
+        ProfilePackage.ExportProfile(profile, one);
+        var incoming = ConfigStore.DefaultConfig();
+        incoming.Profiles.Add(profile);
+        ProfilePackage.ExportConfig(incoming, all);
+        Directory.Delete(ConfigStore.IconsDir, true);
+        File.WriteAllText(ConfigStore.IconsDir, "");                              // dossier Icons impossible à créer
+        var doc = new DeckDocument(ConfigStore.DefaultConfig());
+        var before = ConfigStore.Serialize(doc.Config);
+
+        Assert.Null(await TransferService.ImportProfileAsync(new Confirmations(), doc, one));
+        Assert.False(await TransferService.ImportConfigAsync(new Confirmations(), doc, all));
+
+        Assert.Equal(before, ConfigStore.Serialize(doc.Config));
+    }
+
     // ---------------------------------------------------------------- import d'intégrations
 
     static DeckConfig WithIntegration(string id, bool enabled, params (string, string)[] values) => new()

@@ -79,7 +79,7 @@ public static class TransferService
         if (!await ui.ConfirmAsync("Importer un profil", msg.ToString().TrimEnd(), "Importer", danger: pkg.RiskyActions > 0)) return null;
 
         try { ProfilePackage.InstallIcons(pkg); }
-        catch (InvalidDataException ex) { Notifier.Error("Import impossible : " + ex.Message); return null; }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { Notifier.Error("Import impossible : " + ex.Message); return null; }
 
         ConfigStore.CreateBackup(doc.Config);
         ImportedWebHosts.Mark([profile], doc.Config.Profiles);   // pages web importées : caméra, micro et notifications demandés, pas accordés d'office
@@ -118,7 +118,7 @@ public static class TransferService
         if (!await ui.ConfirmAsync("Importer une configuration", msg.ToString().TrimEnd(), "Remplacer", danger: true)) return false;
 
         try { ProfilePackage.InstallIcons(pkg); }
-        catch (InvalidDataException ex) { Notifier.Error("Import impossible : " + ex.Message); return false; }
+        catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { Notifier.Error("Import impossible : " + ex.Message); return false; }
 
         ConfigStore.CreateBackup(doc.Config);
         cfg.StartWithWindows = doc.Config.StartWithWindows;   // réglage de la machine, pas du fichier
