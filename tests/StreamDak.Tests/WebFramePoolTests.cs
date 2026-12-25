@@ -122,7 +122,7 @@ public class WebFramePoolTests
     [Fact]
     public async Task SwitchingAwayAndBackKeepsThePageLoadedWithItsState()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         using var site = new Site(_ => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
         try
@@ -153,7 +153,7 @@ public class WebFramePoolTests
 
     async Task WithFailingBrowser(Func<Exception?> next, Func<Site, System.Windows.Window, Task> scenario)
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         using var site = new Site(_ => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
         var real = WebWidgetView.EnvironmentSource;
@@ -221,7 +221,7 @@ public class WebFramePoolTests
     [Fact]
     public async Task AnotherKeyOrNoKeyLoadsAFreshFrameAndNoKeyNeverKeepsOne()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         using var site = new Site(_ => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
         try
@@ -244,7 +244,7 @@ public class WebFramePoolTests
     [Fact]
     public async Task TheFrameFollowsTheZoomOfItsTileInBothDirections()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         using var site = new Site(_ => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
         try
@@ -275,7 +275,7 @@ public class WebFramePoolTests
     [Fact]
     public void ThePoolNeverKeepsMoreThanItsLimit()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         _host.Run(() =>
         {
             for (int i = 0; i < WebFramePool.MaxParked + 3; i++)
@@ -291,7 +291,7 @@ public class WebFramePoolTests
     [Fact]
     public async Task NotificationsAreGrantedToTheConfiguredSiteAndRefusedToAnyOther()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         // « / » : page du site configuré ; « /autre » : le même serveur, mais appelé par une autre adresse (127.0.0.1 : autre site)
         using var site = new Site(path => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
@@ -317,7 +317,7 @@ public class WebFramePoolTests
     [Fact]
     public async Task AnOldStoredRefusalIsResetSoThePageAsksAgainAndANewRefusalIsNeverStored()
     {
-        WebFramePool.Clear();
+        _host.Settle(); _host.Run(WebFramePool.Clear);   // un cadre du test précédent a pu se ranger entre-temps ; toujours sur le thread d'interface
         using var site = new Site(_ => "<html><body>page</body></html>");
         var window = _host.Run(() => new System.Windows.Window { Content = new System.Windows.Controls.Grid(), Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false });
         string origin = $"http://localhost:{site.Port}";
