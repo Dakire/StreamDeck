@@ -98,6 +98,9 @@ public sealed class WpfHost : IDisposable
             _created.Clear();
             // État partagé du gestionnaire d'intégrations : un scénario « deck masqué » ne doit pas laisser les suivants en arrière-plan
             Services.GetRequiredService<StreamDak.Integrations.IntegrationManager>().SetBackground(false);
+            // Une version annoncée, ignorée ou repoussée par un scénario ne suit pas dans le suivant (l'ordre des classes change d'une exécution à l'autre)
+            var updates = Services.GetRequiredService<UpdateService>();
+            (updates.Release, updates.Ignored, updates.Dismissed) = (null, false, false);
             // Le presse-papiers survit à un rechargement (voulu en production) : on le vide pour que les scénarios restent indépendants
             typeof(DeckDocument).GetProperty(nameof(DeckDocument.Clipboard))!.SetValue(Document, null);
             Document.Reset(cfg ?? ConfigStore.DefaultConfig());
