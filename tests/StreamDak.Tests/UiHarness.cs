@@ -53,6 +53,8 @@ public sealed class WpfHost : IDisposable
         ShotDir = Environment.GetEnvironmentVariable("STREAMDAK_SHOTS") is { Length: > 0 } s ? s : Path.Combine(_dir, "shots");
         Directory.CreateDirectory(ShotDir);
         ConfigStore.UseDirectory(_dir);
+        // Pas un premier lancement : sinon, sur un poste à plusieurs écrans, chaque deck s'ouvrirait sur le menu « Sur quel écran afficher le deck ? »
+        ConfigStore.Save(ConfigStore.DefaultConfig());
 
         var ready = new ManualResetEventSlim();
         Exception? failure = null;
