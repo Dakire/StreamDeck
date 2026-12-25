@@ -13,7 +13,7 @@
       </ResourceDictionary.MergedDictionaries>
     </ResourceDictionary>
   </UserControl.Resources>
-  <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}"
+  <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckEdge}"
           BorderThickness="{Binding EdgeThickness, RelativeSource={RelativeSource AncestorType=UserControl}}"
           CornerRadius="{Binding PanelRadius, RelativeSource={RelativeSource AncestorType=UserControl}}">
    <Grid>

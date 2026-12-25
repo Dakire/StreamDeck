@@ -169,18 +169,17 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
             }
         }
         var kind = KindOf(b, image != null || iconImage != null, timer != null);
-        Brush body, border, plate;
+        Brush body, plate;
         bool neutral = false;
         try
         {
             body = Theme.TileFill(b.Color, kind == TileKind.Navigation ? 0.55 : 1);
-            border = Theme.TileBorder(b.Color);
-            plate = Theme.TileGradient(b.Color);
+            plate = Theme.B(b.Color.Trim());   // la couleur exacte du bouton, en aplat
         }
         catch
         {
             // Couleur absente ou invalide : touche neutre
-            body = Theme.B(Theme.SurfaceHi); border = Theme.B(Theme.Current.Line); plate = Theme.B(Theme.Current.Grip);
+            body = Theme.B(Theme.SurfaceHi); plate = Theme.B(Theme.Current.Grip);
             neutral = true;
         }
         bool custom = Theme.TryBrush(b.TextColor, out var fgBrush);
@@ -192,7 +191,7 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
             // Navigation : pastille en contour, l'icône est posée sur le corps de la touche et prend la couleur du titre (le blanc disparaissait en thème clair)
             Foreground = custom ? fgBrush : kind == TileKind.Navigation ? Theme.B(Theme.Current.Text) : neutral ? Theme.B(ThemeCustom.OnColor(Theme.Current.Grip)) : IconOn(b.Color),
             LabelBrush = custom ? fgBrush : image != null ? Brushes.White : Theme.B(Theme.Current.Text),
-            Background = body, Border = border, Plate = plate, ImageBrush = image, IconImage = iconImage, IsFolder = b.IsFolder,
+            Background = body, Border = Theme.Edge, Plate = plate, ImageBrush = image, IconImage = iconImage, IsFolder = b.IsFolder,
             Kind = kind, Steps = b.IsFolder ? 0 : b.Actions.Count,
             IsDisabled = !b.IsFolder && b.Actions.Count == 0 && kind != TileKind.Display,
             Progress = progress, Badge = badge,

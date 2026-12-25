@@ -17,7 +17,7 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ActionStepViewModel}">
-      <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1"
+      <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
               CornerRadius="12" Padding="12,4,12,10" Margin="0,0,0,6">
         <StackPanel>
           <Grid>
@@ -163,7 +163,7 @@
     <!-- Carte de section du panneau de propriétés -->
     <Style x:Key="Card" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource DeckPanel}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource DeckLine}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="10,0,10,8"/>

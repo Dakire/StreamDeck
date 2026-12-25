@@ -19,7 +19,7 @@
 
     <!-- ===== Deck tactile ===== -->
 
-    <!-- Touche du deck (MD3) : corps teinté (Background) et liseré de sa couleur (BorderBrush), sans ombre : l'élévation se lit par le ton.
+    <!-- Touche du deck (MD3) : corps teinté en aplat (Background) et liseré à peine visible (BorderBrush), sans ombre : l'élévation se lit par le ton.
          Couches d'état : survol 8 %, appui 12 %, de la couleur du contenu (Foreground : texte de la touche), visibles sur une touche claire comme sombre. L'appui répond immédiatement (50 ms) : l'action part au relâchement, l'animation ne la retarde jamais. -->
     <Style x:Key="DeckButton" TargetType="Button">
       <Setter Property="Focusable" Value="False"/>
@@ -180,7 +180,7 @@
               <Rectangle x:Name="Frame"
                          RadiusX="{Binding Tag.TopLeft, RelativeSource={RelativeSource TemplatedParent}}"
                          RadiusY="{Binding Tag.TopLeft, RelativeSource={RelativeSource TemplatedParent}}"
-                         Stroke="{DynamicResource DeckPlaceholder}" StrokeThickness="2" StrokeDashArray="4 4" Margin="2"/>
+                         Stroke="{DynamicResource DeckPlaceholder}" StrokeThickness="1" StrokeDashArray="4 5" Margin="1"/>
               <!-- Étiré : le liseré de la case choisie ou visée entoure la case entière, pas seulement le « + » (qui se centre lui-même) -->
               <ContentPresenter/>
             </Grid>

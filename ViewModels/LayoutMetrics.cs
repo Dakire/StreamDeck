@@ -170,7 +170,7 @@ public sealed class LayoutMetrics
         if (cellW > cellH * MaxAspect) cellW = cellH * MaxAspect;
         if (cellH > cellW * MaxAspect) cellH = cellW * MaxAspect;
         double cellMin = Math.Min(cellW, cellH) - gap;
-        double radius = Math.Clamp(cellMin * 0.17, 16, 30);   // MD3 : formes « large » à « extra large »
+        double radius = Math.Clamp(cellMin * 0.12, 12, 24);   // coins nets, proches de ceux des fenêtres et cartes de Windows 11 (ADR 0044)
         double rowH = Math.Clamp(H * 0.045, 36, 52);
         double fs = Math.Max(14, rowH * 0.36);
         double pillH = Math.Max(36, topH * 0.74);
@@ -183,7 +183,7 @@ public sealed class LayoutMetrics
             BrandTextMargin = new Thickness(topH * 0.22, 0, topH * 0.3, 0),
             GripW = Math.Max(60, topH * 1.6), GripH = Math.Max(4, topH * 0.1),
             MinW = Math.Max(48, topH * 1.15), MinH = Math.Max(48, topH * 0.8), MinFont = Math.Max(14, topH * 0.34),
-            PillH = pillH, PillRadius = new CornerRadius(pillH / 2), PillFont = Math.Max(14, pillH * 0.44),
+            PillH = pillH, PillRadius = new CornerRadius(Math.Round(pillH * 0.28)), PillFont = Math.Max(14, pillH * 0.44),
 
             GridMargin = new Thickness(gap, 0, gap, 0), GridW = cellW * cols, GridH = cellH * rows,
             TilePad = new Thickness(gap / 2),
@@ -191,8 +191,8 @@ public sealed class LayoutMetrics
             LabelMargin = new Thickness(8, cellMin * 0.04, 8, 0), EditSize = Math.Max(11, cellMin * 0.065),
             EditMargin = new Thickness(0, cellMin * 0.03, 0, 0), AddGlyphSize = cellMin * 0.26, AddRadius = radius,
 
-            BarMargin = new Thickness(gap, 0, gap, gap), BarRadius = new CornerRadius(barH / 2),
-            DockRadius = new CornerRadius(barH / 2 + DockInset),
+            BarMargin = new Thickness(gap, 0, gap, gap), BarRadius = new CornerRadius(Math.Round(barH * 0.24)),
+            DockRadius = new CornerRadius(Math.Round(barH * 0.24) + DockInset),
             BarFont = Math.Max(15, barH * 0.3), SubFont = Math.Max(14, barH * 0.27), GearFont = barH * 0.42,
             TabMinW = barH * 1.9, TabMargin = new Thickness(0, 0, 4, 0), TabPadding = new Thickness(barH * 0.45, 0, barH * 0.45, 0),
             ChipMargin = new Thickness(0, 0, 4, 0), ChipPadding = new Thickness(barH * 0.35, 0, barH * 0.35, 0),

@@ -274,7 +274,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public const double MinTextContrast = 4.5;
 
     /// <summary>
-    /// Avertissement si la couleur de texte choisie librement est trop peu contrastée avec le corps de la touche (le plus défavorable de son haut et de son bas),
+    /// Avertissement si la couleur de texte choisie librement est trop peu contrastée avec le corps de la touche,
     /// ou null. Une touche à image, un widget ou un texte laissé par défaut (géré par le thème) n'est pas concerné.
     /// </summary>
     public static string? TextContrastWarning(DeckButton b)
@@ -282,8 +282,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         if (b.Widget != null || !string.IsNullOrEmpty(b.ImagePath) || !Theme.TryBrush(b.TextColor, out _)) return null;
         try
         {
-            var (top, bottom) = Theme.TileFillColors(string.IsNullOrWhiteSpace(b.Color) ? Theme.Accent : b.Color);
-            var ratio = Math.Min(Theme.Contrast(b.TextColor!.Trim(), top), Theme.Contrast(b.TextColor.Trim(), bottom));
+            var ratio = Theme.Contrast(b.TextColor!.Trim(), Theme.TileFillColor(string.IsNullOrWhiteSpace(b.Color) ? Theme.Accent : b.Color));
             return ratio < MinTextContrast ? $"Le texte est peu lisible sur cette couleur (contraste {ratio:0.0} : 1, au moins {MinTextContrast:0.0} : 1 recommandé)" : null;
         }
         catch (FormatException) { return null; }   // couleur de fond invalide : signalée par ailleurs

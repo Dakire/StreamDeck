@@ -1,4 +1,3 @@
-using System;
 using System.IO;
 using System.IO.Compression;
 using System.Linq;
@@ -350,9 +349,8 @@ public class ThemeTests
                 var text = Theme.Current.Text;
                 foreach (var c in colors)
                 {
-                    var (top, bottom) = Theme.TileFillColors(c);
-                    Assert.True(Theme.Contrast(text, top) >= 4.5, $"{(dark ? "sombre" : "clair")} {c} : {Theme.Contrast(text, top):0.0}");
-                    Assert.True(Theme.Contrast(text, bottom) >= 4.5, $"{(dark ? "sombre" : "clair")} {c} bas");
+                    var body = Theme.TileFillColor(c);
+                    Assert.True(Theme.Contrast(text, body) >= 4.5, $"{(dark ? "sombre" : "clair")} {c} : {Theme.Contrast(text, body):0.0}");
                 }
             }
         }
@@ -361,17 +359,17 @@ public class ThemeTests
     }
 
     [Fact]
-    public void TileGradientKeepsTheChosenColorOnTopAndDarkensBelow()
+    public void TilesAreFlatKeepTheChosenColorOnThePlateAndGreysStayNeutral()
     {
-        var g = (LinearGradientBrush)Theme.TileGradient("#2563EB");
-        Assert.Equal((Color)ColorConverter.ConvertFromString("#2563EB"), g.GradientStops[0].Color);
-        var bottom = g.GradientStops[1].Color;
-        Assert.True(bottom.R < 0x25 && bottom.G < 0x63 && bottom.B < 0xEB);
-        Assert.True(g.IsFrozen);
-        Assert.Same(g, Theme.TileGradient("#2563eb"));                    // mis en cache, insensible à la casse
-        Assert.ThrowsAny<Exception>(() => Theme.TileGradient("pas une couleur"));
-        var face = ViewModels.TileFaceData.From(new DeckButton { Color = "pas une couleur" });
-        Assert.NotNull(face.Background);                                  // repli sans exception
+        var face = ViewModels.TileFaceData.From(new DeckButton { Label = "A", Color = "#2563EB", Actions = { new DeckAction { Type = ActionTypes.Hotkey, Value = "a" } } });
+        Assert.Equal((Color)ColorConverter.ConvertFromString("#2563EB"), Assert.IsType<SolidColorBrush>(face.Plate).Color);   // la couleur de l'utilisateur, exacte
+        Assert.IsType<SolidColorBrush>(face.Background);
+
+        // Une touche grise reste une surface neutre : moins d'écart avec le fond des touches qu'une touche colorée
+        string plain = Theme.TileFillColor("#808080", 0);
+        Assert.True(Theme.Contrast(plain, Theme.TileFillColor("#334155")) < 1.1, "gris trop marqué");
+        Assert.NotEqual(plain, Theme.TileFillColor("#2563EB"));
+        Assert.Equal(ViewModels.TileFaceData.From(new DeckButton { Label = "A" , Color = "pas une couleur" }).Background, Theme.B(Theme.SurfaceHi), (a, b) => ((SolidColorBrush)a!).Color == ((SolidColorBrush)b!).Color);
     }
 
     [Fact]

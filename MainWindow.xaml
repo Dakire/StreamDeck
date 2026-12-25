@@ -107,12 +107,12 @@
       </Style.Triggers>
     </Style>
 
-    <!-- Tiroir latéral du mode édition : feuille de conteneur à grands coins arrondis (MD3), élévation par le ton et non par une ombre -->
+    <!-- Tiroir latéral du mode édition : feuille de conteneur, élévation par le ton et non par une ombre -->
     <Style x:Key="DrawerSheet" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource DeckPanel}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource DeckLine}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
       <Setter Property="BorderThickness" Value="1"/>
-      <Setter Property="CornerRadius" Value="28"/>
+      <Setter Property="CornerRadius" Value="16"/>
       <Setter Property="Margin" Value="8,0"/>
       <Setter Property="Padding" Value="0,4"/>
     </Style>
@@ -272,7 +272,7 @@
     <!-- Emplacement libre hors édition : une touche « éteinte », comme sur un deck physique ; garde la place des voisines.
          Sans action au toucher bref, mais un clic droit ou un appui long y crée un bouton. -->
     <DataTemplate DataType="{x:Type vm:SpacerTileViewModel}">
-      <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1"
+      <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
               Opacity="0.35"
               Margin="{Binding DataContext.L.TilePad, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
               CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
@@ -384,7 +384,7 @@
 
     <!-- ===== Barre du haut : marque, profil, mode ; poignée de déplacement ; commandes de fenêtre ===== -->
     <Border x:Name="DragBar" Grid.Row="0" Background="{DynamicResource DeckTopBar}" Cursor="SizeAll" MouseLeftButtonDown="OnDragBarDown"
-            BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,0,0,1" AutomationProperties.HelpText="Glisser cette barre pour déplacer la fenêtre ; double-toucher pour le plein écran">
+            BorderBrush="{DynamicResource DeckEdge}" BorderThickness="0,0,0,1" AutomationProperties.HelpText="Glisser cette barre pour déplacer la fenêtre ; double-toucher pour le plein écran">
       <controls:TopBarPanel Margin="{Binding L.TopMargin}">
         <StackPanel x:Name="BarStart" Orientation="Horizontal" VerticalAlignment="Center">
           <Image Source="{StaticResource StreamDakLogo}" Width="{Binding L.LogoSize}" Height="{Binding L.LogoSize}"/>
@@ -395,7 +395,7 @@
           <Button Style="{StaticResource FlatButton}" Command="{Binding OpenProfilesCommand}" Background="Transparent" Padding="0"
                   AutomationProperties.Name="{Binding ProfileName, StringFormat='Profil {0}, changer de profil'}" Margin="0,0,8,0"
                   Tag="{Binding L.PillRadius}">
-            <Border Style="{StaticResource TopPill}" Margin="0" Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckLine}">
+            <Border Style="{StaticResource TopPill}" Margin="0" Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:SymbolIcon Symbol="Person24" Foreground="{DynamicResource DeckAccentText}" FontSize="{Binding L.PillFont}" Margin="0,0,8,0"/>
                 <TextBlock Text="{Binding ProfileName}" Foreground="{DynamicResource DeckText}" FontSize="{Binding L.PillFont}" VerticalAlignment="Center"
@@ -436,7 +436,7 @@
 
         <!-- Poignée de déplacement : capsule avec six points, qui s'éclaire au survol ; toute la barre se glisse, la capsule le montre -->
         <Border x:Name="BarGrip" CornerRadius="16" VerticalAlignment="Center" MinWidth="120" Height="32" Padding="14,0"
-                BorderThickness="1" BorderBrush="{DynamicResource DeckLine}" Cursor="SizeAll"
+                BorderThickness="1" BorderBrush="{DynamicResource DeckEdge}" Cursor="SizeAll"
                 ToolTip="Glisser pour déplacer · double-toucher : plein écran">
           <Border.Style>
             <Style TargetType="Border">
@@ -526,13 +526,13 @@
       <!-- Mode édition : inspecteur de la case choisie sous la grille -->
       <Border Grid.Row="2" Grid.Column="0" Style="{StaticResource DrawerSheet}" Margin="{Binding L.GridMargin}"
               Visibility="{Binding HasEditor, Converter={StaticResource BoolVis}}">
-        <controls:PropertiesPanel x:Name="DeckProps" DataContext="{Binding Editor}" PanelRadius="28" EdgeThickness="0"/>
+        <controls:PropertiesPanel x:Name="DeckProps" DataContext="{Binding Editor}" PanelRadius="16" EdgeThickness="0"/>
       </Border>
     </Grid>
 
     <!-- ===== Dock : pages (à gauche), sous-pages (au centre), édition et menu (à droite) ===== -->
     <Border x:Name="Dock" Grid.Row="2" Margin="{Binding L.BarMargin}" VerticalAlignment="Bottom" Padding="6"
-            Background="{DynamicResource DeckDock}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1"
+            Background="{DynamicResource DeckDock}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
             CornerRadius="{Binding L.DockRadius}">
       <Grid>
         <Grid.ColumnDefinitions>
@@ -740,7 +740,7 @@
         </Border.InputBindings>
       </Border>
       <Border x:Name="MenuCard" Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1"
-              CornerRadius="24" Padding="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="1,1"
+              CornerRadius="16" Padding="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="1,1"
               Width="{Binding L.MenuWidth}" Margin="{Binding L.MenuMargin}">
         <Border.RenderTransform>
           <TransformGroup>
@@ -807,7 +807,7 @@
         </controls:AccessibleContent.InputBindings>
         <controls:AccessibleContent.Template>
           <ControlTemplate TargetType="ContentControl">
-            <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1" CornerRadius="28" Padding="28,24,28,22">
+            <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1" CornerRadius="20" Padding="28,24,28,22">
               <ContentPresenter/>
             </Border>
           </ControlTemplate>

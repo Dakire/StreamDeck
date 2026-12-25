@@ -89,10 +89,10 @@ public static class Theme
         };
     }
 
-    /// <summary>Fond des touches avant teinte (haut, bas) : un cran au-dessus des surfaces pour détacher la grille du fond.</summary>
-    static (string Top, string Bottom) TileBase => (Current.TileTop, Current.TileBottom);
-    /// <summary>Part de la couleur du bouton dans le corps de la touche (haut, bas) : la couleur vive reste sur la pastille d'icône.</summary>
-    public const double TintTop = 0.26, TintBottom = 0.16;
+    /// <summary>Fond des touches avant teinte : un cran au-dessus des surfaces pour détacher la grille du fond.</summary>
+    static string TileBase => Mix(Current.TileTop, Current.TileBottom, 0.35);
+    /// <summary>Part de la couleur du bouton dans le corps de la touche (sombre, clair) : la couleur vive reste sur la pastille d'icône.</summary>
+    public const double TintDark = 0.27, TintLight = 0.17;
 
     /// <summary>true si le thème sombre est appliqué.</summary>
     public static bool Dark { get; private set; } = true;
@@ -217,6 +217,7 @@ public static class Theme
         r["DeckSurface"] = B(p.Surface);
         r["DeckSurfaceHi"] = B(p.SurfaceHi);
         r["DeckLine"] = B(p.Line);
+        r["DeckEdge"] = Edge;
         r["DeckGrip"] = B(p.Grip);
         r["DeckDim"] = B(p.Dim);
         r["DeckText"] = B(p.Text);
@@ -345,34 +346,31 @@ public static class Theme
         return $"#{M(x.R, y.R):X2}{M(x.G, y.G):X2}{M(x.B, y.B):X2}";
     }
 
-    /// <summary>Corps d'une touche (haut, bas) pour une couleur de bouton dans le thème courant. Logique pure : contraste testé.</summary>
-    public static (string Top, string Bottom) TileFillColors(string hex, double tint = 1)
+    /// <summary>
+    /// Corps d'une touche, en aplat, pour une couleur de bouton dans le thème courant (ADR 0044). Une couleur presque grise teinte à peine : la touche reste
+    /// une surface neutre et nette au lieu d'un gris terne. Logique pure : contraste testé.
+    /// </summary>
+    public static string TileFillColor(string hex, double tint = 1)
     {
         var c = (Color)ColorConverter.ConvertFromString(hex.Trim());
         var opaque = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
-        var (top, bottom) = TileBase;
-        return (Mix(top, opaque, TintTop * tint), Mix(bottom, opaque, TintBottom * tint));
+        double chroma = (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B))) / 255.0;
+        return Mix(TileBase, opaque, (Dark ? TintDark : TintLight) * tint * Math.Clamp(chroma / 0.4, 0.2, 1));
     }
 
     static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, double), Brush> Fills = new();
 
-    /// <summary>Corps teinté d'une touche (dégradé vertical discret) ; tint = 0,5 pour une touche de navigation, plus neutre.</summary>
+    /// <summary>Corps teinté d'une touche ; tint = 0,5 pour une touche de navigation, plus neutre.</summary>
     public static Brush TileFill(string hex, double tint = 1) => Fills.GetOrAdd((hex.Trim().ToUpperInvariant(), tint), key =>
     {
-        var (top, bottom) = TileFillColors(key.Item1, key.Item2);
-        var brush = new LinearGradientBrush((Color)ColorConverter.ConvertFromString(top), (Color)ColorConverter.ConvertFromString(bottom), 90);
-        brush.Freeze();
-        return brush;
+        return B(TileFillColor(key.Item1, key.Item2));
     });
 
-    /// <summary>Liseré de la touche : la couleur du bouton, très atténuée.</summary>
-    public static Brush TileBorder(string hex)
-    {
-        var c = (Color)ColorConverter.ConvertFromString(hex.Trim());
-        var b = new SolidColorBrush(Color.FromArgb(Dark ? (byte)0x66 : (byte)0x73, c.R, c.G, c.B));
-        b.Freeze();
-        return b;
-    }
+    /// <summary>
+    /// Liseré des touches et des panneaux : à peine visible, le ton suffit à séparer les surfaces. En contraste élevé, où toutes les surfaces ont la même
+    /// couleur, c'est un trait franc.
+    /// </summary>
+    public static Brush Edge => HighContrast ? B(Current.Line) : B((Dark ? "#0D" : "#14") + Current.Text[1..]);
 
     static bool SystemUsesDark()
     {
@@ -396,24 +394,6 @@ public static class Theme
         var b = (Brush)Converter.ConvertFromString(hex)!;
         if (b.CanFreeze) b.Freeze();
         return b;
-    }
-
-    static readonly System.Collections.Concurrent.ConcurrentDictionary<string, Brush> Gradients = new(StringComparer.OrdinalIgnoreCase);
-
-    /// <summary>
-    /// Fond d'un bouton : la couleur choisie en haut, légèrement assombrie en bas. Le haut garde exactement la couleur de l'utilisateur
-    /// (le contraste du texte blanc n'est donc jamais dégradé), le bas donne du volume sans reflet ni dégradé voyant.
-    /// </summary>
-    public static Brush TileGradient(string hex)
-    {
-        return Gradients.GetOrAdd(hex.Trim(), h =>
-        {
-            var c = (Color)ColorConverter.ConvertFromString(h);
-            byte Dim(byte v) => (byte)(v * 0.78);
-            var brush = new LinearGradientBrush(c, Color.FromArgb(c.A, Dim(c.R), Dim(c.G), Dim(c.B)), 90);
-            brush.Freeze();
-            return brush;
-        });
     }
 
     /// <summary>Brush figé pour une couleur saisie ; false si elle est vide ou mal formée (validation, sans exception).</summary>

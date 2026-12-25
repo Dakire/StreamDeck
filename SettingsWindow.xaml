@@ -13,7 +13,7 @@
   <ui:FluentWindow.Resources>
     <Style x:Key="SettingsCard" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource DeckPanel}"/>
-      <Setter Property="BorderBrush" Value="{DynamicResource DeckLine}"/>
+      <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
       <Setter Property="BorderThickness" Value="1"/>
       <Setter Property="CornerRadius" Value="12"/>
       <Setter Property="Padding" Value="16,10,16,12"/>
