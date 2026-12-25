@@ -35,12 +35,16 @@ StreamDak s'y connecte avec **ton** application Discord.
 > et à ses testeurs (50 au plus) tant que Discord ne l'a pas approuvée. StreamDak n'embarque donc aucune application : chacun crée la sienne, pour son compte.
 > Discord indique que le RPC est en accès restreint et peut évoluer.
 
+> **Discord Phoenix** (nouveau client en Rust) : même canal local, mêmes commandes et mêmes droits. Discord ne traite que deux connexions par minute et par application ;
+> les suivantes attendent sans message (mesuré sur Phoenix 2.0.102170 : une toutes les 30 s). StreamDak attend jusqu'à 100 s, n'ouvre pas le canal avant l'autorisation et
+> garde la connexion de l'autorisation pour la suite.
+
 ### Mise en route (une fois)
 
 1. Sur [discord.com/developers/applications](https://discord.com/developers/applications) : **New Application** (nom au choix, par exemple « StreamDak »).
 2. Onglet **OAuth2** : copie le **Client ID** ; **Reset Secret** puis copie le **Client Secret** ; dans **Redirects**, ajoute `http://localhost` et enregistre.
 3. StreamDak › Paramètres › Intégrations › **Discord** : colle le Client ID et le Client Secret, active l'intégration.
-4. Clique **Autoriser dans Discord** : une fenêtre s'ouvre **dans Discord** ; accepte (2 minutes). Le jeton obtenu est chiffré pour ton compte Windows.
+4. Clique **Autoriser dans Discord** : une fenêtre s'ouvre **dans Discord** ; accepte (2 minutes). Elle peut mettre une minute à apparaître. Le jeton obtenu est chiffré pour ton compte Windows.
 5. L'état passe à « Connecté ». Les commandes sont dans le catalogue, catégorie **Discord**.
 
 Le jeton de rafraîchissement est renouvelé par Discord à chaque usage : StreamDak réenregistre le nouveau (chiffré) sans couper la connexion. Pour retirer
@@ -78,6 +82,7 @@ la sortie de Discord monte jusqu'à 200 % : au-delà de 100, le curseur affiche 
 | « Discord n'est pas lancé sur ce PC » | Le client de bureau n'est pas ouvert (le site web n'a pas de canal local). Reconnexion automatique (2, 4… 60 s) |
 | « Discord refuse ce Client ID » | Client ID mal copié |
 | « Discord refuse l'autorisation (…) » | Client Secret ou redirection `http://localhost` manquante dans OAuth2 › Redirects ; puis « Autoriser dans Discord » |
+| « Discord ne répond pas » | Discord est ouvert sans compte connecté, ou trop de connexions récentes : attendre une minute puis réessayer |
 | « Pas de réponse dans Discord » | La fenêtre d'autorisation n'a pas été acceptée à temps : relancer |
 | « droit manquant » | Autorisation donnée avant un changement de droits : « Autoriser dans Discord » de nouveau |
 

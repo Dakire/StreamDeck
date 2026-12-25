@@ -34,6 +34,10 @@ sealed class FakeDiscord : IAsyncDisposable
     public bool Mute, Deaf;
     public int Input = 80, Output = 100;
     public string? Channel = "Général";
+    /// <summary>Nombre de poignées de main reçues.</summary>
+    public int Handshakes;
+    /// <summary>Attente avant de répondre à la poignée de main (Discord met les connexions rapprochées en file).</summary>
+    public TimeSpan HandshakeDelay;
 
     NamedPipeServerStream? _first;
 
@@ -81,6 +85,8 @@ sealed class FakeDiscord : IAsyncDisposable
             var message = (JsonObject)JsonNode.Parse(body)!;
             if (op == 0)
             {
+                Interlocked.Increment(ref Handshakes);
+                await Task.Delay(HandshakeDelay, _stop.Token);
                 if (message["client_id"]?.ToString() != ClientId) { await SendAsync(stream, 2, new JsonObject { ["code"] = 4000, ["message"] = "Invalid Client ID" }); return; }
                 await SendAsync(stream, 1, new JsonObject { ["cmd"] = "DISPATCH", ["evt"] = "READY", ["data"] = new JsonObject { ["v"] = 1 } });
                 continue;
@@ -225,6 +231,50 @@ public class DiscordTests : IAsyncLifetime
         Assert.Equal("Général", _integration.Values["channel"]);
         Assert.Single(_grants);   // le jeton d'accès de l'association sert directement
         Assert.Contains(_discord.Commands, c => c["cmd"]!.ToString() == "SUBSCRIBE" && c["evt"]!.ToString() == "VOICE_SETTINGS_UPDATE");
+    }
+
+    [Fact]
+    public async Task ConnectingRightAfterPairingReusesTheSameChannel()
+    {
+        // Discord ne sert que deux connexions par minute et par application : la connexion de l'autorisation sert aussi à la suite
+        var token = await _integration.PairAsync(Settings(), CancellationToken.None);
+        await _integration.ConnectAsync(Settings(token), CancellationToken.None);
+        Assert.Equal(1, _discord.Handshakes);
+        Assert.Equal("Micro coupé", await _integration.ExecuteAsync("mute", null, CancellationToken.None));
+    }
+
+    [Fact]
+    public async Task TheChannelLeftByPairingIsClosedWhenNobodyUsesIt()
+    {
+        _integration.ParkTimeout = TimeSpan.FromMilliseconds(20);
+        var token = await _integration.PairAsync(Settings(), CancellationToken.None);
+        await Task.Delay(300);
+        await _integration.ConnectAsync(Settings(token), CancellationToken.None);
+        Assert.Equal(2, _discord.Handshakes);
+        Assert.Equal(ConnectionState.Connected, _integration.State);
+    }
+
+    [Fact]
+    public async Task WithoutAuthorizationNoChannelIsOpenedSoThatPairingIsNotDelayed()
+    {
+        for (int i = 0; i < 3; i++) await Assert.ThrowsAsync<InvalidOperationException>(() => _integration.ConnectAsync(Settings(), CancellationToken.None));
+        Assert.Equal(0, _discord.Handshakes);
+    }
+
+    [Fact]
+    public async Task PairingWaitsForItsTurnWhenDiscordDelaysTheConnection()
+    {
+        _discord.HandshakeDelay = TimeSpan.FromSeconds(6);   // au-delà de l'ancien abandon (5 s)
+        Assert.Equal("R1", await _integration.PairAsync(Settings(), CancellationToken.None));
+        Assert.True(_integration.ConnectTimeout > TimeSpan.FromSeconds(90));   // trois connexions en file, une toutes les 30 s
+    }
+
+    [Fact]
+    public async Task ASilentDiscordGivesAClearMessage()
+    {
+        _discord.HandshakeDelay = TimeSpan.FromSeconds(30);
+        _integration.HandshakeTimeout = TimeSpan.FromMilliseconds(100);
+        Assert.Contains("ne répond pas", (await Assert.ThrowsAsync<TimeoutException>(() => _integration.PairAsync(Settings(), CancellationToken.None))).Message);
     }
 
     [Fact]

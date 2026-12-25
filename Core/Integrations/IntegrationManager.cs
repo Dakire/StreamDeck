@@ -14,7 +14,7 @@ namespace StreamDak.Integrations;
 /// </summary>
 public sealed class IntegrationManager : IDisposable
 {
-    /// <summary>Attente maximale d'une connexion.</summary>
+    /// <summary>Attente maximale d'une connexion, sauf si l'intégration en demande une autre (<see cref="IIntegration.ConnectTimeout"/>).</summary>
     public static readonly TimeSpan ConnectTimeout = TimeSpan.FromSeconds(10);
     /// <summary>Durée de connexion stable à partir de laquelle l'attente repart de zéro (sinon un service qui tombe aussitôt serait retenté toutes les 2 s).</summary>
     public static readonly TimeSpan StableAfter = TimeSpan.FromSeconds(30);
@@ -198,7 +198,7 @@ public sealed class IntegrationManager : IDisposable
             try
             {
                 using var timeout = CancellationTokenSource.CreateLinkedTokenSource(stop);
-                timeout.CancelAfter(ConnectTimeout);
+                timeout.CancelAfter(integration.ConnectTimeout);
                 await integration.ConnectAsync(settings, timeout.Token);
                 Log.Info($"{integration.Name} : connecté");
                 var connectedAt = Environment.TickCount64;
@@ -209,7 +209,7 @@ public sealed class IntegrationManager : IDisposable
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
             catch (OperationCanceledException)
             {
-                Log.Warn($"{integration.Name} : connexion trop longue (plus de {ConnectTimeout.TotalSeconds:0} s)");
+                Log.Warn($"{integration.Name} : connexion trop longue (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
             }
             catch (Exception ex)
             {
@@ -265,7 +265,7 @@ public sealed class IntegrationManager : IDisposable
         if (IsEnabled(id) && integration.State == ConnectionState.Connected) return $"{integration.Name} est connecté.";
         var settings = SettingsFor(integration);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(ConnectTimeout);
+        timeout.CancelAfter(integration.ConnectTimeout);
         try
         {
             await integration.ConnectAsync(settings, timeout.Token);
@@ -274,7 +274,7 @@ public sealed class IntegrationManager : IDisposable
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new TimeoutException($"{integration.Name} ne répond pas (plus de {ConnectTimeout.TotalSeconds:0} s)");
+            throw new TimeoutException($"{integration.Name} ne répond pas (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
         }
     }
 

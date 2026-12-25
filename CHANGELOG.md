@@ -7,7 +7,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 ### Corrigé
 - **Deck toujours derrière les autres fenêtres** quand *Toujours au premier plan* est désactivé : il repasse devant quand tu le touches, cliques dessus, le choisis dans la barre des
   tâches, l'ouvres ou demandes *Afficher le deck*. Un appui ou un clic laisse le focus à l'application en cours.
-
+- **Discord Phoenix** (nouvelle version de Discord) : « Autoriser dans Discord » n'aboutissait pas. Discord fait patienter les connexions rapprochées, et StreamDak abandonnait trop tôt
+  puis recommençait. Il attend maintenant son tour, ne se connecte plus tant que l'accès n'est pas autorisé, et réutilise la connexion de l'autorisation.
 
 ## [2.1.0] — 2026-12-25
 

@@ -29,6 +29,9 @@ public abstract class IntegrationBase : IIntegration
     public abstract IReadOnlyList<IntegrationCommand> Commands { get; }
 
     /// <inheritdoc/>
+    public virtual TimeSpan ConnectTimeout => IntegrationManager.ConnectTimeout;
+
+    /// <inheritdoc/>
     public ConnectionState State { get { lock (_gate) return _state; } }
     /// <inheritdoc/>
     public string? Error { get; private set; }

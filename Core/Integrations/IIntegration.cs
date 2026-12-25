@@ -76,6 +76,9 @@ public interface IIntegration
     /// <summary>Commandes exposées.</summary>
     IReadOnlyList<IntegrationCommand> Commands { get; }
 
+    /// <summary>Attente maximale d'une connexion (certains logiciels font patienter les connexions rapprochées).</summary>
+    System.TimeSpan ConnectTimeout => IntegrationManager.ConnectTimeout;
+
     /// <summary>État de la connexion.</summary>
     ConnectionState State { get; }
     /// <summary>Raison du dernier échec, ou null.</summary>

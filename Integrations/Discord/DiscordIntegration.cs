@@ -31,6 +31,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     public static readonly string[] Scopes = { "rpc", "rpc.voice.read", "rpc.voice.write" };
 
     static readonly TimeSpan RequestTimeout = TimeSpan.FromSeconds(5);
+    static readonly TimeSpan SetupTimeout = TimeSpan.FromSeconds(20);
     readonly object _gate = new();
     readonly HashSet<string> _retired = new(StringComparer.Ordinal);   // jetons déjà échangés : un réglage ancien ne doit pas les réutiliser
     HttpClient? _http;
@@ -38,6 +39,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     string _clientId = "", _clientSecret = "", _redirect = "";
     string? _refresh, _access;
     DateTime _accessExpires;
+    (DiscordIpc Ipc, string ClientId)? _parked;   // connexion de l'autorisation, gardée pour la connexion qui suit
 
     /// <summary>Préfixe du canal nommé (les tests en donnent un autre).</summary>
     public string PipePrefix { get; set; } = "discord-ipc-";
@@ -45,6 +47,16 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     public Uri TokenEndpoint { get; set; } = new("https://discord.com/api/oauth2/token");
     /// <summary>Gestionnaire HTTP remplaçable (tests) ; null : celui de .NET.</summary>
     public HttpMessageHandler? HttpHandler { get; set; }
+    /// <summary>
+    /// Attente maximale de la réponse de Discord à la poignée de main. Discord ne traite que deux connexions par minute et par application ; les suivantes
+    /// attendent leur tour, sans message (mesuré sur Discord Phoenix 2.0 : une toutes les 30 s). Abandonner plus tôt pour recommencer ne ferait que
+    /// rallonger la file : l'autorisation n'aboutissait jamais.
+    /// </summary>
+    public TimeSpan HandshakeTimeout { get; set; } = TimeSpan.FromSeconds(100);
+    /// <summary>Durée pendant laquelle la connexion de l'autorisation attend d'être reprise.</summary>
+    public TimeSpan ParkTimeout { get; set; } = TimeSpan.FromSeconds(30);
+    /// <inheritdoc/>
+    public override TimeSpan ConnectTimeout => HandshakeTimeout + SetupTimeout;
     /// <summary>Attente maximale de la fenêtre d'autorisation de Discord.</summary>
     public TimeSpan AuthorizeTimeout { get; set; } = TimeSpan.FromMinutes(2);
 
@@ -69,7 +81,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     /// <inheritdoc/>
     public string PairLabel => "Autoriser dans Discord";
     /// <inheritdoc/>
-    public string PairHelp => "Discord doit être lancé sur ce PC. Une fenêtre d'autorisation s'ouvre dans Discord : accepte-la (2 minutes).";
+    public string PairHelp => "Discord doit être lancé sur ce PC. Une fenêtre d'autorisation s'ouvre dans Discord : accepte-la (2 minutes). Elle peut mettre une minute à apparaître : Discord fait patienter les connexions rapprochées.";
     /// <inheritdoc/>
     public string PairedSecretField => TokenField;
 
@@ -102,9 +114,13 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     protected override async Task ConnectCoreAsync(IntegrationSettings settings, CancellationToken cancellation)
     {
         ReadSettings(settings);
-        var ipc = await OpenAsync(cancellation);
+        // Sans autorisation, ne pas ouvrir le canal : chaque connexion inutile fait patienter celle de « Autoriser dans Discord »
+        lock (_gate) if (_refresh == null && _access == null) throw new InvalidOperationException(AuthorizeFirst);
+        var ipc = TakeParked() ?? await OpenAsync(cancellation);
+        using var setup = Linked(cancellation, SetupTimeout);
         try
         {
+            cancellation = setup.Token;
             await AuthenticateAsync(ipc, cancellation);
             ipc.Event += OnEvent;
             ipc.Closed += reason => ConnectionLost(reason);
@@ -136,15 +152,51 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         }
     }
 
+    const string AuthorizeFirst = "Clique « Autoriser dans Discord » dans Paramètres › Intégrations › Discord";
+
+    /// <summary>Reprend la connexion laissée par l'autorisation, si elle est encore ouverte et pour la même application ; sinon null.</summary>
+    DiscordIpc? TakeParked()
+    {
+        (DiscordIpc Ipc, string ClientId)? parked;
+        lock (_gate) { parked = _parked; _parked = null; }
+        if (parked is not { } p) return null;
+        if (p.Ipc.IsOpen && p.ClientId == _clientId) return p.Ipc;
+        _ = p.Ipc.DisposeAsync().AsTask();
+        return null;
+    }
+
+    /// <summary>Garde la connexion de l'autorisation pour la connexion qui suit ; fermée si personne ne la reprend (intégration désactivée).</summary>
+    void Park(DiscordIpc ipc, string clientId)
+    {
+        DiscordIpc? previous;
+        lock (_gate) { previous = _parked?.Ipc; _parked = (ipc, clientId); }
+        if (previous != null) _ = previous.DisposeAsync().AsTask();
+        _ = Task.Run(async () =>
+        {
+            await Task.Delay(ParkTimeout);
+            lock (_gate)
+            {
+                if (_parked?.Ipc != ipc) return;
+                _parked = null;
+            }
+            await ipc.DisposeAsync();
+        });
+    }
+
     async Task<DiscordIpc> OpenAsync(CancellationToken cancellation)
     {
         var ipc = await DiscordIpc.OpenAsync(PipePrefix, cancellation)
                   ?? throw new InvalidOperationException("Discord n'est pas lancé sur ce PC (canal local introuvable)");
         try
         {
-            using var timeout = Linked(cancellation);
+            using var timeout = Linked(cancellation, HandshakeTimeout);
             await ipc.HandshakeAsync(_clientId, timeout.Token);
             return ipc;
+        }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
+        {
+            await ipc.DisposeAsync();
+            throw new TimeoutException("Discord ne répond pas : vérifie qu'il est ouvert et que tu y es connecté, puis réessaie dans une minute");
         }
         catch (DiscordRpcException ex)
         {
@@ -169,7 +221,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
             catch (DiscordRpcException) { lock (_gate) _access = null; }   // révoqué ou expiré plus tôt : on en demande un neuf
         }
         string refresh;
-        lock (_gate) refresh = _refresh ?? throw new InvalidOperationException("Clique « Autoriser dans Discord » dans Paramètres › Intégrations › Discord");
+        lock (_gate) refresh = _refresh ?? throw new InvalidOperationException(AuthorizeFirst);
         await ExchangeAsync(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, cancellation);
         lock (_gate) access = _access;
         try { await ipc.RequestAsync("AUTHENTICATE", new JsonObject { ["access_token"] = access }, cancellation); }
@@ -243,7 +295,25 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         _clientSecret = settings.Secret("clientsecret").Trim();
         _redirect = settings.Get("redirect", "http://localhost");
         if (_clientId.Length == 0 || _clientSecret.Length == 0) throw new InvalidOperationException("Renseigne d'abord le Client ID et le Client Secret de ton application Discord");
-        await using var ipc = await OpenAsync(cancellation);
+        var clientId = _clientId;
+        var ipc = await OpenAsync(cancellation);
+        try
+        {
+            var refresh = await AuthorizeAsync(ipc, cancellation);
+            Park(ipc, clientId);
+            return refresh;
+        }
+        catch (Exception ex)
+        {
+            Log.Warn("Discord : autorisation impossible : " + ex.Message);
+            await ipc.DisposeAsync();
+            throw;
+        }
+    }
+
+    /// <summary>Demande l'accord de l'utilisateur dans Discord et échange le code obtenu ; retourne le jeton de rafraîchissement.</summary>
+    async Task<string> AuthorizeAsync(DiscordIpc ipc, CancellationToken cancellation)
+    {
         using var wait = Linked(cancellation, AuthorizeTimeout);
         JsonObject data;
         try
@@ -363,6 +433,8 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     /// <summary>Libère le client HTTP (fin de l'application).</summary>
     public void Dispose()
     {
-        lock (_gate) { _http?.Dispose(); _http = null; }
+        DiscordIpc? parked;
+        lock (_gate) { _http?.Dispose(); _http = null; parked = _parked?.Ipc; _parked = null; }
+        if (parked != null) _ = parked.DisposeAsync().AsTask();
     }
 }

@@ -54,6 +54,9 @@ internal sealed class DiscordIpc : IAsyncDisposable
     /// <summary>Le canal est fermé (Discord quitté, connexion refusée) : la raison, une seule fois (thread du lecteur).</summary>
     public event Action<string>? Closed;
 
+    /// <summary>true tant que Discord n'a pas fermé le canal.</summary>
+    public bool IsOpen => Volatile.Read(ref _closed) == 0;
+
     /// <summary>Nom du canal ouvert (« discord-ipc-0 »).</summary>
     public string PipeName { get; private set; } = "";
 
@@ -202,7 +205,8 @@ internal sealed class DiscordIpc : IAsyncDisposable
         if (Interlocked.Exchange(ref _closed, 1) != 0) return;
         var error = new DiscordRpcException(reason);
         _ready.TrySetException(error);
-        foreach (var pending in _pending.Values) pending.TrySetException(error);
+        _ = _ready.Task.Exception;   // lue ici : si plus personne n'attend (délai dépassé), ce n'est pas une « tâche en échec non observée »
+        foreach (var pending in _pending.Values) { pending.TrySetException(error); _ = pending.Task.Exception; }
         Closed?.Invoke(reason);
     }
 
