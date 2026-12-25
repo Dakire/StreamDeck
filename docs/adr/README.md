@@ -41,6 +41,7 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0034](0034-schema-de-config-propose-themes-et-gestes.md) | Schéma de `config.json` proposé : thèmes personnalisés, délai des pages web, déplacement au toucher | Acceptée |
 | [0035](0035-palettes-en-couches-animations-et-poignees.md) | Palettes en couches, animations d'ouverture, changement de page au bord, poignées visibles | Acceptée |
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
+| [0046](0046-parametres-en-lignes-de-reglage.md) | Paramètres en lignes de réglage, cartes claires, icônes que la bibliothèque ne sait pas dessiner | Acceptée |
 | [0045](0045-telecommande-sur-le-reseau-local.md) | Télécommande du deck depuis un téléphone, sur le réseau local | Acceptée |
 | [0044](0044-surfaces-mates.md) | Surfaces en aplat, coins nets, traits remplacés par le ton | Acceptée |
 | [0043](0043-parametres-une-section-a-la-fois.md) | Paramètres : une section à la fois, intégrations repliées, ouverture directe sur une section | Acceptée |

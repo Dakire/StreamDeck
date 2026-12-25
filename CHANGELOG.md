@@ -12,6 +12,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 ### Modifié
 - **Interface allégée** : touches et pastilles en aplat (plus de dégradés), coins plus nets, traits remplacés par des différences de ton sur le deck, le dock, le mode édition et les
   paramètres. En thème clair, les touches grises deviennent des surfaces claires. En contraste élevé, les traits restent francs. Aucune cible tactile ne change de taille.
+- **Paramètres en lignes de réglage** : icône, titre et explication à gauche, commande à droite, et toute la ligne réagit au toucher. Grands titres, réglages regroupés, cartes
+  blanches en thème clair ; dans une fenêtre étroite, les listes passent sous le texte.
+- **Mode édition** : moins de cadres emboîtés dans l'inspecteur, libellés alignés, champ « Titre » nommé, crayon plus petit qui ne touche plus l'icône des boutons.
+
+### Corrigé
+- **Icônes illisibles** : la date, l'agenda et les pistes suivante et précédente de Windows affichaient une lettre étrange. Les icônes que l'application ne sait pas dessiner ne sont plus
+  proposées, et un bouton qui en utilise une montre la plus proche.
+- **Barre du haut** : les boutons Réduire, Plein écran et Fermer étaient décalés vers le bas et rognés sur un petit écran.
 
 ## [2.0.5] — 2026-12-25
 
