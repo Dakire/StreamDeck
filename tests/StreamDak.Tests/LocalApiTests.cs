@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Microsoft.Extensions.DependencyInjection;
 using StreamDak.Actions;
 using StreamDak.Integrations;
+using StreamDak.ViewModels;
 using Xunit;
 
 namespace StreamDak.Tests;
@@ -153,6 +154,62 @@ public class LocalApiTests
         var huge = "{\"cmd\":\"ping\",\"pad\":\"" + new string('x', LocalApiServer.MaxRequestBytes + 10) + "\"}";
         var refused = JsonNode.Parse(await LocalApiClient.SendAsync(name, huge, TimeSpan.FromSeconds(5)))!;
         Assert.False(refused["ok"]!.GetValue<bool>());
+    }
+
+    sealed class CountingSink : ILogSink
+    {
+        public int Unavailable;
+        public void Write(LogSeverity severity, string message, Exception? exception)
+        {
+            if (message.Contains("canal indisponible")) System.Threading.Interlocked.Increment(ref Unavailable);
+        }
+    }
+
+    [Fact]
+    public async Task AFullServerWarnsOnceAndServesAgainWhenAClientLeaves()
+    {
+        var (api, _) = Create();
+        var name = "StreamDak.Api.Test." + Guid.NewGuid().ToString("N");
+        var previous = Log.Sink;
+        var sink = new CountingSink();
+        var clients = new List<System.IO.Pipes.NamedPipeClientStream>();
+        try
+        {
+            Log.Sink = sink;
+            using var server = new LocalApiServer(api, name);
+            server.Start();
+            for (int i = 0; i < 8; i++)
+            {
+                var client = new System.IO.Pipes.NamedPipeClientStream(".", name, System.IO.Pipes.PipeDirection.InOut, System.IO.Pipes.PipeOptions.Asynchronous);
+                clients.Add(client);
+                await client.ConnectAsync(5000);
+            }
+            await Task.Delay(1200);                       // au moins quatre nouveaux essais
+            Assert.Equal(1, sink.Unavailable);
+
+            clients[0].Dispose();
+            var ping = JsonNode.Parse(await LocalApiClient.SendAsync(name, """{"cmd":"ping"}""", TimeSpan.FromSeconds(5)))!;
+            Assert.True(ping["ok"]!.GetValue<bool>());
+        }
+        finally
+        {
+            Log.Sink = previous;
+            foreach (var client in clients) client.Dispose();
+        }
+    }
+
+    [Fact]
+    public async Task ATimerStartedThroughTheApiRingsEvenWithoutAClockOnTheDeck()
+    {
+        var cfg = ConfigStore.DefaultConfig();
+        cfg.Profiles[0].Pages[0].Buttons.Clear();         // rien ne fait tourner l'horloge du deck
+        _host.Reset(cfg);
+        var vm = _host.Run(() => { var v = _host.Create<MainViewModel>(new FakeDeckShell(), new FakeAppWindows()); v.Resize(1600, 900); return v; });
+        var (api, _) = Create();
+        var reply = await Task.Run(() => api.HandleAsync("""{"cmd":"run","action":{"type":"timer","value":"1"}}""", default));
+        Assert.Contains("\"outcome\":\"success\"", reply);
+        for (int i = 0; i < 80 && _host.Run(() => vm.Status)?.Contains("Minuteur terminé") != true; i++) await Task.Delay(100);
+        Assert.Contains("Minuteur terminé", _host.Run(() => vm.Status) ?? "");
     }
 
     [Fact]

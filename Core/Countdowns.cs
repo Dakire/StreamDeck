@@ -19,6 +19,12 @@ public sealed class Countdowns
     /// <summary>Un compte à rebours vient d'arriver à zéro (signalé par <see cref="Tick"/>).</summary>
     public event Action<DeckButton>? Finished;
 
+    /// <summary>
+    /// Un minuteur ou un chronomètre vient de démarrer ou d'être arrêté, sur le thread de l'appelant : le deck démarre alors son horloge.
+    /// Sans ce signal, un minuteur lancé par l'API locale ne sonnait jamais si rien d'autre ne faisait tourner l'horloge.
+    /// </summary>
+    public event Action<DeckButton>? Changed;
+
     /// <summary>Aucun minuteur en cours.</summary>
     /// <param name="now">Horloge (UTC) ; remplaçable dans les tests.</param>
     public Countdowns(Func<DateTime>? now = null) { _now = now ?? (() => DateTime.UtcNow); }
@@ -29,12 +35,14 @@ public sealed class Countdowns
     /// <summary>Démarre le compte à rebours de ce bouton, ou l'arrête s'il tourne. Retourne true s'il vient de démarrer.</summary>
     public bool Toggle(DeckButton button, TimeSpan duration)
     {
+        bool started;
         lock (_gate)
         {
-            if (_ends.Remove(button)) return false;
-            _ends[button] = (_now() + duration, duration);
-            return true;
+            started = !_ends.Remove(button);
+            if (started) _ends[button] = (_now() + duration, duration);
         }
+        Changed?.Invoke(button);   // hors du verrou, comme Finished
+        return started;
     }
 
     /// <summary>
@@ -44,12 +52,14 @@ public sealed class Countdowns
     public bool ToggleStopwatch(DeckButton button, out TimeSpan elapsed)
     {
         elapsed = TimeSpan.Zero;
+        bool started;
         lock (_gate)
         {
-            if (_stopwatches.Remove(button, out var start)) { elapsed = _now() - start; return false; }
-            _stopwatches[button] = _now();
-            return true;
+            started = !_stopwatches.Remove(button, out var start);
+            if (started) _stopwatches[button] = _now(); else elapsed = _now() - start;
         }
+        Changed?.Invoke(button);
+        return started;
     }
 
     /// <summary>Arrête le minuteur ou le chronomètre du bouton, s'il tourne.</summary>

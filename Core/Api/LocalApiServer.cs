@@ -51,6 +51,7 @@ public sealed class LocalApiServer : IDisposable
 
     async Task AcceptLoopAsync()
     {
+        bool unavailable = false;
         while (!_stop.IsCancellationRequested)
         {
             NamedPipeServerStream pipe;
@@ -58,12 +59,15 @@ public sealed class LocalApiServer : IDisposable
             {
                 pipe = new NamedPipeServerStream(PipeName, PipeDirection.InOut, MaxClients,
                     PipeTransmissionMode.Byte, PipeOptions.Asynchronous | PipeOptions.CurrentUserOnly);
+                unavailable = false;
             }
             // Toutes les instances occupées (plus de MaxClients clients) : l'écoute ne doit pas s'arrêter pour autant, on réessaie
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
-                // Une autre erreur (droits, ressource système) ne doit pas tuer l'écoute en silence : on réessaie, plus lentement (le journal reste lisible)
-                Log.Warn($"API locale : canal indisponible, nouvel essai ({ex.Message})");
+                // Une autre erreur (droits, ressource système) ne doit pas tuer l'écoute en silence : on réessaie, plus lentement.
+                // Une seule ligne par période d'indisponibilité : huit clients qui restent connectés remplissaient le journal (quatre lignes par seconde)
+                if (!unavailable) Log.Warn($"API locale : canal indisponible, nouvel essai ({ex.Message})");
+                unavailable = true;
                 try { await Task.Delay(ex is IOException ? 250 : 5000, _stop.Token); } catch (OperationCanceledException) { return; }
                 continue;
             }

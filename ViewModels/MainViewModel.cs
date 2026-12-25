@@ -185,6 +185,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _engine.Context.Platform.Windows.ForegroundChanged += OnForegroundChanged;
         _liveTimer.Tick += (_, _) => LongTask.Run("Rafraîchissement des valeurs", RefreshLive);
         _engine.Context.Countdowns.Finished += OnCountdownFinished;
+        _engine.Context.Countdowns.Changed += OnCountdownChanged;
         _integrations.ValuesChanged += OnIntegrationValues;
         _integrations.StateChanged += OnIntegrationState;
         UpdateTotalUnread();
@@ -211,6 +212,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _hotkeys.Pressed -= OnHotkeyPressed;
         _engine.Context.Platform.Windows.ForegroundChanged -= OnForegroundChanged;
         _engine.Context.Countdowns.Finished -= OnCountdownFinished;
+        _engine.Context.Countdowns.Changed -= OnCountdownChanged;
         _integrations.ValuesChanged -= OnIntegrationValues;
         _integrations.StateChanged -= OnIntegrationState;
         _appTimer.Stop();
@@ -876,6 +878,13 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         }
         UpdateLiveTimer();
     }
+
+    /// <summary>Minuteur lancé ou arrêté, peut-être par l'API locale (autre thread) : la touche et l'horloge du deck suivent.</summary>
+    void OnCountdownChanged(DeckButton button) => _ui.BeginInvoke(DispatcherPriority.Background, () =>
+    {
+        foreach (var t in Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, button))) UpdateFace(t);
+        UpdateLiveTimer();
+    });
 
     void OnCountdownFinished(DeckButton button)
     {
