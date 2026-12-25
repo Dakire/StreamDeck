@@ -96,7 +96,8 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
         ScriptResult result;
         if (process.WaitForExit(wait))
         {
-            closed.Wait(OutputGrace);   // les dernières lignes arrivent juste après la fin du script
+            // Les dernières lignes arrivent juste après la fin du script. Un échec sans explication ne sert à rien : sur une machine chargée, elle a plus de temps
+            if (!closed.Wait(OutputGrace) && process.ExitCode != 0 && error.Text.Length == 0) closed.Wait(ErrorGrace);
             result = new ScriptResult(true, process.ExitCode, output.Text, error.Text);
         }
         else result = new ScriptResult(false, 0, output.Text, error.Text);
@@ -106,6 +107,9 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
 
     /// <summary>Attente des dernières lignes après la fin du script ; au-delà, un programme resté ouvert tient encore les sorties.</summary>
     static readonly TimeSpan OutputGrace = TimeSpan.FromMilliseconds(700);
+
+    /// <summary>Attente supplémentaire quand le script a échoué sans avoir encore rien dit.</summary>
+    static readonly TimeSpan ErrorGrace = TimeSpan.FromSeconds(4);
 
     static readonly Lazy<System.Text.Encoding> OemEncoding = new(() =>
     {

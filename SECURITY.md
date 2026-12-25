@@ -132,7 +132,7 @@ Le script de lecture n'existe que pour les services à sélecteur CSS : lecture 
 
 ### Chaîne de publication
 
-`.github/workflows/*.yml` utilisent `actions/checkout` et `actions/setup-dotnet`, **épinglées par empreinte de commit** (le commentaire donne la version), et Inno Setup (Chocolatey, version non épinglée : voir « Reste à traiter »).
+`.github/workflows/*.yml` utilisent `actions/checkout` et `actions/setup-dotnet`, **épinglées par empreinte de commit** (le commentaire donne la version), et Inno Setup (Chocolatey, version 6.7.1 épinglée).
 Dependabot propose les mises à jour des actions et des paquets NuGet (`.github/dependabot.yml`). Le nom du tag de release passe par une variable d'environnement, jamais interpolé dans le script.
 
 ### Dépendances
@@ -144,7 +144,7 @@ Dependabot propose les mises à jour des actions et des paquets NuGet (`.github/
 | CommunityToolkit.Mvvm | 8.4.2 | MVVM | Microsoft |
 | Microsoft.Extensions.DependencyInjection | 11.0.1 | DI | Microsoft |
 | Serilog.Extensions.Logging, Serilog.Sinks.File, Serilog.Sinks.Async | 11.0.1, 8.0.0, 2.2.0 | journal (écriture asynchrone) | éditeur officiel Serilog |
-| Microsoft.Web.WebView2 | 1.0.4402.50 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
+| Microsoft.Web.WebView2 | 1.0.4443.33 | cadres web | Microsoft ; le moteur (runtime) est mis à jour par Windows |
 | QRCoder | 1.10.0 | QR code de la télécommande | licence MIT, dessin local |
 | WPF-UI | 4.3.0 | thème Fluent | lepoco, licence MIT |
 | System.Diagnostics.PerformanceCounter, System.Security.Cryptography.ProtectedData | 11.0.0 | relevés système, DPAPI | Microsoft |
@@ -183,7 +183,7 @@ Corrigé ensuite (même jour) :
 1. **Signature de code** : l'exécutable et l'installateur ne sont pas signés (SmartScreen avertira). Azure Trusted Signing est préparé (`installer/sign.ps1`, `release.yml`, ADR 0038) : il faut un compte.
 2. **Historique git** : retirer les binaires `bin/Release/net9.0-windows/` des deux anciens commits demande une réécriture d'historique.
 3. **Plugins** : la liste d'autorisation protège d'un ajout à l'insu de l'utilisateur, pas d'un attaquant qui écrit déjà dans `%APPDATA%\StreamDak` (hors modèle de menace).
-4. **URL de webhook** (Discord, Slack…) : masquées à l'export depuis la v2.0, mais toujours en clair dans `config.json` et les sauvegardes locales. Un champ secret (DPAPI) changerait le format : proposé pour la v2.1.
+4. **URL de webhook** (Discord, Slack…) : masquées à l'export depuis la v2.0, mais toujours en clair dans `config.json` et les sauvegardes locales. Un champ secret (DPAPI) changerait le format : à faire.
 5. **Journal** : `LogRedactor` est un filet par motifs ; il ne couvre ni les toasts ni les réponses de l'API locale. Le diagnostic copié le traverse.
 6. **Non vérifié ici** : le comportement de DPAPI sur un profil itinérant ou après changement de mot de passe Windows (le secret devient illisible
    et est ignoré avec un avertissement, sans valeur journalisée : il faut le ressaisir).

@@ -59,7 +59,7 @@ jobs:
         shell: pwsh
         run: |
           nuget install Microsoft.Trusted.Signing.Client -Version 1.0.86 -OutputDirectory "$env:RUNNER_TEMP\tsc" -NonInteractive
-          $dlib = Get-ChildItem "$env:RUNNER_TEMP\tsc" -Recurse -Filter Azure.CodeSigning.Dlib.dll | Where-Object { $_.FullName -match '\x64\' } | Select-Object -First 1
+          $dlib = Get-ChildItem "$env:RUNNER_TEMP\tsc" -Recurse -Filter Azure.CodeSigning.Dlib.dll | Where-Object { $_.FullName -match '\\x64\\' } | Select-Object -First 1
           if (-not $dlib) { throw 'Azure.CodeSigning.Dlib.dll introuvable dans le paquet' }
           "TRUSTED_SIGNING_DLIB=$($dlib.FullName)" >> $env:GITHUB_ENV
 

@@ -39,9 +39,14 @@ jobs:
       - name: Chercher des dépendances vulnérables
         shell: pwsh
         run: |
-          $out = dotnet list StreamDak.csproj package --vulnerable --include-transitive 2>&1 | Out-String
-          Write-Host $out
-          if ($out -match 'has the following vulnerable packages') { throw 'Dépendance vulnérable' }
+          # Sortie JSON : le texte affiché dépend de la langue. Un projet sans paquet vulnérable n'a pas de « frameworks ».
+          foreach ($project in 'StreamDak.csproj', 'tests/StreamDak.Tests/StreamDak.Tests.csproj') {
+            $text = dotnet list $project package --vulnerable --include-transitive --format json | Out-String
+            if ($LASTEXITCODE -ne 0) { throw "Contrôle impossible : $project" }
+            $found = @(($text | ConvertFrom-Json).projects | Where-Object { $_.frameworks })
+            if ($found) { Write-Host $text; throw "Dépendance vulnérable : $project" }
+            Write-Host "Aucun paquet vulnérable : $project"
+          }
 
   tests:
     if: github.event_name == 'push' || github.event_name == 'pull_request'

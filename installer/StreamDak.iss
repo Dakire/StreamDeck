@@ -105,8 +105,8 @@ Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"
 Filename: "{app}\{#AppExe}"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
-; Seulement ce que l'installateur a posé : jamais %AppData%
-Type: filesandordirs; Name: "{app}"
+; Les fichiers posés sont retirés par le journal de l'installateur ; le dossier, seulement s'il est vide : il peut contenir des fichiers de l'utilisateur
+Type: dirifempty; Name: "{app}"
 
 [Code]
 const
