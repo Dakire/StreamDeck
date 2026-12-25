@@ -14,17 +14,23 @@ public class ConfigStoreTests
         using var dir = new TempConfigDir();
         var cfg = ConfigStore.DefaultConfig();
         ConfigStore.Save(cfg);
-        cfg.Spacing += 1;
-        // Fichier tenu un instant (antivirus) : la seconde écriture attend, l'ancien contenu est encore sur le disque
-        var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-        var write = System.Threading.Tasks.Task.Run(() => ConfigStore.Save(cfg));
-        while (!File.Exists(ConfigStore.FilePath + ".tmp")) await System.Threading.Tasks.Task.Delay(1);
-        var own = System.Threading.Tasks.Task.Run(ConfigStore.IsOwnWrite);        // le rechargement à chaud tombe pendant l'écriture
-        await System.Threading.Tasks.Task.Delay(50);
-        held.Dispose();
-        await write;
-        Assert.True(await own, "l'ancien contenu aurait été rechargé, et la dernière modification annulée");
-        Assert.True(ConfigStore.IsOwnWrite());
+        for (int attempt = 1; ; attempt++)
+        {
+            cfg.Spacing += 1;
+            // Fichier tenu un instant (antivirus) : la seconde écriture attend, l'ancien contenu est encore sur le disque
+            var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
+            var write = System.Threading.Tasks.Task.Run(() => ConfigStore.Save(cfg));
+            while (!File.Exists(ConfigStore.FilePath + ".tmp") && !write.IsCompleted) await System.Threading.Tasks.Task.Delay(1);
+            var own = System.Threading.Tasks.Task.Run(ConfigStore.IsOwnWrite);    // le rechargement à chaud tombe pendant l'écriture
+            await System.Threading.Tasks.Task.Delay(50);
+            held.Dispose();
+            // Machine très lente : « un instant » a duré plus que les essais de l'écriture (160 ms), qui a renoncé ; la situation voulue n'a pas eu lieu, on la rejoue
+            try { await write; }
+            catch (IOException) when (attempt < 10) { await own; File.Delete(ConfigStore.FilePath + ".tmp"); continue; }
+            Assert.True(await own, "l'ancien contenu aurait été rechargé, et la dernière modification annulée");
+            Assert.True(ConfigStore.IsOwnWrite());
+            return;
+        }
     }
 
     [Fact]
