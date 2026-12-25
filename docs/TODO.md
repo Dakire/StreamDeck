@@ -1,0 +1,119 @@
+# Todo d'amélioration de StreamDak
+
+État au 25 décembre 2026, version 2.1.3. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
+
+- **Taille** : S (un petit commit), M (plusieurs commits), L (chantier, avec ADR).
+- **Accord** : 🔒 demande une décision de l'utilisateur avant de commencer (format de `config.json`, coût, réglage du dépôt, périmètre).
+- « Supposé » : vraisemblable mais pas mesuré ni reproduit.
+
+## 1. Défauts à corriger d'abord
+
+- [ ] **1.1 Signature qui échouerait le jour de son activation** (S). `release.yml` ligne 62 : `-match '\x64\'` est une expression régulière invalide (PowerShell : « Illegal \ at end of pattern »). Sans effet aujourd'hui, l'étape est inactive. Écrire `-match '\\x64\\'`.
+- [ ] **1.2 Message d'erreur d'un script parfois perdu** (S). `WindowsPlatform.RunScriptObserved` n'attend que 700 ms les dernières lignes après la fin du script. La CI du commit `21da164` (documentation seule) a échoué sur `ARealPowerShellCommandIsObservedWithItsExitCode`, avec un message vide au lieu de « panne disque ». Cause supposée : ce délai, dépassé sur une machine chargée. Attendre plus longtemps quand le script a échoué et n'a encore rien dit.
+- [ ] **1.3 Documentation des plugins fausse** (S). `docs/plugins.md` ligne 14 : le chemin `plugins\trusted.json` s'affiche avec une tabulation. Dernière ligne : elle dit le plugin verrouillé pendant l'exécution, alors que les bibliothèques sont chargées depuis la mémoire (`LoadFromStream`) ; il reste nécessaire de redémarrer. À vérifier puis corriger.
+- [ ] **1.4 Second test instable** (S). `SettingsNavigationTests.TheUpdateEntryOfTheDeckMenuOpensTheUpdatesSection` a échoué une fois en CI le 25 décembre. Vérifier si un commit suivant l'a corrigé, sinon trouver la cause.
+
+## 2. Essais réels, à faire par l'utilisateur
+
+Rien de ceci n'a pu être vérifié par les tests automatiques.
+
+- [ ] **2.1** Discord (nouvelle version) : bouton *Autoriser*, puis couper et rétablir le micro.
+- [ ] **2.2** Téléphone : latence ressentie, installation du certificat sur Android et iPhone.
+- [ ] **2.3** « Toujours au premier plan » décoché : le deck reste derrière les autres fenêtres.
+- [ ] **2.4** Mise à jour intégrée d'une version à la suivante, sans gel de l'interface.
+- [ ] **2.5** Deux écrans : débranchement, rebranchement, mise à l'échelle différente.
+- [ ] **2.6** Relever dans le journal le temps de démarrage et la mémoire avec et sans pages web : ces chiffres décident de 5.2.
+
+## 3. Installation et mise à jour
+
+- [ ] **3.1 Signer les installateurs** (M) 🔒. Windows SmartScreen avertit à chaque installation. Azure Trusted Signing est préparé ; il manque un compte, payant. Dépend de 1.1.
+- [ ] **3.2 Alléger la publication** (S). 243 Mo une fois installé. 13 dossiers de langues (18 Mo) sont publiés alors que l'interface est en français : `SatelliteResourceLanguages=fr`.
+- [ ] **3.3 Retirer 55 Mo de Windows SDK** (M). `Microsoft.Windows.SDK.NET.dll` ne sert qu'à `WindowsProbe.cs` (média en cours). Un accès COM direct l'éviterait. À peser contre la simplicité actuelle.
+- [ ] **3.4 Désinstallation plus prudente** (S). `[UninstallDelete]` efface tout le dossier d'installation. Si l'utilisateur a choisi un dossier qui contenait déjà des fichiers, ils partent avec. Ne supprimer que les fichiers posés.
+- [ ] **3.5 Variante sans runtime** (S). Si .NET 10 manque, proposer d'ouvrir la page de téléchargement au lieu d'afficher seulement l'adresse.
+- [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1.
+- [ ] **3.7 ARM64 natif** (M) 🔒. L'installateur n'accepte que x64 et l'émulation. Utile seulement si un tel PC est visé.
+- [ ] **3.8 Pare-feu et télécommande** (S). Vérifier ce que voit l'utilisateur quand Windows bloque le port, et l'expliquer dans Paramètres › Téléphone. Pas de règle ajoutée sans accord.
+
+## 4. Langue
+
+- [ ] **4.1 Décider : français seul, ou anglais aussi** 🔒. Aucun fichier de ressources n'existe ; environ 1 500 textes accentués sont dans le code et le XAML. L'anglais est le chantier le plus long de cette liste.
+- [ ] **4.2 Si oui, sortir les textes du code** (L). Fichiers `.resx`, une zone à la fois (deck, paramètres, éditeur, actions, intégrations), avec un test qui refuse un nouveau texte en dur. Traduire ensuite l'installateur et la page du téléphone.
+- [ ] **4.3 Raccourcis affichés en français** (S). L'éditeur montre `ctrl+shift+esc` ; afficher « Ctrl + Maj + Échap » sans changer la valeur enregistrée.
+- [ ] **4.4 Une seule façon de s'adresser à l'utilisateur** (S). L'application tutoie, la FAQ du README vouvoie.
+
+## 5. Performance
+
+- [ ] **5.1 Première ouverture des paramètres** (M). Environ 0,65 s à froid ici, 0,6 à 2,7 s dans le journal de l'utilisateur. Construire chaque section au moment où elle s'affiche.
+- [ ] **5.2 Démarrage** (M). Charger WebView2 et les intégrations désactivées à la demande. À décider avec les mesures de 2.6.
+- [ ] **5.3 Changement de page** (M). 22 ms en médiane, plus d'une image à 60 Hz. Ne redessiner que les touches qui changent.
+- [ ] **5.4 Consommation deck masqué** (S). Mesurer le processeur au repos, puis espacer les relevés encore actifs.
+
+## 6. Architecture et code
+
+- [ ] **6.1 Continuer à découper `MainViewModel`** (M). 1 085 lignes dans son fichier principal, malgré les extractions déjà faites. Candidats : dossiers et navigation, menus.
+- [ ] **6.2 Découper `EditorViewModel`** (M). 998 lignes.
+- [ ] **6.3 Une vue par section des paramètres** (M). `SettingsWindow.xaml` fait 848 lignes. À faire avec 5.1.
+- [ ] **6.4 Isoler le toucher** (M). `MainWindow.Touch.cs` fait 712 lignes ; sortir la reconnaissance des gestes dans une classe testable sans fenêtre.
+- [ ] **6.5 Revoir les 40 `catch (Exception)` sans filtre** (S). Garder ceux qui protègent le démarrage ou le journal, préciser les autres.
+- [ ] **6.6 Accès à `Application.Current`** (S). 23 usages ; les remplacer par l'injection là où c'est possible.
+
+## 7. Interface et expérience
+
+- [ ] **7.1 Clarifier les boutons du mode édition** (M). *Annuler / Enregistrer* (la case) et *Quitter / Terminer* (toute l'édition) sont visibles en même temps et se confondent. Proposition : n'afficher la première paire que s'il y a une modification en attente, et renommer *Quitter* en « Tout annuler ».
+- [ ] **7.2 Catalogue plus court** (M). Plus de dix catégories repliées. Mettre en tête les actions récentes et regrouper à part les intégrations non activées.
+- [ ] **7.3 Noms de catégories** (S). « Applications » et « Applications cibles » se confondent ; la seconde contient des raccourcis propres à un logiciel.
+- [ ] **7.4 Panneau de propriétés** (M). À 1600 × 900, une seule étape d'une macro est visible en entier. Réduire les étapes non sélectionnées à une ligne.
+- [ ] **7.5 Intégrations** (S). Dans les paramètres, placer les intégrations activées en premier et signaler les logiciels détectés sur le PC.
+- [ ] **7.6 Premier lancement** (M). Seul le choix de l'écran est guidé. Ajouter un accueil court : écran, thème, modèle de page, téléphone.
+- [ ] **7.7 Page de départ** (S). Remplacer le bouton d'exemple « Script PS » par une action plus parlante.
+- [ ] **7.8 Lecteur d'écran** (S). Les noms sont testés automatiquement ; faire un vrai passage avec le Narrateur.
+
+## 8. Plugins
+
+- [ ] **8.1 Gérer les plugins dans les paramètres** (M). Aujourd'hui, il faut recopier une empreinte du journal dans `trusted.json`. Afficher les plugins trouvés, leur empreinte et leur état, avec un bouton *Autoriser* suivi d'une confirmation claire.
+- [ ] **8.2 Version de l'interface de programmation** (S). Un plugin compilé pour une version incompatible doit être refusé avec un message précis.
+- [ ] **8.3 Manifeste** (M). Nom, auteur, version et description, affichés avant l'autorisation.
+- [ ] **8.4 Plugins sans code** (L) 🔒. Un fichier JSON décrivant des actions `script` paramétrées. Prévu pour la v2.1, non fait.
+- [ ] **8.5 Widgets apportés par un plugin** (L) 🔒. Un plugin n'apporte aujourd'hui que des intégrations.
+
+## 9. Actions et intégrations
+
+- [ ] **9.1 Répétitions et conditions dans les macros** (L) 🔒. Prévues pour la v2.1, non faites. Nouvelles clés dans `config.json`.
+- [ ] **9.2 Couverture des connecteurs** (M). Twitch et Notion n'apparaissent chacun que dans un fichier de tests. Ajouter panne, jeton expiré et limite de requêtes.
+- [ ] **9.3 Aide de connexion** (S). Pour chaque intégration, un message d'échec qui dit quoi faire, comme pour Discord.
+
+## 10. Télécommande
+
+- [ ] **10.1 Tester la page du téléphone en CI** (M). `app.js` (261 lignes) n'est essayé qu'à la main : appuis, coupure, reconnexion.
+- [ ] **10.2 Coupure silencieuse** (S). Observée une fois, jamais reproduite ; un filet existe. Consigner les reconnexions pour la comprendre si elle revient.
+
+## 11. Sécurité
+
+- [ ] **11.1 Webhooks en clair dans `config.json`** (M) 🔒. Masqués à l'export seulement. Les chiffrer (DPAPI) change le format.
+- [ ] **11.2 Protections gratuites de GitHub** (S) 🔒. Détection de secrets, blocage à la poussée et correctifs Dependabot sont désactivés sur ce dépôt public.
+- [ ] **11.3 Protéger `main`** (S) 🔒. Interdire la poussée forcée et la suppression, sans gêner les poussées directes.
+- [ ] **11.4 Preuve d'origine des installateurs** (S). Attestation GitHub et liste des composants (SBOM) à chaque release.
+- [ ] **11.5 Analyse CodeQL** (S). C# et JavaScript, chaque semaine et à chaque demande de fusion.
+
+## 12. Tests et CI
+
+- [ ] **12.1 Contrôle des dépendances vulnérables** (S). Il cherche une phrase anglaise et ne couvre pas le projet de tests. Lire la sortie JSON de `dotnet list package`.
+- [ ] **12.2 Attentes fixes dans les tests** (M). 126 `Task.Delay` ou `Thread.Sleep`. Attendre une condition, en commençant par les tests déjà instables.
+- [ ] **12.3 Mesurer la couverture** (S). Aucun chiffre aujourd'hui ; l'utiliser pour trouver les trous, pas comme seuil.
+- [ ] **12.4 Paquets** (S). WebView2 a une version plus récente.
+
+## 13. Documentation et dépôt
+
+- [ ] **13.1 Choisir une licence** (S) 🔒. Dépôt public sans licence : personne n'a le droit de réutiliser le code.
+- [ ] **13.2 Présentation GitHub** (S) 🔒. Description et sujets vides.
+- [ ] **13.3 `FEATURE_PARITY.md`** (S). Arrêté au 3 décembre : il manque la télécommande, et les reports « pour la v2.1 » sont à revoir.
+- [ ] **13.4 `SECURITY.md`** (S). Mêmes mentions « proposé pour la v2.1 » dépassées ; la CI fixe désormais la version d'Inno Setup, contrairement à ce que dit la ligne 135.
+- [ ] **13.5 Modèles de ticket** (S). Un modèle de bogue qui demande la version et le diagnostic copié.
+- [ ] **13.6 Archiver les anciens audits** (S). Déplacer `AUDIT-2`, `AUDIT-3` et leurs rapports dans un dossier d'archives, en corrigeant les liens.
+
+## Ordre proposé
+
+1. **2.1.4, fiabilité** : section 1, puis 3.2, 3.4, 12.1, 12.4, 13.3 et 13.4.
+2. **2.2.0, confort** : 7.1 à 7.6, 5.1 avec 6.3, 8.1 à 8.3, 10.1.
+3. **Ensuite, selon les décisions** : signature, anglais, macros avancées, webhooks chiffrés.
