@@ -1,6 +1,6 @@
 # Todo d'amélioration de StreamDak
 
-État au 25 décembre 2026, version 2.1.3. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
+État au 25 décembre 2026, version 2.1.5. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
 
 - **Taille** : S (un petit commit), M (plusieurs commits), L (chantier, avec ADR).
 - **Accord** : 🔒 demande une décision de l'utilisateur avant de commencer (format de `config.json`, coût, réglage du dépôt, périmètre).
@@ -8,28 +8,28 @@
 
 ## 1. Défauts à corriger d'abord
 
-- [ ] **1.1 Signature qui échouerait le jour de son activation** (S). `release.yml` ligne 62 : `-match '\x64\'` est une expression régulière invalide (PowerShell : « Illegal \ at end of pattern »). Sans effet aujourd'hui, l'étape est inactive. Écrire `-match '\\x64\\'`.
-- [ ] **1.2 Message d'erreur d'un script parfois perdu** (S). `WindowsPlatform.RunScriptObserved` n'attend que 700 ms les dernières lignes après la fin du script. La CI du commit `21da164` (documentation seule) a échoué sur `ARealPowerShellCommandIsObservedWithItsExitCode`, avec un message vide au lieu de « panne disque ». Cause supposée : ce délai, dépassé sur une machine chargée. Attendre plus longtemps quand le script a échoué et n'a encore rien dit.
-- [ ] **1.3 Documentation des plugins fausse** (S). `docs/plugins.md` ligne 14 : le chemin `plugins\trusted.json` s'affiche avec une tabulation. Dernière ligne : elle dit le plugin verrouillé pendant l'exécution, alors que les bibliothèques sont chargées depuis la mémoire (`LoadFromStream`) ; il reste nécessaire de redémarrer. À vérifier puis corriger.
-- [ ] **1.4 Second test instable** (S). `SettingsNavigationTests.TheUpdateEntryOfTheDeckMenuOpensTheUpdatesSection` a échoué une fois en CI le 25 décembre. Vérifier si un commit suivant l'a corrigé, sinon trouver la cause.
+- [x] **1.1 Signature qui échouerait le jour de son activation** (S). `release.yml` ligne 62 : `-match '\x64\'` est une expression régulière invalide (PowerShell : « Illegal \ at end of pattern »). Sans effet aujourd'hui, l'étape est inactive. Écrire `-match '\\x64\\'`.
+- [x] **1.2 Message d'erreur d'un script parfois perdu** (S). `WindowsPlatform.RunScriptObserved` n'attend que 700 ms les dernières lignes après la fin du script. La CI du commit `21da164` (documentation seule) a échoué sur `ARealPowerShellCommandIsObservedWithItsExitCode`, avec un message vide au lieu de « panne disque ». Cause supposée : ce délai, dépassé sur une machine chargée. Attendre plus longtemps quand le script a échoué et n'a encore rien dit.
+- [x] **1.3 Documentation des plugins fausse** (S). `docs/plugins.md` ligne 14 : le chemin `plugins\trusted.json` s'affiche avec une tabulation. Dernière ligne : elle dit le plugin verrouillé pendant l'exécution, alors que les bibliothèques sont chargées depuis la mémoire (`LoadFromStream`) ; il reste nécessaire de redémarrer. À vérifier puis corriger.
+- [x] **1.4 Second test instable** (S). `SettingsNavigationTests.TheUpdateEntryOfTheDeckMenuOpensTheUpdatesSection` a échoué une fois en CI le 25 décembre. Vérifier si un commit suivant l'a corrigé, sinon trouver la cause.
 
 ## 2. Essais réels, à faire par l'utilisateur
 
 Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 - [ ] **2.1** Discord (nouvelle version) : bouton *Autoriser*, puis couper et rétablir le micro.
-- [ ] **2.2** Téléphone : latence ressentie, installation du certificat sur Android et iPhone.
-- [ ] **2.3** « Toujours au premier plan » décoché : le deck reste derrière les autres fenêtres.
+- [x] **2.2** Téléphone : latence ressentie, installation du certificat sur Android et iPhone.
+- [x] **2.3** « Toujours au premier plan » décoché : le deck reste derrière les autres fenêtres.
 - [ ] **2.4** Mise à jour intégrée d'une version à la suivante, sans gel de l'interface.
 - [ ] **2.5** Deux écrans : débranchement, rebranchement, mise à l'échelle différente.
 - [ ] **2.6** Relever dans le journal le temps de démarrage et la mémoire avec et sans pages web : ces chiffres décident de 5.2.
 
 ## 3. Installation et mise à jour
 
-- [ ] **3.1 Signer les installateurs** (M) 🔒. Windows SmartScreen avertit à chaque installation. Azure Trusted Signing est préparé ; il manque un compte, payant. Dépend de 1.1.
-- [ ] **3.2 Alléger la publication** (S). 243 Mo une fois installé. 13 dossiers de langues (18 Mo) sont publiés alors que l'interface est en français : `SatelliteResourceLanguages=fr`.
+- [ ] **3.1 Signer les installateurs** (M). Écarté par l'utilisateur le 25 décembre 2026. Windows SmartScreen avertit à chaque installation. Azure Trusted Signing est préparé ; il manque un compte, payant. Dépend de 1.1.
+- [x] **3.2 Alléger la publication** (S). 243 Mo une fois installé. 13 dossiers de langues (18 Mo) sont publiés alors que l'interface est en français : `SatelliteResourceLanguages=fr`.
 - [ ] **3.3 Retirer 55 Mo de Windows SDK** (M). `Microsoft.Windows.SDK.NET.dll` ne sert qu'à `WindowsProbe.cs` (média en cours). Un accès COM direct l'éviterait. À peser contre la simplicité actuelle.
-- [ ] **3.4 Désinstallation plus prudente** (S). `[UninstallDelete]` efface tout le dossier d'installation. Si l'utilisateur a choisi un dossier qui contenait déjà des fichiers, ils partent avec. Ne supprimer que les fichiers posés.
+- [x] **3.4 Désinstallation plus prudente** (S). `[UninstallDelete]` efface tout le dossier d'installation. Si l'utilisateur a choisi un dossier qui contenait déjà des fichiers, ils partent avec. Ne supprimer que les fichiers posés.
 - [ ] **3.5 Variante sans runtime** (S). Si .NET 10 manque, proposer d'ouvrir la page de téléchargement au lieu d'afficher seulement l'adresse.
 - [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1.
 - [ ] **3.7 ARM64 natif** (M) 🔒. L'installateur n'accepte que x64 et l'émulation. Utile seulement si un tel PC est visé.
@@ -37,7 +37,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 ## 4. Langue
 
-- [ ] **4.1 Décider : français seul, ou anglais aussi** 🔒. Aucun fichier de ressources n'existe ; environ 1 500 textes accentués sont dans le code et le XAML. L'anglais est le chantier le plus long de cette liste.
+- [x] **4.1 Décider : français seul, ou anglais aussi**. Décidé : plusieurs langues. Aucun fichier de ressources n'existe ; environ 1 500 textes accentués sont dans le code et le XAML. L'anglais est le chantier le plus long de cette liste.
 - [ ] **4.2 Si oui, sortir les textes du code** (L). Fichiers `.resx`, une zone à la fois (deck, paramètres, éditeur, actions, intégrations), avec un test qui refuse un nouveau texte en dur. Traduire ensuite l'installateur et la page du téléphone.
 - [ ] **4.3 Raccourcis affichés en français** (S). L'éditeur montre `ctrl+shift+esc` ; afficher « Ctrl + Maj + Échap » sans changer la valeur enregistrée.
 - [ ] **4.4 Une seule façon de s'adresser à l'utilisateur** (S). L'application tutoie, la FAQ du README vouvoie.
@@ -98,22 +98,22 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 ## 12. Tests et CI
 
-- [ ] **12.1 Contrôle des dépendances vulnérables** (S). Il cherche une phrase anglaise et ne couvre pas le projet de tests. Lire la sortie JSON de `dotnet list package`.
+- [x] **12.1 Contrôle des dépendances vulnérables** (S). Il cherche une phrase anglaise et ne couvre pas le projet de tests. Lire la sortie JSON de `dotnet list package`.
 - [ ] **12.2 Attentes fixes dans les tests** (M). 126 `Task.Delay` ou `Thread.Sleep`. Attendre une condition, en commençant par les tests déjà instables.
 - [ ] **12.3 Mesurer la couverture** (S). Aucun chiffre aujourd'hui ; l'utiliser pour trouver les trous, pas comme seuil.
-- [ ] **12.4 Paquets** (S). WebView2 a une version plus récente.
+- [x] **12.4 Paquets** (S). WebView2 a une version plus récente.
 
 ## 13. Documentation et dépôt
 
 - [ ] **13.1 Choisir une licence** (S) 🔒. Dépôt public sans licence : personne n'a le droit de réutiliser le code.
 - [ ] **13.2 Présentation GitHub** (S) 🔒. Description et sujets vides.
-- [ ] **13.3 `FEATURE_PARITY.md`** (S). Arrêté au 3 décembre : il manque la télécommande, et les reports « pour la v2.1 » sont à revoir.
-- [ ] **13.4 `SECURITY.md`** (S). Mêmes mentions « proposé pour la v2.1 » dépassées ; la CI fixe désormais la version d'Inno Setup, contrairement à ce que dit la ligne 135.
+- [x] **13.3 `FEATURE_PARITY.md`** (S). Arrêté au 3 décembre : il manque la télécommande, et les reports « pour la v2.1 » sont à revoir.
+- [x] **13.4 `SECURITY.md`** (S). Mêmes mentions « proposé pour la v2.1 » dépassées ; la CI fixe désormais la version d'Inno Setup, contrairement à ce que dit la ligne 135.
 - [ ] **13.5 Modèles de ticket** (S). Un modèle de bogue qui demande la version et le diagnostic copié.
 - [ ] **13.6 Archiver les anciens audits** (S). Déplacer `AUDIT-2`, `AUDIT-3` et leurs rapports dans un dossier d'archives, en corrigeant les liens.
 
 ## Ordre proposé
 
-1. **2.1.4, fiabilité** : section 1, puis 3.2, 3.4, 12.1, 12.4, 13.3 et 13.4.
-2. **2.2.0, confort** : 7.1 à 7.6, 5.1 avec 6.3, 8.1 à 8.3, 10.1.
+1. **2.1.5, fiabilité** : fait (section 1, 3.2, 3.4, 12.1, 12.4, 13.3, 13.4, touches Discord).
+2. **2.2.0, langues et confort** : section 4, 7.1 à 7.6, 5.1 avec 6.3, 8.1 à 8.3, 10.1.
 3. **Ensuite, selon les décisions** : signature, anglais, macros avancées, webhooks chiffrés.

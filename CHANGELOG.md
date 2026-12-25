@@ -4,6 +4,19 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.1.5] — 2026-12-25
+
+### Ajouté
+- **Discord : « Mettre les touches sur le deck »** (Paramètres › Intégrations › Discord). Une fois Discord connecté, ce bouton remplace les anciens raccourcis clavier du catalogue par
+  de vraies commandes (micro, sourdine), ou ajoute les deux touches si le deck n'en a pas. Sans cela, autoriser Discord ne changeait rien aux touches.
+
+### Modifié
+- **Installation plus légère** : environ 18 Mo de traductions inutilisées en moins.
+
+### Corrigé
+- **Désinstallation** : les fichiers que tu avais toi-même mis dans le dossier de StreamDak ne sont plus effacés.
+- **Scripts** : le message d'erreur d'un script en échec ne se perd plus quand le PC est très occupé.
+
 ## [2.1.3] — 2026-12-25
 
 ### Corrigé
