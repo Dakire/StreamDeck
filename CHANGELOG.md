@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.3] — 2026-12-25
+
 ### Corrigé
 - **Mise à jour interrompue** : si la sauvegarde de l'installation échoue (disque plein, fichier tenu par un autre programme), l'installation en place n'est plus touchée.
   Avant, la copie incomplète était « restaurée » par-dessus et pouvait effacer des fichiers de StreamDak. Un journal impossible à écrire n'empêche plus le retour arrière.
