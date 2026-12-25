@@ -133,9 +133,13 @@ public class IntegrationManagerTests
         var fake = new FakeIntegration { OnConnect = _ => throw new InvalidOperationException("mot de passe refusé") };
         using var h = new Harness(fake);
         h.Enable("fake");
+        // Relevé au passage en erreur : la tentative suivante (5 ms plus tard ici) efface le message le temps de se connecter
+        var errors = new ConcurrentQueue<string?>();
+        fake.StateChanged += () => { if (fake.State == ConnectionState.Error) errors.Enqueue(fake.Error); };
         h.Manager.Start();
         await Until(() => !h.Waits.IsEmpty);
-        Assert.Equal("mot de passe refusé", fake.Error);
+        Assert.True(errors.TryPeek(out var error));
+        Assert.Equal("mot de passe refusé", error);
         Assert.Empty(fake.Values);
     }
 

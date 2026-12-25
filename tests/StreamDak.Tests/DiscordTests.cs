@@ -44,7 +44,7 @@ sealed class FakeDiscord : IAsyncDisposable
         _loop = Task.Run(LoopAsync);
     }
 
-    NamedPipeServerStream NewServer() => new(Prefix + "0", PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
+    NamedPipeServerStream NewServer() => new(Prefix + "0", PipeDirection.InOut, 2, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
     async Task LoopAsync()
     {
@@ -59,7 +59,13 @@ sealed class FakeDiscord : IAsyncDisposable
                 await ServeAsync(server);
             }
             catch (Exception ex) when (ex is OperationCanceledException or IOException or ObjectDisposedException) { }
-            finally { _current = null; await server.DisposeAsync(); }
+            finally
+            {
+                _current = null;
+                // Le canal suivant s'ouvre avant que l'ancien ne ferme : un client qui se reconnecte aussitôt ne doit pas trouver Discord « fermé »
+                if (!_stop.IsCancellationRequested) _first = NewServer();
+                await server.DisposeAsync();
+            }
         }
     }
 
@@ -147,6 +153,7 @@ sealed class FakeDiscord : IAsyncDisposable
     {
         await QuitAsync();
         try { await _loop; } catch (Exception ex) when (ex is OperationCanceledException or IOException) { }
+        if (_first != null) await _first.DisposeAsync();
     }
 }
 
