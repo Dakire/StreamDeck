@@ -273,7 +273,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     void OnChanged(DocumentChange c)
     {
         // Un bouton modifié sur place ne touche à aucun réglage ; une carte d'intégration a déjà affiché ce qu'elle enregistre
-        if (_loading || c.InPlace || c.Label == IntegrationCardViewModel.ChangeLabel) return;
+        if (_loading || c.InPlace || c.Label is IntegrationCardViewModel.ChangeLabel or DeckDocument.DiscordButtonsLabel) return;
         Load(refreshBackups: c.Kind == ChangeKind.Replaced);   // la liste des sauvegardes (lecture du disque) ne change qu'à une restauration ou un import
     }
 

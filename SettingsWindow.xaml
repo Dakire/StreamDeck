@@ -529,6 +529,9 @@
                       <WrapPanel Margin="0,8,0,0">
                         <ui:Button Content="{Binding PairLabel}" Icon="{ui:SymbolIcon Link24}" Command="{Binding PairCommand}" Style="{StaticResource EditorChip}"
                                    Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}"/>
+                        <ui:Button Content="Mettre les touches sur le deck" Icon="{ui:SymbolIcon AddSquare24}" Command="{Binding InstallButtonsCommand}" Style="{StaticResource EditorChip}"
+                                   Visibility="{Binding CanInstallButtons, Converter={StaticResource BoolVis}}"
+                                   ToolTip="Remplace les anciens raccourcis Discord, ou ajoute micro et sourdine"/>
                         <ui:Button Content="Tester la connexion" Icon="{ui:SymbolIcon PlugConnected24}" Command="{Binding TestCommand}" Style="{StaticResource EditorChip}"/>
                         <TextBlock Text="{Binding TestResult}" VerticalAlignment="Center" Margin="4,0,0,8" TextWrapping="Wrap" MaxWidth="460" AutomationProperties.LiveSetting="Polite"/>
                       </WrapPanel>

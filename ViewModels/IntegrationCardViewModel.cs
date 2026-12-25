@@ -102,6 +102,9 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     /// <summary>Marche à suivre avant d'associer.</summary>
     public string PairHelp => (_integration as IPairableIntegration)?.PairHelp ?? "";
 
+    /// <summary>true si Discord est connecté alors que le deck n'a aucune touche qui l'utilise, ou garde les anciens raccourcis clavier.</summary>
+    [ObservableProperty] bool _canInstallButtons;
+
     /// <summary>true si StreamDak se connecte à cette intégration au démarrage et se reconnecte si besoin.</summary>
     [ObservableProperty] bool _isEnabled;
     /// <summary>État de la connexion, en toutes lettres (jamais la couleur seule).</summary>
@@ -177,6 +180,7 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
             ConnectionState.Disconnected => (SymbolRegular.PlugDisconnected24, "Déconnecté, nouvelle tentative automatique"),
             _ => (SymbolRegular.Circle24, "Désactivé"),
         };
+        CanInstallButtons = _integration.Id == "discord" && state == ConnectionState.Connected && _doc.CanInstallDiscordButtons;
     }
 
     /// <summary>Associe StreamDak à l'appareil et enregistre la clé obtenue comme secret.</summary>
@@ -197,10 +201,21 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
             var field = Fields.First(f => f.Field.Key == pairable.PairedSecretField);
             field.Text = key;
             FlushPending();     // enregistre le secret et relance la connexion
-            TestResult = "Association réussie.";
+            TestResult = _integration.Id == "discord" && _doc.CanInstallDiscordButtons
+                ? "Association réussie. Il reste à mettre les touches sur le deck."
+                : "Association réussie.";
         }
         catch (Exception ex) { TestResult = "Échec : " + ex.Message; }
         finally { IsTesting = false; }
+    }
+
+    /// <summary>Convertit les anciens raccourcis Discord du deck en vraies commandes, ou ajoute micro et sourdine (annulable depuis le deck).</summary>
+    [RelayCommand]
+    void InstallButtons()
+    {
+        var result = _doc.InstallDiscordButtons();
+        TestResult = result.Message ?? "";
+        Refresh();
     }
 
     /// <summary>Essaie de se connecter avec les réglages saisis et affiche le résultat.</summary>
