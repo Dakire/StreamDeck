@@ -1,6 +1,7 @@
 # Publie une release quand on pousse un tag vX.Y.Z (ou vX.Y.Z-beta.1 : pré-version) :
 # tests, installateurs (self-contained et framework-dependent), sommes SHA-256, release GitHub avec ses fichiers.
-name: release
+name: Publication
+run-name: Publier ${{ github.ref_name }}
 
 on:
   push:
@@ -18,23 +19,26 @@ concurrency:
 
 jobs:
   release:
+    name: Installateurs et release GitHub
     runs-on: windows-latest
     timeout-minutes: 60
     env:
       DOTNET_NOLOGO: true
       DOTNET_CLI_TELEMETRY_OPTOUT: true
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Installer .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
 
-      - name: Inno Setup
+      - name: Installer Inno Setup
         shell: pwsh
         run: choco install innosetup --version=6.7.1 --yes --no-progress
 
-      - name: Version du tag
+      - name: Lire la version dans le tag
         id: version
         shell: pwsh
         env:
@@ -50,7 +54,7 @@ jobs:
       # Signature Azure Trusted Signing (AUDIT-3 Q4) : préparée, inactive tant que la variable de dépôt TRUSTED_SIGNING_ACCOUNT n'est pas définie.
       # À l'activation : variables TRUSTED_SIGNING_ENDPOINT, TRUSTED_SIGNING_ACCOUNT, TRUSTED_SIGNING_PROFILE ; secrets AZURE_TENANT_ID, AZURE_CLIENT_ID,
       # AZURE_CLIENT_SECRET (application Entra avec le rôle « Trusted Signing Certificate Profile Signer »). Voir docs/RELEASING.md.
-      - name: Client Azure Trusted Signing
+      - name: Installer le client de signature Azure
         if: ${{ vars.TRUSTED_SIGNING_ACCOUNT != '' }}
         shell: pwsh
         run: |
@@ -60,7 +64,7 @@ jobs:
           "TRUSTED_SIGNING_DLIB=$($dlib.FullName)" >> $env:GITHUB_ENV
 
       # Les tests ne sont pas refaits si la CI de main les a déjà passés sur ce commit exact ; sans résultat vert, ils sont lancés ici
-      - name: Tests déjà passés sur ce commit ?
+      - name: Chercher une vérification déjà verte pour ce commit
         id: ci
         shell: pwsh
         env:
@@ -74,7 +78,7 @@ jobs:
           exit 0
 
       # Tests (si besoin), publication des deux variantes, installateurs (signés si le compte est configuré), artifacts/installer/checksums.txt (SHA-256)
-      - name: Construire (tests, installateurs, sommes SHA-256)
+      - name: "Construire les installateurs (tests : seulement si pas déjà verts)"
         shell: pwsh
         env:
           TRUSTED_SIGNING_ENDPOINT: ${{ vars.TRUSTED_SIGNING_ENDPOINT }}
@@ -87,7 +91,7 @@ jobs:
           $options = @{ Version = '${{ steps.version.outputs.version }}'; SkipTests = ('${{ steps.ci.outputs.green }}' -eq 'true'); Sign = [bool]$env:TRUSTED_SIGNING_ACCOUNT }
           ./build.ps1 @options
 
-      - name: Contrôler les sommes
+      - name: Contrôler les sommes SHA-256
         shell: pwsh
         run: |
           Push-Location artifacts/installer
@@ -101,7 +105,7 @@ jobs:
           }
           Pop-Location
 
-      - name: Notes de version (CHANGELOG)
+      - name: Extraire les notes de version du CHANGELOG
         id: notes
         shell: pwsh
         run: |
@@ -112,7 +116,7 @@ jobs:
           $body = if ($m.Success -and $m.Groups[1].Value.Trim()) { $m.Groups[1].Value.Trim() } else { "Version $version. Voir CHANGELOG.md." }
           Set-Content -Path release-notes.md -Value $body -Encoding utf8
 
-      - name: Publier la release
+      - name: Publier la release sur GitHub
         shell: pwsh
         env:
           GH_TOKEN: ${{ github.token }}

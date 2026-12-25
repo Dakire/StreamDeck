@@ -1,6 +1,6 @@
 # Compilation et tests à chaque poussée et demande de fusion. Les tests sont répartis sur cinq machines ; une fois par semaine (et à la demande),
 # toute la suite passe dans un seul processus, seule façon de voir un test qui dépend d'un autre.
-name: ci
+name: Vérification
 
 on:
   push:
@@ -24,16 +24,19 @@ env:
 
 jobs:
   build:
+    name: Compilation et dépendances
     runs-on: windows-latest
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Compilation (avertissements = erreurs)
+      - name: Compiler (un avertissement est une erreur)
         run: dotnet build -c Release --nologo
-      - name: Vulnérabilités des dépendances
+      - name: Chercher des dépendances vulnérables
         shell: pwsh
         run: |
           $out = dotnet list StreamDak.csproj package --vulnerable --include-transitive 2>&1 | Out-String
@@ -48,14 +51,21 @@ jobs:
       fail-fast: false
       matrix:
         # Première lettre des classes de tests ; « reste » prend tout ce que les autres parts ne prennent pas : aucun test ne peut être oublié
-        part: [ 'A B C D', 'E F G H I J K L', 'M N O P Q R S', 'Web', 'reste' ]
-    name: tests (${{ matrix.part }})
+        include:
+          - { part: 'A B C D', title: '1/5 · classes A à D' }
+          - { part: 'E F G H I J K L', title: '2/5 · classes E à L' }
+          - { part: 'M N O P Q R S', title: '3/5 · classes M à S' }
+          - { part: 'Web', title: '4/5 · pages web' }
+          - { part: 'reste', title: '5/5 · autres classes' }
+    name: Tests ${{ matrix.title }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Tests
+      - name: Lancer les tests de cette partie
         shell: pwsh
         env:
           PART: ${{ matrix.part }}
@@ -69,25 +79,29 @@ jobs:
           dotnet test tests/StreamDak.Tests -c Release --nologo --filter $filter
 
   tests-en-un-bloc:
+    name: Suite complète hebdomadaire
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: windows-latest
     timeout-minutes: 45
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-      - name: Tests
+      - name: Lancer toute la suite dans un seul processus
         run: dotnet test tests/StreamDak.Tests -c Release --nologo
 
-  # Résultat d'ensemble, sous le nom du travail unique d'avant : lu par release.yml et par d'éventuelles règles de branche
+  # Résultat d'ensemble : vert seulement si la compilation et toutes les parties des tests le sont
   test:
+    name: Résultat
     if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
     needs: [ build, tests ]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: Toutes les parties sont vertes
+      - name: Vérifier que tout est vert
         env:
           BUILD: ${{ needs.build.result }}
           TESTS: ${{ needs.tests.result }}
