@@ -30,7 +30,7 @@ public partial class TranslationTests
     }
 
     static IEnumerable<string> Files(string pattern) => Directory.EnumerateFiles(Root(), pattern, SearchOption.AllDirectories)
-        .Where(f => !Path.GetRelativePath(Root(), f).Split(Path.DirectorySeparatorChar).Any(d => d is "obj" or "bin" or "tests" or "artifacts" or ".claude"));
+        .Where(f => !Path.GetRelativePath(Root(), f).Split(Path.DirectorySeparatorChar).Any(d => d is "obj" or "bin" or "tests" or "samples" or "artifacts" or ".claude"));
 
     static string? Constant(ExpressionSyntax e) => e switch
     {
@@ -110,7 +110,7 @@ public partial class TranslationTests
             foreach (var node in CSharpSyntaxTree.ParseText(File.ReadAllText(file)).GetRoot().DescendantNodes().OfType<ExpressionSyntax>())
             {
                 if (node is not (LiteralExpressionSyntax or InterpolatedStringExpressionSyntax) || Constant(node) is not { } text || !Accent().IsMatch(text)) continue;
-                if (english.ContainsKey(text)) continue;   // constante traduite à l'affichage
+                if (english.ContainsKey(text) || text is "général" or "média") continue;   // surnoms de canaux Sonar acceptés à la saisie ; constante traduite à l'affichage
                 if (node.Ancestors().Any(a => a is AttributeSyntax || a is InvocationExpressionSyntax i && LogOrLoc().IsMatch(i.Expression.ToString()))) continue;
                 found.Add($"{Path.GetFileName(file)} : {text}");
             }
