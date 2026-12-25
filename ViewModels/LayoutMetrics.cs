@@ -48,6 +48,8 @@ public sealed class LayoutMetrics
     public double MinW { get; init; }
     /// <summary>Hauteur des boutons de fenêtre.</summary>
     public double MinH { get; init; }
+    /// <summary>Marge des commandes de fenêtre : cible de 48 px dans une barre plus basse, elle déborde autant en haut qu'en bas et l'icône reste au milieu.</summary>
+    public Thickness TopButtonsMargin => new(0, Math.Min(0, (TopH - 1 - MinH) / 2), 0, Math.Min(0, (TopH - 1 - MinH) / 2));
     /// <summary>Taille des icônes des boutons de fenêtre.</summary>
     public double MinFont { get; init; }
     /// <summary>Hauteur des pastilles de la barre du haut (profil, modes).</summary>

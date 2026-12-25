@@ -39,11 +39,11 @@
             </StackPanel>
           </Grid>
 
-          <TextBlock Text="Type" Style="{StaticResource EditorCaption}" Margin="2,0,0,6"/>
+          <TextBlock Text="Type" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
           <!-- Seul le type choisi est affiché (le reste de la place va aux réglages) ; « Changer » déplie toutes les pastilles -->
           <StackPanel Orientation="Horizontal">
-            <Border CornerRadius="16" MinHeight="36" Padding="14,0" Background="{DynamicResource DeckAccentContainer}" AutomationProperties.Name="{Binding TypeLabel, StringFormat='Type : {0}'}">
-              <TextBlock Text="{Binding TypeLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DeckOnAccentContainer}"/>
+            <Border CornerRadius="10" Height="36" VerticalAlignment="Top" Padding="14,0" Background="{DynamicResource DeckSecondaryContainer}" AutomationProperties.Name="{Binding TypeLabel, StringFormat='Type : {0}'}">
+              <TextBlock Text="{Binding TypeLabel}" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="{DynamicResource DeckOnSecondaryContainer}"/>
             </Border>
             <ui:Button Content="Changer" Icon="{ui:SymbolIcon ChevronDown24}" Command="{Binding ToggleTypePickerCommand}" Style="{StaticResource EditorChip}"
                        Margin="8,0,0,0" AutomationProperties.Name="Changer le type de l'étape"/>
