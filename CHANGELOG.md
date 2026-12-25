@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.2] — 2026-12-25
+
 ### Corrigé
 - **Raccourci clavier global refusé** : l'inspecteur du bouton affiche la raison (déjà utilisé par un autre bouton ou par une autre application).
   Avant, la notification y renvoyait mais la raison n'était écrite que dans le journal.
@@ -19,6 +21,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),
   ainsi que le suivi des relevés de widgets : démarrage, pause, arrêt (`ViewModels/LiveWidgetTracker`)
   et l'affichage des menus de case (`ViewModels/SheetMenu`). Aucun changement de comportement ni de `config.json`.
+- **Paquets** : Microsoft.Web.WebView2 1.0.4402.50, Microsoft.Extensions.DependencyInjection 11.0.1, Serilog.Extensions.Logging 11.0.1, Serilog.Sinks.Async 2.2.0.
 
 ## [2.0.1] — 2026-12-03
 
