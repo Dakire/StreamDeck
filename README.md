@@ -274,6 +274,8 @@ L'éditeur enregistre à chaque modification validée (écriture atomique : un a
 être écrit (lecture seule, disque plein), les modifications restent en mémoire, un seul message le signale et l'écriture est retentée de plus en plus
 rarement (30 s au plus) jusqu'à ce qu'elle réussisse. Un dossier `Icons\` supprimé est recréé au besoin ; les boutons sans leur image prennent l'icône de leur action.
 Un fichier `config.json` invalide n'est jamais écrasé sans copie : il est conservé sous `config.invalide-<date>.json`.
+S'il est seulement tenu par un autre programme au démarrage, StreamDak l'attend quelques secondes ; s'il reste illisible, il est copié avant tout enregistrement.
+Un `config.json` renommé ou supprimé pendant que StreamDak tourne est réécrit avec la configuration en cours.
 
 Le format complet (modèle, cycle de vie, migrations, exemple) est décrit dans [docs/configuration.md](docs/configuration.md).
 Les tableaux ci-dessous en donnent l'essentiel.
@@ -340,7 +342,7 @@ sauf `Pages` qui descend dans `Profiles[].Pages`. Les nouvelles clés sont facul
 | `page` | Nom de page, `home` ou `back` | |
 | `profile` | Nom du profil à afficher | |
 | `delay` | Durée en millisecondes | |
-| `focus` | Titre ou processus de la fenêtre | Programme à lancer si absente |
+| `focus` | Titre ou processus de la fenêtre | Programme à lancer si absente ; sa fenêtre est attendue environ 7 s, puis la séquence s'arrête |
 | `http` | Adresse `http://` ou `https://` (requête GET) | Corps facultatif : requête POST, en JSON s'il commence par `{` ou `[`. Clés facultatives de l'étape : `Method` (GET, POST, PUT, PATCH, DELETE) et `Headers` (un `Nom: valeur` par ligne) |
 | `audio` | `mic-toggle`, `mic-mute`, `mic-unmute`, `out-toggle`, `volume` | Niveau 0 à 100 pour `volume` |
 | `audiodevice` | `toggle`, `mute`, `unmute`, `volume`, `list` | Périphérique audio par son nom : `capture:Focusrite`, `render:Arctis=50`, `Focusrite=+5` (le défaut de Windows n'est jamais changé) |
@@ -425,7 +427,7 @@ Le câble HDMI ne transporte que l'image. Associez le toucher au bon écran dans
 « Étalonner l'écran pour la saisie tactile ».
 
 **StreamDak dit que ma configuration est invalide.**
-Le fichier fautif est conservé sous `config.invalide-<date>.json` et StreamDak démarre sur une configuration par défaut.
+Le fichier fautif est conservé sous `config.invalide-<date>.json` et StreamDak reprend la dernière sauvegarde valide (à défaut, une configuration par défaut).
 Corrigez le JSON, ou restaurez une sauvegarde depuis Paramètres › Sauvegardes.
 
 **Comment repartir de zéro ?**

@@ -61,7 +61,7 @@ public static class ConfigStore
     static string LegacyBackupPath => Path.Combine(Dir, "config.v1.backup.json");
 
     /// <summary>Change le dossier de configuration (tests).</summary>
-    public static void UseDirectory(string dir) { Dir = dir; _lastWrittenHash = null; }
+    public static void UseDirectory(string dir) { Dir = dir; _lastWrittenHash = null; _copyBeforeWrite = false; }
 
     /// <summary>Options JSON du format : indentation, clés tolérées sans distinction de casse, valeurs par défaut omises (voir les JsonIgnore de Models.cs).</summary>
     public static readonly JsonSerializerOptions Options = new()
@@ -95,7 +95,7 @@ public static class ConfigStore
             Save(def);
             return new LoadResult(def, false, Array.Empty<string>(), Created: true);
         }
-        var text = File.ReadAllText(FilePath);
+        var text = AtomicFile.ReadAllText(FilePath);
         var cfg = Parse(text, out var info);
         if (info.Migrated)
         {
@@ -103,8 +103,11 @@ public static class ConfigStore
             // Au mieux : la migration continue même si la copie échoue, mais l'échec est consigné
             try { if (!File.Exists(LegacyBackupPath)) AtomicFile.WriteAllText(LegacyBackupPath, text); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Copie de l'ancien fichier impossible avant migration", ex); }
-            Save(cfg);
+            // Fichier en lecture seule ou disque plein : la configuration est bien lue, elle sera réécrite à la prochaine modification
+            try { Save(cfg); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Configuration migrée, mais pas encore réécrite", ex); }
         }
+        lock (WriteGate) _copyBeforeWrite = false;   // le fichier a été lu : plus rien à mettre de côté
         return new LoadResult(cfg, info.Migrated, info.Warnings);
     }
 
@@ -142,9 +145,43 @@ public static class ConfigStore
             Directory.CreateDirectory(Dir);
             // Le fichier a déjà ce contenu : pas d'écriture, donc pas de remplacement de fichier ni de rechargement à chaud déclenché
             if (HasSameContent(json)) { Volatile.Write(ref _lastWrittenHash, Hash(json)); return; }
+            if (_copyBeforeWrite)
+            {
+                // Copie impossible : l'erreur remonte, l'appelant garde ses modifications en mémoire et réessaie
+                if (File.Exists(FilePath)) Log.Warn($"Fichier de configuration non lu au démarrage, conservé sous {KeepUnreadCopy()}");
+                _copyBeforeWrite = false;
+            }
             AtomicFile.WriteAllText(FilePath, json);
             Volatile.Write(ref _lastWrittenHash, Hash(json));   // sous le même verrou que l'écriture : voir IsOwnWrite
         }
+    }
+
+    static bool _copyBeforeWrite;   // sous WriteGate
+
+    /// <summary>config.json n'a pu être ni lu ni copié (tenu par un autre programme) : il sera copié avant d'être remplacé par le prochain enregistrement.</summary>
+    public static void CopyBeforeNextWrite() { lock (WriteGate) _copyBeforeWrite = true; }
+
+    /// <summary>Plus de copies d'un fichier non lu conservées (les plus anciennes sont supprimées).</summary>
+    public const int MaxInvalidCopies = 5;
+
+    /// <summary>Copie config.json en <c>config.invalide-&lt;date&gt;.json</c> (sans doublon d'un contenu déjà copié, au plus <see cref="MaxInvalidCopies"/>) ; retourne le nom du fichier.</summary>
+    public static string KeepUnreadCopy()
+    {
+        var content = File.ReadAllBytes(FilePath);
+        var existing = new DirectoryInfo(Dir).GetFiles("config.invalide-*.json").OrderByDescending(f => f.Name).ToList();
+        foreach (var f in existing)
+        {
+            try { if (f.Length == content.Length && File.ReadAllBytes(f.FullName).AsSpan().SequenceEqual(content)) return f.Name; }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+        }
+        var copy = Path.Combine(Dir, $"config.invalide-{DateTime.Now:yyyyMMdd-HHmmss}.json");
+        AtomicFile.WriteAllBytes(copy, content);
+        foreach (var old in existing.Skip(MaxInvalidCopies - 1))
+        {
+            try { old.Delete(); }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Log.Warn($"Copie invalide non supprimée ({old.Name}) : {e.Message}"); }
+        }
+        return Path.GetFileName(copy);
     }
 
     /// <summary>true si config.json existe déjà avec exactement ce contenu (lecture impossible : on réécrira).</summary>
@@ -194,7 +231,7 @@ public static class ConfigStore
             Directory.CreateDirectory(BackupsDir);
             var json = Serialize(cfg);
             var last = ListBackups().FirstOrDefault();
-            if (last != null && Hash(File.ReadAllText(last.Path)) == Hash(json)) return null;
+            if (last != null && Hash(AtomicFile.ReadAllText(last.Path)) == Hash(json)) return null;
             string path;
             int n = 0;
             do { path = Path.Combine(BackupsDir, $"config-{DateTime.Now:yyyyMMdd-HHmmss-fff}-{n++:00}.json"); }
@@ -255,7 +292,7 @@ public static class ConfigStore
     {
         if (!string.Equals(Path.GetDirectoryName(Path.GetFullPath(path)), Path.GetFullPath(BackupsDir), StringComparison.OrdinalIgnoreCase))
             throw new InvalidDataException("Sauvegarde hors du dossier prévu");
-        return Parse(File.ReadAllText(path));
+        return Parse(AtomicFile.ReadAllText(path));
     }
 
     // ---------- configuration par défaut ----------

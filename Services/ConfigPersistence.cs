@@ -235,6 +235,15 @@ public sealed class ConfigPersistence : IDisposable
                 Notifier.Info("Modification externe ignorée : des changements non enregistrés ont été conservés");
                 return;
             }
+            // Fichier renommé ou supprimé pendant que le deck tourne : le charger recréerait la configuration par défaut à la place des profils
+            if (!File.Exists(ConfigStore.FilePath))
+            {
+                _log.LogWarning("config.json absent : la configuration en cours est enregistrée de nouveau");
+                _dirty = true;
+                Flush();
+                if (!_dirty) Notifier.Info("config.json avait disparu : ta configuration actuelle a été enregistrée de nouveau");
+                return;
+            }
             var result = ConfigStore.LoadWithInfo();
             _suppressSave = true;
             try { _doc.Reset(result.Config); }

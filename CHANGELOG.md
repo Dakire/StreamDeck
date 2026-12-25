@@ -4,6 +4,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Corrigé
+- **Démarrage** : un `config.json` tenu un instant par un autre programme (antivirus, synchronisation) est attendu au lieu d'être pris pour un fichier invalide,
+  ce qui ramenait une sauvegarde plus ancienne. S'il reste illisible, il est copié avant tout enregistrement.
+- **`config.json` renommé ou supprimé pendant que StreamDak tourne** : la configuration en cours est enregistrée de nouveau. Avant, le deck repassait à la configuration par défaut.
+- **Ancien format en lecture seule** : il est chargé même s'il ne peut pas être réécrit tout de suite.
+- **Import d'un profil ou d'une configuration** : si les images ne peuvent pas être écrites (disque plein, dossier protégé), l'import est refusé avec un message et rien ne change.
+
+### Modifié
+- **Action « Fenêtre »** : après le lancement du programme, sa fenêtre est attendue environ 7 s au lieu de 1,5 s. Si elle n'apparaît pas, la séquence s'arrête :
+  avant, le texte ou le raccourci suivant partait dans la fenêtre restée devant.
+
 ## [2.0.3] — 2026-12-25
 
 ### Corrigé

@@ -110,6 +110,20 @@ public class DiskFailureTests
     public DiskFailureTests(WpfHost host) => _host = host;
 
     [Fact]
+    public void AMissingConfigFileIsWrittenAgainInsteadOfResettingTheDeck()
+    {
+        _host.Reset();
+        _host.Run(() => _host.Document.UpdateButton(new Place("Principal", 0), 0, b => b.Label = "À moi", "test"));
+        _host.Run(() => _host.Persistence.Flush());
+        File.Delete(ConfigStore.FilePath);                                                 // renommé ou supprimé pendant que le deck tourne
+
+        _host.Run(() => _host.Persistence.ReloadFromDisk());
+
+        Assert.Equal("À moi", _host.Run(() => _host.Document.Config.Profiles[0].Pages[0].Buttons[0].Label));
+        Assert.Contains("À moi", ConfigStore.Load().Profiles[0].Pages[0].Buttons[0].Label);
+    }
+
+    [Fact]
     public void AReadOnlyConfigFileKeepsTheChangesInMemoryWarnsOnceAndSavesWhenWritableAgain()
     {
         _host.Reset();

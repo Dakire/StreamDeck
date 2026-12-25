@@ -36,6 +36,59 @@ public class StartupRecoveryTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task AConfigHeldForAMomentIsReadInsteadOfAnOlderBackup()
+    {
+        using var dir = new TempConfigDir();
+        var cfg = ConfigStore.DefaultConfig();
+        cfg.Profiles[0].Name = "Ancien"; ConfigStore.CreateBackup(cfg);
+        cfg.Profiles[0].Name = "Actuel"; ConfigStore.Save(cfg);
+        // Antivirus ou synchronisation : le fichier est tenu un instant au démarrage de Windows
+        var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
+        var load = System.Threading.Tasks.Task.Run(StartupLoader.Load);
+        await System.Threading.Tasks.Task.Delay(500);
+        held.Dispose();
+
+        var result = await load;
+        Assert.Equal("Actuel", result.Config.Profiles[0].Name);
+        Assert.Null(result.Message);
+    }
+
+    [Fact]
+    public void AConfigThatStaysLockedIsCopiedBeforeItIsReplaced()
+    {
+        using var dir = new TempConfigDir();
+        var cfg = ConfigStore.DefaultConfig();
+        cfg.Profiles[0].Name = "Ancien"; ConfigStore.CreateBackup(cfg);
+        cfg.Profiles[0].Name = "Actuel"; ConfigStore.Save(cfg);
+        StartupResult result;
+        using (new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.None))
+            result = StartupLoader.Load();
+        Assert.Equal("Ancien", result.Config.Profiles[0].Name);
+        Assert.DoesNotContain("invalide", result.Message!);                       // le fichier n'a pas pu être lu : rien ne dit qu'il est abîmé
+
+        ConfigStore.Save(result.Config);                                          // première modification faite dans le deck
+        var copy = Assert.Single(Directory.GetFiles(ConfigStore.Dir, "config.invalide-*.json"));
+        Assert.Equal("Actuel", ConfigStore.Parse(File.ReadAllText(copy)).Profiles[0].Name);
+        ConfigStore.Save(ConfigStore.DefaultConfig());                            // une seule copie, pas une par enregistrement
+        Assert.Single(Directory.GetFiles(ConfigStore.Dir, "config.invalide-*.json"));
+    }
+
+    [Fact]
+    public void AnOldFormatThatCannotBeRewrittenIsStillLoaded()
+    {
+        using var dir = new TempConfigDir();
+        File.WriteAllText(ConfigStore.FilePath, "{ \"Pages\": [ { \"Name\": \"Mes boutons\", \"Buttons\": [] } ] }");
+        File.SetAttributes(ConfigStore.FilePath, FileAttributes.ReadOnly);
+        try
+        {
+            var result = StartupLoader.Load();
+            Assert.Equal("Mes boutons", result.Config.Profiles[0].Pages[0].Name);
+            Assert.DoesNotContain("invalide", result.Message ?? "");
+        }
+        finally { File.SetAttributes(ConfigStore.FilePath, FileAttributes.Normal); }
+    }
+
+    [Fact]
     public void WithoutAnyBackupTheDefaultConfigIsUsed()
     {
         using var dir = new TempConfigDir();
