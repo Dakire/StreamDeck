@@ -21,6 +21,8 @@ public class GoogleTests
         public int TokenCalls;
         public string? LastVerifier, LastRedirect;
         public string RefreshReply = "ok";   // ok | invalid_grant | invalid_client
+        public TimeSpan TokenDelay;   // Google lent à renouveler le jeton
+        public string ExpiresIn = "3600";
         public bool OmitRefreshToken;
         public string? EventsReply;   // null : l'agenda répond 404
         public int EventsCalls;
@@ -32,6 +34,7 @@ public class GoogleTests
             if (path == "/g/token")
             {
                 TokenCalls++;
+                if (TokenDelay > TimeSpan.Zero) Thread.Sleep(TokenDelay);
                 var form = System.Web.HttpUtility.ParseQueryString(r.Body);
                 if (form["grant_type"] == "authorization_code")
                 {
@@ -44,7 +47,7 @@ public class GoogleTests
                 {
                     "invalid_grant" => (400, """{"error":"invalid_grant","error_description":"Token has been expired or revoked."}"""),
                     "invalid_client" => (401, """{"error":"invalid_client"}"""),
-                    _ => form["refresh_token"] == Refresh ? (200, $$$"""{"access_token":"{{{Access}}}","expires_in":3600}""") : (400, """{"error":"invalid_grant"}"""),
+                    _ => form["refresh_token"] == Refresh ? (200, $$$"""{"access_token":"{{{Access}}}","expires_in":{{{ExpiresIn}}}}""") : (400, """{"error":"invalid_grant"}"""),
                 };
             }
             if (r.Headers["Authorization"] != "Bearer " + Access) return (401, """{"error":{"message":"bad token"}}""");
@@ -305,6 +308,31 @@ public class GoogleTests
         Assert.Contains("Google Workspace a répondu 404", error);
         Assert.Equal(ConnectionState.Connected, integration.State);
         Assert.Equal("Ligne ajoutée (1 cellule)", await integration.ExecuteAsync("sheet-append", "a", default));
+    }
+
+    [Fact]
+    public async Task ATokenRenewalThatTimesOutIsReportedAndTheCalendarComesBack()
+    {
+        using var server = new FakeHttpServer();
+        // Le jeton expire aussitôt : chaque lecture de l'agenda en redemande un
+        var google = new FakeGoogle { EventsReply = Events, ExpiresIn = "0" };
+        server.Handler = google.Handle;
+        using var integration = new GoogleIntegration
+        {
+            Now = () => new DateTime(2026, 10, 21, 9, 5, 0), CalendarRefresh = TimeSpan.FromMilliseconds(50), TokenTimeout = TimeSpan.FromSeconds(1),
+        };
+        await integration.ConnectAsync(For(server), CancellationToken.None);
+        Assert.NotNull(await WaitForValueAsync(integration, CalendarFeed.EventsKey));
+
+        google.TokenDelay = TimeSpan.FromSeconds(1.5);
+        Assert.Contains("ne répond pas", await WaitForValueAsync(integration, CalendarFeed.ErrorKey));
+        var slow = await Assert.ThrowsAsync<InvalidOperationException>(() => integration.ExecuteAsync("sheet-append", "a", default));
+        Assert.Contains("ne répond pas", slow.Message);   // une commande dit la même chose, au lieu de passer pour annulée
+
+        google.TokenDelay = TimeSpan.Zero;
+        for (int i = 0; i < 200 && integration.Values.ContainsKey(CalendarFeed.ErrorKey); i++) await Task.Delay(30);
+        Assert.DoesNotContain(CalendarFeed.ErrorKey, integration.Values.Keys);
+        await integration.DisconnectAsync();
     }
 
     [Fact]

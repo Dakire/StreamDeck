@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -176,6 +177,40 @@ public class ObsIntegrationTests
             await Until(() => obs.Values.ContainsKey("fps"), 6000);
             Assert.Equal("60", obs.Values["fps"]);
             Assert.Equal("3", obs.Values["cpu"]);
+        }
+        finally { await obs.DisconnectAsync(); server.Dispose(); }
+    }
+
+    [Fact]
+    public async Task AnUnreadableStatisticDoesNotStopTheReadings()
+    {
+        using var server = new FakeObsServer { Fps = "indisponible" };
+        var obs = new ObsIntegration { StatsInterval = TimeSpan.FromMilliseconds(20) };
+        await obs.ConnectAsync(Settings(server), CancellationToken.None);
+        try
+        {
+            await Until(() => server.Requests.Count(r => r == "GetStats") >= 3);   // le relevé continue malgré la valeur illisible
+            server.Fps = 30.0;
+            await Until(() => obs.Values.GetValueOrDefault("fps") == "30");
+        }
+        finally { await obs.DisconnectAsync(); }
+    }
+
+    [Theory]
+    [InlineData("""{"op":"cinq","d":{}}""")]
+    [InlineData("""{"op":5,"d":[]}""")]
+    [InlineData("""{"op":5,"d":{"eventType":"StreamStateChanged","eventData":{"outputActive":"oui"}}}""")]
+    public async Task AnUnexpectedMessageIsSkippedAndTheNextEventsStillArrive(string message)
+    {
+        var (obs, server) = await ConnectedAsync();
+        try
+        {
+            await server.SendRaw(message);
+            await server.Emit("RecordStateChanged", new JsonObject { ["outputActive"] = true });
+
+            await Until(() => obs.Values.GetValueOrDefault("recording") == "true");
+            Assert.Equal(ConnectionState.Connected, obs.State);
+            Assert.Equal("Scène : Pause", await obs.ExecuteAsync("scene", "Pause", default));
         }
         finally { await obs.DisconnectAsync(); server.Dispose(); }
     }

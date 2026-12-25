@@ -58,6 +58,8 @@ sealed class FakeTeamsServer : IDisposable
 
     public Task PushState() => _client is { State: WebSocketState.Open } c ? SendAsync(c, StateJson()) : Task.CompletedTask;
 
+    public Task SendRaw(string json) => SendAsync(_client!, json);
+
     static Task SendAsync(WebSocket socket, string text) =>
         socket.SendAsync(Encoding.UTF8.GetBytes(text), WebSocketMessageType.Text, true, CancellationToken.None);
 
@@ -195,6 +197,26 @@ public class TeamsTests
         Assert.Contains("Not allowed", refused.Message);
         await Assert.ThrowsAsync<ArgumentException>(() => teams.ExecuteAsync("react", "confetti", default));
         await Assert.ThrowsAsync<ArgumentException>(() => teams.ExecuteAsync("dance", null, default));
+    }
+
+    [Theory]
+    [InlineData("""{"requestId":"abc","response":"Success"}""")]
+    [InlineData("""{"requestId":1.5}""")]
+    [InlineData("""["inattendu"]""")]
+    [InlineData("""{"meetingUpdate":"fin"}""")]
+    public async Task AnUnexpectedMessageIsSkippedAndTheMeetingStateStillFollows(string message)
+    {
+        using var server = new FakeTeamsServer();
+        using var teams = new TeamsIntegration();
+        await teams.ConnectAsync(For(server), CancellationToken.None);
+        await Until(() => teams.Values.ContainsKey("muted"));
+
+        await server.SendRaw(message);
+        server.Muted = true;
+        await server.PushState();
+
+        await Until(() => teams.Values.GetValueOrDefault("muted") == "true");
+        Assert.Equal(ConnectionState.Connected, teams.State);
     }
 
     [Fact]

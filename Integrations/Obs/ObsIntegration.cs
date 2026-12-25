@@ -15,7 +15,9 @@ public sealed class ObsIntegration : IntegrationBase, IDisposable
 {
     /// <summary>Identifiant et type d'action.</summary>
     public const string IntegrationId = "obs";
-    static readonly TimeSpan StatsInterval = TimeSpan.FromSeconds(2);
+
+    /// <summary>Délai entre deux relevés des statistiques (images par seconde, processeur) ; réduit dans les tests.</summary>
+    public TimeSpan StatsInterval { get; set; } = TimeSpan.FromSeconds(2);
 
     ObsClient? _client;
     CancellationTokenSource? _stats;
@@ -109,22 +111,35 @@ public sealed class ObsIntegration : IntegrationBase, IDisposable
 
     async Task PollStatsAsync(ObsClient client, CancellationToken stop)
     {
-        try
+        bool failing = false;
+        while (!stop.IsCancellationRequested)
         {
-            while (!stop.IsCancellationRequested)
+            try
             {
                 await Task.Delay(StatsInterval, stop);
-                var stats = await client.RequestAsync("GetStats", null, stop);
-                if (!stats.Ok || stats.Data == null) continue;
-                SetValues(new[]
-                {
-                    KeyValuePair.Create("fps", Math.Round(stats.Data["activeFps"]?.GetValue<double>() ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                    KeyValuePair.Create("cpu", Math.Round(stats.Data["cpuUsage"]?.GetValue<double>() ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)),
-                });
+                await ReadStatsAsync(client, stop);
+                failing = false;
+            }
+            catch (OperationCanceledException) when (stop.IsCancellationRequested) { return; }
+            catch (Exception ex)
+            {
+                if (State == ConnectionState.Error) return;   // connexion perdue : la boucle de réception l'a signalé
+                // OBS trop occupé pour répondre à temps, ou valeur illisible : le relevé suivant réessaie, les valeurs ne restent pas figées
+                if (!failing) Log.Warn($"{Name} : statistiques illisibles, nouvel essai ({ex.Message})");
+                failing = true;
             }
         }
-        catch (OperationCanceledException) { /* arrêt demandé */ }
-        catch (Exception ex) when (ex is InvalidOperationException or TimeoutException) { /* connexion perdue : la boucle de réception le signale */ }
+    }
+
+    async Task ReadStatsAsync(ObsClient client, CancellationToken stop)
+    {
+        var stats = await client.RequestAsync("GetStats", null, stop);
+        if (!stats.Ok || stats.Data == null) return;
+        SetValues(new[]
+        {
+            KeyValuePair.Create("fps", Math.Round(stats.Data["activeFps"]?.GetValue<double>() ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+            KeyValuePair.Create("cpu", Math.Round(stats.Data["cpuUsage"]?.GetValue<double>() ?? 0).ToString(System.Globalization.CultureInfo.InvariantCulture)),
+        });
     }
 
     void OnEvent(string type, JsonObject data)

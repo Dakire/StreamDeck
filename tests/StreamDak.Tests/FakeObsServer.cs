@@ -30,6 +30,7 @@ sealed class FakeObsServer : IDisposable
     public bool Streaming, Recording, VirtualCam;
     public Dictionary<string, bool> Inputs = new() { ["Micro"] = false, ["Bureau"] = true };
     public Dictionary<string, bool> Items = new() { ["Webcam"] = true };
+    public JsonNode Fps = 59.94;   // une valeur inattendue simule un OBS dont le format a changé
     public string[] RefuseRequests = Array.Empty<string>();
 
     public FakeObsServer(string? password = null)
@@ -156,7 +157,7 @@ sealed class FakeObsServer : IDisposable
                 return Items.ContainsKey(data!["sourceName"]!.GetValue<string>()) ? (true, 100, null, new JsonObject { ["sceneItemId"] = 7 }) : (false, 600, "Source introuvable", null);
             case "GetSceneItemEnabled": return (true, 100, null, new JsonObject { ["sceneItemEnabled"] = Items.Values.First() });
             case "SetSceneItemEnabled": Items[Items.Keys.First()] = data!["sceneItemEnabled"]!.GetValue<bool>(); return (true, 100, null, null);
-            case "GetStats": return (true, 100, null, new JsonObject { ["activeFps"] = 59.94, ["cpuUsage"] = 3.2 });
+            case "GetStats": return (true, 100, null, new JsonObject { ["activeFps"] = Fps.DeepClone(), ["cpuUsage"] = 3.2 });
             default: return (false, 204, "Requête inconnue : " + type, Ok());
         }
     }
@@ -169,6 +170,12 @@ sealed class FakeObsServer : IDisposable
             try { if (ws.State == WebSocketState.Open) await Send(ws, message); }
             catch (WebSocketException) { /* client parti */ }
         }
+    }
+
+    /// <summary>Envoie un message tel quel à tous les clients.</summary>
+    public async Task SendRaw(string json)
+    {
+        foreach (var ws in _sockets.Keys.ToArray()) await Send(ws, JsonNode.Parse(json)!.AsObject());
     }
 
     /// <summary>Coupe brutalement toutes les connexions (OBS qui se ferme).</summary>

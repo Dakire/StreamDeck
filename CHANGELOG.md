@@ -11,6 +11,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
   Avant, son badge restait vide jusqu'au redémarrage de StreamDak.
 - **Pages web du deck** : une page qui n'a pas pu s'ouvrir est réessayée de la même façon, et *Recharger* ou un changement de page la rouvre vraiment.
   Avant, la tuile restait en panne et demandait d'installer WebView2 même quand il l'était.
+- **OBS, Teams, Google Agenda** : une réponse en retard ou inattendue n'arrête plus la mise à jour des valeurs. Avant, les images par seconde d'OBS,
+  l'état de la réunion ou l'agenda pouvaient rester figés, connecteur affiché « Connecté », jusqu'à la reconnexion.
 
 ### Modifié
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),

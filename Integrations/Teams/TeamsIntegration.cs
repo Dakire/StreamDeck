@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Net.WebSockets;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -132,6 +131,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
     {
         var buffer = new byte[16 * 1024];
         string reason = "Teams a fermé la connexion";
+        bool unreadableLogged = false;   // une seule ligne de journal par connexion
         try
         {
             while (!stop.IsCancellationRequested)
@@ -144,11 +144,18 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
                     if (result.MessageType == WebSocketMessageType.Close) goto closed;
                     message.Write(buffer, 0, result.Count);
                 } while (!result.EndOfMessage);
-                Dispatch(JsonNode.Parse(message.ToArray()));
+                var received = JsonNode.Parse(message.ToArray());
+                try { Dispatch(received); }
+                // Un message d'un format inattendu est ignoré : il ne doit pas arrêter la réception en laissant « Connecté »
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (!unreadableLogged) Log.Warn($"{Name} : message ignoré, format inattendu ({ex.Message})");
+                    unreadableLogged = true;
+                }
             }
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) when (ex is WebSocketException or JsonException or System.IO.IOException) { reason = ex.Message; }
+        catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
         closed:
         foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException("Connexion à Teams perdue"));
         if (!stop.IsCancellationRequested) ConnectionLost(reason);

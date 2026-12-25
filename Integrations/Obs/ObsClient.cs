@@ -3,7 +3,6 @@ using System.Collections.Concurrent;
 using System.Net.WebSockets;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Threading;
 using System.Threading.Tasks;
@@ -35,6 +34,7 @@ public sealed class ObsClient : IAsyncDisposable
     CancellationTokenSource? _lifetime;
     Task? _receiver;
     int _nextId;
+    bool _unreadableLogged;   // une seule ligne de journal par connexion
 
     /// <summary>Événement d'OBS : type et données.</summary>
     public event Action<string, JsonObject>? EventReceived;
@@ -139,11 +139,17 @@ public sealed class ObsClient : IAsyncDisposable
             {
                 var message = await ReceiveAsync(stop);
                 if (message == null) { reason = "OBS a fermé la connexion"; break; }
-                Dispatch(message);
+                try { Dispatch(message); }
+                // Un message d'un format inattendu est ignoré : il ne doit pas arrêter la réception en laissant « Connecté »
+                catch (Exception ex) when (ex is not OperationCanceledException)
+                {
+                    if (!_unreadableLogged) Log.Warn($"OBS Studio : message ignoré, format inattendu ({ex.Message})");
+                    _unreadableLogged = true;
+                }
             }
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) when (ex is WebSocketException or JsonException or System.IO.IOException) { reason = ex.Message; }
+        catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
         foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException("Connexion à OBS perdue"));
         if (!stop.IsCancellationRequested) Closed?.Invoke(reason);
     }

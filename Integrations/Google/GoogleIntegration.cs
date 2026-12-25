@@ -117,6 +117,9 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
     /// <summary>false : l'agenda n'est pas lu en arrière-plan (tests des autres commandes, qui comptent les requêtes).</summary>
     public bool ReadCalendar { get; set; } = true;
 
+    /// <summary>Temps laissé à Google pour répondre à une demande de jeton ; réduit dans les tests.</summary>
+    public TimeSpan TokenTimeout { get; set; } = TimeSpan.FromSeconds(15);
+
     void StartCalendar()
     {
         StopCalendar();
@@ -155,7 +158,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             RemoveValue(CalendarFeed.ErrorKey);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { /* arrêt demandé */ }
-        catch (InvalidOperationException ex)
+        catch (Exception ex)   // toute erreur : sinon la boucle de lecture mourait et l'agenda restait figé jusqu'à la reconnexion
         {
             Log.Warn($"Google Agenda : lecture impossible ({ex.Message})");
             SetValue(CalendarFeed.ErrorKey, ex.Message);
@@ -195,12 +198,13 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
     }
 
     // Échange avec le point de terminaison OAuth : les erreurs ont la forme {"error":"invalid_grant","error_description":"…"}
-    static async Task<JsonNode> PostFormAsync(string url, Dictionary<string, string> form, CancellationToken cancellation)
+    async Task<JsonNode> PostFormAsync(string url, Dictionary<string, string> form, CancellationToken cancellation)
     {
-        using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(15) };
+        using var http = new HttpClient { Timeout = TokenTimeout };
         HttpResponseMessage response;
         try { response = await http.PostAsync(url, new FormUrlEncodedContent(form), cancellation); }
         catch (HttpRequestException ex) { throw new InvalidOperationException($"Google est injoignable : {ex.Message}", ex); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException("Google ne répond pas (délai dépassé)"); }
         using (response)
         {
             var text = await response.Content.ReadAsStringAsync(cancellation);
