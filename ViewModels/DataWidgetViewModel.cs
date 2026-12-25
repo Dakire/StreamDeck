@@ -10,7 +10,7 @@ namespace StreamDak.ViewModels;
 /// Tuile d'un widget de données (<see cref="IWidget"/>) : elle relève la mesure à son intervalle tant qu'elle existe, c'est-à-dire tant que sa
 /// page est affichée (le deck la libère quand la page change), et se met en pause quand le deck est masqué (<see cref="SetPaused"/>).
 /// </summary>
-public sealed partial class DataWidgetViewModel : WidgetTileViewModel, IDisposable
+public sealed partial class DataWidgetViewModel : WidgetTileViewModel, ILiveWidget
 {
     readonly IWidget _widget;
     readonly WidgetContext _context;

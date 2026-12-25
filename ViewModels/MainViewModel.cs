@@ -41,9 +41,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     /// <summary>Info-bulle du bouton de menu (« Menu » ou « Menu · version 1.4.0 disponible »).</summary>
     public string MenuTooltip => _updates.HasUpdate ? $"Menu · version {_updates.NewVersionText} disponible" : "Menu";
-    readonly HashSet<DataWidgetViewModel> _dataWidgets = new();
-    readonly HashSet<LevelWidgetViewModel> _levelWidgets = new();
-    readonly HashSet<MixerWidgetViewModel> _mixers = new();
+    readonly LiveWidgetTracker _live = new();
     readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     bool _integrationRefreshPending;
     readonly object _refreshGate = new();
@@ -162,7 +160,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _notifications = notifications;
         _editorFactory = editorFactory;
         _widgets = widgets;
-        Tiles.CollectionChanged += (_, _) => ReleaseDataWidgets();
+        Tiles.CollectionChanged += (_, _) => _live.ReleaseMissing(Tiles);
         _integrations = integrations;
         _shell = shell;
         _doc = doc;
@@ -1028,9 +1026,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         if (_active == active) return;
         _active = active;
         _integrations.SetBackground(!active || _doc.Config.EconomyMode);
-        foreach (var data in _dataWidgets) data.SetPaused(!active);
-        foreach (var level in _levelWidgets) level.SetPaused(!active);
-        foreach (var mixer in _mixers) mixer.SetPaused(!active);
+        _live.SetPaused(!active);
         if (active)
         {
             _appTimer.Start();

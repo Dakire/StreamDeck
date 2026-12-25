@@ -207,7 +207,8 @@ filtre http/https. Les sessions cachées des badges (`WebNotificationWatcher`) r
 `Core/Widgets/` : `IWidget` (description `WidgetInfo` + `ReadAsync`), `WidgetRegistry` (retrouve un widget par identifiant, calcule l'intervalle
 de rafraîchissement), `WidgetFormat` (mise en forme, lecture de réglages, GET JSON borné) et les sept widgets (`DiskWidget`, `NetworkWidget`,
 `PingWidget`, `ServiceStatusWidget`, `WeatherWidget`, `NextEventWidget`, `CounterWidget`). Côté application, `DataWidgetViewModel` porte la
-boucle de relevé d'une tuile et `MainViewModel` la crée avec la page, la suspend quand le deck est masqué et la libère quand la page change.
+boucle de relevé d'une tuile. `MainViewModel` la crée avec la page ; `LiveWidgetTracker` la démarre, la suspend quand le deck est masqué et la libère quand la page
+change. Il suit de la même façon les niveaux audio et les mélangeurs (tout `ILiveWidget`).
 
 ```mermaid
 flowchart LR
@@ -216,7 +217,8 @@ flowchart LR
     MVM --> TILE["DataWidgetViewModel<br/>boucle de relevé, pause, libération"]
     TILE -- "ReadAsync" --> W["IWidget<br/>(Ping, Météo, Disque…)"]
     TILE --> UI["DataTemplate commun<br/>valeur · détail · jauge"]
-    MVM -. "page changée · deck masqué" .-> TILE
+    MVM -. "page changée · deck masqué" .-> TRK[LiveWidgetTracker]
+    TRK -. "démarrage · pause · libération" .-> TILE
 ```
 
 ## Création rapide d'un bouton

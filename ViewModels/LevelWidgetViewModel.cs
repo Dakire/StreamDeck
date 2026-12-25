@@ -15,7 +15,7 @@ namespace StreamDak.ViewModels;
 /// et se met en pause quand le deck est masqué. Après un geste, les relevés sont ignorés un instant pour que la roue ne revienne pas en arrière avant que
 /// le système n'ait pris le nouveau niveau.
 /// </summary>
-public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, IDisposable
+public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, ILiveWidget
 {
     /// <summary>Durée pendant laquelle un relevé n'écrase pas le niveau que l'utilisateur vient de régler.</summary>
     public static readonly TimeSpan HoldAfterChange = TimeSpan.FromMilliseconds(2500);
@@ -218,7 +218,7 @@ public sealed partial class LevelWidgetViewModel : WidgetTileViewModel, IDisposa
 /// Widget « Mélangeur audio » : un curseur horizontal précis par canal (Sonar, Discord, périphérique Windows), chacun avec son nom, son icône, sa valeur,
 /// sa coupure, sa réinitialisation et sa disponibilité. Chaque ligne est une <see cref="LevelWidgetViewModel"/> : mêmes relevés, même envoi limité.
 /// </summary>
-public sealed class MixerWidgetViewModel : WidgetTileViewModel, IDisposable
+public sealed class MixerWidgetViewModel : WidgetTileViewModel, ILiveWidget
 {
     /// <summary>Mélangeur des lignes données (dans l'ordre d'affichage).</summary>
     public MixerWidgetViewModel(IEnumerable<LevelWidgetViewModel> channels) { Channels = channels.ToList(); }

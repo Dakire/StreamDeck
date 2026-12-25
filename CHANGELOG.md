@@ -9,7 +9,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
   Avant, la notification y renvoyait mais la raison n'était écrite que dans le journal.
 
 ### Modifié
-- Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`). Aucun changement de comportement ni de `config.json`.
+- Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),
+  ainsi que le suivi des relevés de widgets : démarrage, pause, arrêt (`ViewModels/LiveWidgetTracker`). Aucun changement de comportement ni de `config.json`.
 
 ## [2.0.1] — 2026-12-03
 

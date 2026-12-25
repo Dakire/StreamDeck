@@ -37,34 +37,26 @@ public partial class MainViewModel
         return tile;
     }
 
-    /// <summary>Tuile d'un widget de données : ses relevés démarrent ici, et s'arrêtent quand la tuile quitte la grille (<see cref="ReleaseDataWidgets"/>).</summary>
+    /// <summary>Tuile d'un widget de données : ses relevés démarrent ici, et s'arrêtent quand la tuile quitte la grille (<see cref="LiveWidgetTracker"/>).</summary>
     DataWidgetViewModel CreateDataWidget(IWidget widget, DeckButton def, System.Windows.Input.ICommand edit, string name)
     {
         var options = new Dictionary<string, string>(def.WidgetOptions ?? new Dictionary<string, string>(), StringComparer.OrdinalIgnoreCase);
         var context = new WidgetContext { Options = options, Http = _engine.Context.Http, GetValue = _integrations.GetValue };
-        var tile = new DataWidgetViewModel(widget, context, Economize(WidgetRegistry.IntervalFor(widget.Info, options)), a => _ui.BeginInvoke(a))
+        return _live.Track(new DataWidgetViewModel(widget, context, Economize(WidgetRegistry.IntervalFor(widget.Info, options)), a => _ui.BeginInvoke(a))
         {
             Button = def, Edit = edit, AccessibleName = name,
-        };
-        _dataWidgets.Add(tile);
-        tile.SetPaused(!_active);
-        tile.Start();
-        return tile;
+        });
     }
 
     /// <summary>Tuile d'un niveau audio (roue ou curseur) : sa lecture démarre ici et s'arrête quand la tuile quitte la grille.</summary>
     LevelWidgetViewModel CreateLevelWidget(DeckButton def, System.Windows.Input.ICommand edit, string name)
     {
         var source = StreamDak.Audio.LevelSources.Create(def.Option(StreamDak.Audio.LevelOptions.Source), _integrations, _engine.Context.Platform.Audio);
-        var tile = new LevelWidgetViewModel(source, StreamDak.Audio.LevelShapes.Parse(def.Option(StreamDak.Audio.LevelOptions.Shape)), a => _ui.BeginInvoke(a), resetLevel: ResetLevelOf(def))
+        return _live.Track(new LevelWidgetViewModel(source, StreamDak.Audio.LevelShapes.Parse(def.Option(StreamDak.Audio.LevelOptions.Shape)), a => _ui.BeginInvoke(a), resetLevel: ResetLevelOf(def))
         {
             Button = def, Edit = edit, AccessibleName = source == null ? name : $"{name} : {source.Title}",
             ErrorReported = message => SetStatus(message),
-        };
-        _levelWidgets.Add(tile);
-        tile.SetPaused(!_active);
-        tile.Start();
-        return tile;
+        });
     }
 
     static int? ResetLevelOf(DeckButton def) => def.Option(StreamDak.Audio.LevelOptions.Reset).Length > 0 ? def.OptionInt(StreamDak.Audio.LevelOptions.Reset, 100, 0, 100) : null;
@@ -81,53 +73,11 @@ public partial class MainViewModel
                 Face = TileFaceData.From(def),   // couleurs du texte de la tuile (contraste dans les deux thèmes)
             };
         }).ToList();
-        var mixer = new MixerWidgetViewModel(rows) { Button = def, Edit = edit, AccessibleName = name };
-        _mixers.Add(mixer);
-        mixer.SetPaused(!_active);
-        mixer.Start();
-        return mixer;
+        return _live.Track(new MixerWidgetViewModel(rows) { Button = def, Edit = edit, AccessibleName = name });
     }
 
     /// <summary>Fenêtre fermée : tous les relevés de widgets s'arrêtent.</summary>
-    public void StopWidgets()
-    {
-        foreach (var mixer in _mixers) mixer.Dispose();
-        _mixers.Clear();
-        foreach (var data in _dataWidgets) data.Dispose();
-        _dataWidgets.Clear();
-        foreach (var level in _levelWidgets) level.Dispose();
-        _levelWidgets.Clear();
-    }
-
-    /// <summary>Arrête les relevés des widgets de données dont la tuile n'est plus dans la grille (page changée, widget supprimé, thème changé).</summary>
-    void ReleaseDataWidgets()
-    {
-        if (_mixers.Count > 0)
-        {
-            var shownMixers = Tiles.OfType<MixerWidgetViewModel>().ToHashSet();
-            foreach (var gone in _mixers.Where(m => !shownMixers.Contains(m)).ToList())
-            {
-                gone.Dispose();
-                _mixers.Remove(gone);
-            }
-        }
-        if (_levelWidgets.Count > 0)
-        {
-            var shownLevels = Tiles.OfType<LevelWidgetViewModel>().ToHashSet();
-            foreach (var gone in _levelWidgets.Where(w => !shownLevels.Contains(w)).ToList())
-            {
-                gone.Dispose();
-                _levelWidgets.Remove(gone);
-            }
-        }
-        if (_dataWidgets.Count == 0) return;
-        var shown = Tiles.OfType<DataWidgetViewModel>().ToHashSet();
-        foreach (var gone in _dataWidgets.Where(w => !shown.Contains(w)).ToList())
-        {
-            gone.Dispose();
-            _dataWidgets.Remove(gone);
-        }
-    }
+    public void StopWidgets() => _live.Stop();
 
     WebWidgetViewModel CreateWebWidget(DeckButton def, System.Windows.Input.ICommand edit, string name, Place place, int index)
     {
