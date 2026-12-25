@@ -147,6 +147,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _toggles = toggles;
         StatusBar = new StatusBarViewModel(Announce);
         StatusBar.PropertyChanged += (_, e) => OnPropertyChanged(e.PropertyName);   // mêmes noms que les propriétés relayées
+        _sheetMenu = new SheetMenu(MenuEntries, () => MenuOpen = false);
         _updates = updates;
         _hotkeys = hotkeys;
         updates.PropertyChanged += (_, e) =>
@@ -939,7 +940,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     void BuildMenu()
     {
-        if (_specTrail.Count > 0) { RenderSpecMenu(); return; }
+        if (_sheetMenu.IsOpen) { _sheetMenu.Render(); return; }
         MenuEntries.Clear();
         // Les entrées qui changent la vue la reconstruisent elles-mêmes (document modifié, fenêtre redimensionnée) : pas de reconstruction systématique (AUDIT-3 1.4)
         void Add(SymbolRegular symbol, string text, Action act, bool danger = false, string? trailing = null, bool keepOpen = false, bool rebuild = false) =>
@@ -999,9 +1000,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     // ---------- commandes de la vue ----------
 
-    [RelayCommand] void OpenMenu() { _specTrail.Clear(); _profileMenu = false; BuildMenu(); MenuOpen = true; }
+    [RelayCommand] void OpenMenu() { _sheetMenu.Close(); _profileMenu = false; BuildMenu(); MenuOpen = true; }
     /// <summary>Pastille du profil : ouvre directement la liste des profils.</summary>
-    [RelayCommand] void OpenProfiles() { if (IsEdit) { OpenProfileEditMenu(); return; } if (!HasProfiles) { OpenMenu(); return; } _specTrail.Clear(); _profileMenu = true; BuildMenu(); MenuOpen = true; }
+    [RelayCommand] void OpenProfiles() { if (IsEdit) { OpenProfileEditMenu(); return; } if (!HasProfiles) { OpenMenu(); return; } _sheetMenu.Close(); _profileMenu = true; BuildMenu(); MenuOpen = true; }
     [RelayCommand] void CloseMenu() => MenuOpen = false;
     [RelayCommand] void EndEdit() { IsEdit = false; Rebuild(); }
     [RelayCommand] void Minimize() => _shell.Minimize();

@@ -17,7 +17,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ### Modifié
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),
-  ainsi que le suivi des relevés de widgets : démarrage, pause, arrêt (`ViewModels/LiveWidgetTracker`). Aucun changement de comportement ni de `config.json`.
+  ainsi que le suivi des relevés de widgets : démarrage, pause, arrêt (`ViewModels/LiveWidgetTracker`)
+  et l'affichage des menus de case (`ViewModels/SheetMenu`). Aucun changement de comportement ni de `config.json`.
 
 ## [2.0.1] — 2026-12-03
 

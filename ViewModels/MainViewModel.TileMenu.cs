@@ -10,10 +10,8 @@ namespace StreamDak.ViewModels;
 // du deck. Un ContextMenu WPF est une fenêtre popup séparée : le toucher n'y serait plus traité par le deck (ADR 0013).
 public partial class MainViewModel
 {
-    sealed record SpecLevel(string Title, IReadOnlyList<MenuItemSpec> Items);
-
-    /// <summary>Niveaux de menu ouverts (le dernier est affiché) ; vide quand la feuille montre le menu général.</summary>
-    readonly List<SpecLevel> _specTrail = new();
+    /// <summary>Menu décrit affiché dans la feuille (case, page, profil, écran) ; fermé quand la feuille montre le menu général.</summary>
+    readonly SheetMenu _sheetMenu;
     bool _hintShown;
     bool _firstRun;
     bool _screenAsked;
@@ -48,7 +46,7 @@ public partial class MainViewModel
 
     partial void OnMenuOpenChanged(bool value)
     {
-        if (!value) _specTrail.Clear();
+        if (!value) _sheetMenu.Close();
         UpdateWebSuspension();
     }
 
@@ -113,9 +111,7 @@ public partial class MainViewModel
     void OpenSpecMenu(string title, IReadOnlyList<MenuItemSpec> items)
     {
         _profileMenu = false;
-        _specTrail.Clear();
-        _specTrail.Add(new SpecLevel(title, items));
-        RenderSpecMenu();
+        _sheetMenu.Open(title, items);
         MenuOpen = true;
     }
 
@@ -293,43 +289,4 @@ public partial class MainViewModel
         if (result.Ok) Notifier.Success(folder ? "Dossier supprimé" : "Bouton supprimé", "Annuler", () => _doc.Undo());
         else Notifier.Error(result.Message ?? "Suppression impossible");
     }
-
-    // ---------- affichage dans la feuille ----------
-
-    void RenderSpecMenu()
-    {
-        var level = _specTrail[^1];
-        MenuEntries.Clear();
-        MenuEntries.Add(new MenuHeaderViewModel { Text = level.Title });
-        if (_specTrail.Count > 1)
-        {
-            MenuEntries.Add(SpecEntry(SymbolRegular.ArrowLeft24, "Retour", () => { _specTrail.RemoveAt(_specTrail.Count - 1); RenderSpecMenu(); }));
-            MenuEntries.Add(new MenuSeparatorViewModel());
-        }
-        foreach (var spec in level.Items)
-        {
-            if (spec.IsSeparator)
-            {
-                if (MenuEntries[^1] is not (MenuSeparatorViewModel or MenuHeaderViewModel)) MenuEntries.Add(new MenuSeparatorViewModel());
-                continue;
-            }
-            var icon = spec.Icon ?? SymbolRegular.Empty;
-            if (spec.Children is { Count: > 0 } children)
-            {
-                var title = spec.Header.TrimEnd('…');
-                MenuEntries.Add(SpecEntry(icon, spec.Header, () => { _specTrail.Add(new SpecLevel(title, children)); RenderSpecMenu(); }, trailing: "›"));
-            }
-            else
-            {
-                var run = spec.Execute;
-                MenuEntries.Add(SpecEntry(icon, spec.Header, () => { MenuOpen = false; run?.Invoke(); },
-                    enabled: spec.Enabled && run != null, danger: spec.Danger, trailing: spec.Checked ? "✓" : null));
-            }
-        }
-        // Les dernières entrées dépendent du contexte (« Coller ») : sans elles, pas de séparateur orphelin en bas du menu
-        if (MenuEntries[^1] is MenuSeparatorViewModel) MenuEntries.RemoveAt(MenuEntries.Count - 1);
-    }
-
-    static MenuEntryViewModel SpecEntry(SymbolRegular symbol, string text, Action run, bool enabled = true, bool danger = false, string? trailing = null) =>
-        new() { Symbol = symbol, Text = text, IsDanger = danger, Trailing = trailing, Command = new RelayCommand(run, () => enabled) };
 }

@@ -234,7 +234,7 @@ flowchart LR
     B --> N
 ```
 
-Le menu est décrit en `MenuItemSpec` par `MainViewModel.BuildTileMenu` ; la feuille du deck l'affiche (un `ContextMenu` WPF
+Le menu est décrit en `MenuItemSpec` par `MainViewModel.BuildTileMenu` ; `ViewModels/SheetMenu` en fait les entrées de la feuille du deck, un niveau à la fois (un `ContextMenu` WPF
 sortirait du traitement tactile du deck, ADR 0013). Un modèle qui demande un réglage ouvre l'éditeur rapide sur la case ;
 sinon le bouton est créé tout de suite. Les suggestions viennent de `ActionCatalog` (actions natives, applications cibles,
 intégrations) classées par `QuickCreate.Rank`.
