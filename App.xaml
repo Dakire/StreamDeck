@@ -14,6 +14,9 @@
       <ResourceDictionary Source="Themes/Logo.xaml"/>
     </ResourceDictionary.MergedDictionaries>
 
+    <!-- Coins des contrôles WPF-UI (4 par défaut) accordés aux surfaces du deck -->
+    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
     <controls:CountToVisibilityConverter x:Key="CountVis"/>
 
@@ -215,7 +218,7 @@
     <!-- Pastille tactile : la pastille sélectionnée prend la couleur d'accent -->
     <Style x:Key="EditorChip" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
       <Setter Property="MinHeight" Value="36"/>
-      <Setter Property="CornerRadius" Value="18"/>
+      <Setter Property="CornerRadius" Value="10"/>
       <Setter Property="Padding" Value="12,0"/>
       <Setter Property="Margin" Value="0,0,5,5"/>
       <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
@@ -264,14 +267,14 @@
       <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
       <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
       <Setter Property="FontWeight" Value="SemiBold"/>
-      <Setter Property="Margin" Value="2,6,0,3"/>
+      <Setter Property="Margin" Value="0,8,0,4"/>
     </Style>
 
     <Style x:Key="EditorHint" TargetType="TextBlock">
       <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
       <Setter Property="FontSize" Value="{StaticResource FontSizeSmall}"/>
       <Setter Property="TextWrapping" Value="Wrap"/>
-      <Setter Property="Margin" Value="2,2,0,0"/>
+      <Setter Property="Margin" Value="0,4,0,0"/>
     </Style>
 
     <Style x:Key="EditorInput" TargetType="ui:TextBox" BasedOn="{StaticResource {x:Type ui:TextBox}}">

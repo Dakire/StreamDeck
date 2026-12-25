@@ -214,6 +214,7 @@ public static class Theme
         r["DeckBar"] = B(p.Bar);
         r["DeckTopBar"] = B(p.TopBar);
         r["DeckPanel"] = B(p.Panel);
+        r["DeckCard"] = B(Dark ? p.Panel : p.Input);   // cartes des paramètres : posées sur le fond, claires en thème clair (fond du système en contraste élevé)
         r["DeckSurface"] = B(p.Surface);
         r["DeckSurfaceHi"] = B(p.SurfaceHi);
         r["DeckLine"] = B(p.Line);
