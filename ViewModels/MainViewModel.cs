@@ -975,6 +975,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         if (ProfileCount > 1)
             Add(SymbolRegular.PersonSwap24, "Changer de profil", () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
         if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, $"Version {_updates.NewVersionText} disponible", () => _windows.OpenSettings("updates"));
+        Add(SymbolRegular.Phone24, "Piloter depuis un téléphone", () => _windows.OpenSettings("phone"));
         Add(SymbolRegular.Settings24, "Paramètres", () => _windows.OpenSettings());
         Add(SymbolRegular.DarkTheme24, "Thème", CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
         Add(SymbolRegular.Desktop24, "Changer d'écran", _shell.NextScreen);
@@ -1020,8 +1021,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     [RelayCommand] void ParentFolder() => FolderUp();
 
     bool _active = true;
+    bool _visible = true, _watched;
 
-    /// <summary>true si les minuteries du deck tournent (fenêtre visible) ; faux : réduit dans la barre des tâches ou masqué.</summary>
+    /// <summary>true si les minuteries du deck tournent (fenêtre visible, ou téléphone qui la regarde) ; faux : réduit dans la barre des tâches ou masqué.</summary>
     internal bool IsActive => _active;
 
     /// <summary>true tant que la minuterie des horloges et minuteurs est en marche (tests).</summary>
@@ -1033,6 +1035,20 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     /// </summary>
     public void SetActive(bool active)
     {
+        _visible = active;
+        ApplyActivity();
+    }
+
+    /// <summary>Un téléphone regarde le deck (télécommande) : il reste à jour même réduit ou masqué sur le PC.</summary>
+    internal void SetWatched(bool watched)
+    {
+        _watched = watched;
+        ApplyActivity();
+    }
+
+    void ApplyActivity()
+    {
+        bool active = _visible || _watched;
         if (_active == active) return;
         _active = active;
         _integrations.SetBackground(!active || _doc.Config.EconomyMode);

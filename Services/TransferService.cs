@@ -121,7 +121,7 @@ public static class TransferService
         catch (Exception ex) when (ex is InvalidDataException or IOException or UnauthorizedAccessException) { Notifier.Error("Import impossible : " + ex.Message); return false; }
 
         ConfigStore.CreateBackup(doc.Config);
-        cfg.StartWithWindows = doc.Config.StartWithWindows;   // réglage de la machine, pas du fichier
+        (cfg.StartWithWindows, cfg.RemoteEnabled, cfg.RemotePort) = (doc.Config.StartWithWindows, doc.Config.RemoteEnabled, doc.Config.RemotePort);   // réglage de la machine, pas du fichier
         ImportedWebHosts.Mark(cfg.Profiles, doc.Config.Profiles);
         doc.ReplaceAll(cfg, "Importer une configuration");
         Notifier.Success("Configuration importée", "Annuler", () => doc.Undo());
@@ -135,7 +135,7 @@ public static class TransferService
         {
             var cfg = ConfigStore.LoadBackup(backupPath);
             ConfigStore.CreateBackup(doc.Config);
-            cfg.StartWithWindows = doc.Config.StartWithWindows;
+            (cfg.StartWithWindows, cfg.RemoteEnabled, cfg.RemotePort) = (doc.Config.StartWithWindows, doc.Config.RemoteEnabled, doc.Config.RemotePort);
             doc.ReplaceAll(cfg, "Restaurer une sauvegarde");
             Notifier.Success("Sauvegarde restaurée", "Annuler", () => doc.Undo());
             return true;

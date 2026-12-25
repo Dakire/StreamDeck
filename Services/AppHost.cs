@@ -198,6 +198,10 @@ public static class AppHost
         services.AddSingleton(_ => CreateUpdateService(options));
         services.AddSingleton<IApiShell, ApiShell>();
         services.AddSingleton<LocalApi>();
+        // Télécommande du téléphone (ADR 0045) : rien n'écoute tant que RemoteService.Start n'est pas appelé et que le réglage n'est pas activé
+        services.AddSingleton(sp => new StreamDak.Remote.RemoteAccess(sp.GetRequiredService<ISecretStore>()));
+        services.AddSingleton<RemoteDeck>();
+        services.AddSingleton<RemoteService>();
 
         long tRegistered = clock.ElapsedMilliseconds;
         var sp = services.BuildServiceProvider();

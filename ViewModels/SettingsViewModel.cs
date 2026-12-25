@@ -101,6 +101,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         new("appearance", "Apparence", SymbolRegular.PaintBrush24, "thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji"),
         new("deck", "Écran et grille", SymbolRegular.Grid24, "affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement"),
         new("touch", "Toucher", SymbolRegular.HandLeft24, "appui long glisser déplacer balayer balayage pages délai web"),
+        new("phone", "Téléphone", SymbolRegular.Phone24, "télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat"),
         new("integrations", "Intégrations", SymbolRegular.PlugConnected24, "obs twitch discord hue elgato sonar notion google teams connecteur jeton compte"),
         new("startup", "Démarrage et économie", SymbolRegular.Power24, "lancer avec windows ouverture de session mode économie batterie performance"),
         new("backups", "Sauvegardes", SymbolRegular.History24, "restaurer exporter importer copie nombre dossier de configuration config.json recharger"),
@@ -179,6 +180,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Mises à jour par les releases GitHub : version, recherche, notes, installation.</summary>
     public UpdateService Updates { get; }
 
+    /// <summary>Télécommande du téléphone : activation, QR code, téléphones associés.</summary>
+    public RemoteSettingsViewModel Remote { get; }
+
     /// <summary>Une carte par intégration (OBS, Hue…).</summary>
     public ObservableCollection<IntegrationCardViewModel> Integrations { get; } = new();
     /// <summary>
@@ -230,8 +234,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     /// <summary>Paramètres sur le document partagé ; suit ses modifications et les changements d'écran.</summary>
     public SettingsViewModel(ISettingsShell shell, DeckDocument doc, DisplayService displays, ConfigPersistence persistence,
-        IntegrationManager integrations, ISecretStore secrets, UpdateService updates)
+        IntegrationManager integrations, ISecretStore secrets, UpdateService updates, RemoteService remote)
     {
+        Remote = new RemoteSettingsViewModel(doc, remote, shell);
         Updates = updates;
         _integrationManager = integrations;
         foreach (var integration in IntegrationOrder.Sort(integrations.Integrations, doc.Config.IntegrationOrder, i => i.Id)) Integrations.Add(new IntegrationCardViewModel(integration, integrations, doc, secrets));
@@ -261,6 +266,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         _doc.Changed -= OnChanged;
         _displays.Changed -= RefreshDevices;
         ThemeEditor.Dispose();
+        Remote.Dispose();
         foreach (var card in Integrations) card.Dispose();
     }
 

@@ -49,6 +49,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
 
     /// <summary>Navigation du deck (page, profil), pour l'API locale.</summary>
     public INavigator Navigator => _vm;
+    /// <summary>ViewModel du deck (télécommande du téléphone).</summary>
+    internal MainViewModel Deck => _vm;
     readonly DisplayService _displays;
     bool _full;
     bool _onTop;

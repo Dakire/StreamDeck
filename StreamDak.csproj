@@ -69,5 +69,6 @@
     <PackageReference Include="Serilog.Sinks.Async" Version="2.2.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.4402.50" />
     <PackageReference Include="WPF-UI" Version="4.3.0" />
+    <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
 </Project>

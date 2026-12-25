@@ -307,6 +307,77 @@
           </StackPanel>
         </Border>
 
+        <!-- Téléphone (ADR 0045) -->
+        <Border Style="{StaticResource SettingsCard}" Tag="phone" Visibility="{Binding [phone].IsShown, Converter={StaticResource BoolVis}}">
+          <StackPanel DataContext="{Binding Remote}">
+            <TextBlock Text="Téléphone" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap" Margin="0,0,0,6"
+                       Text="Pilote le deck depuis un iPhone ou un Android relié au même réseau, sans rien installer. Le téléphone peut appuyer sur les boutons affichés et changer de page ; il ne peut ni les modifier ni lancer autre chose."/>
+            <ui:ToggleSwitch Content="Autoriser la télécommande sur le réseau local" IsChecked="{Binding IsEnabled, Mode=TwoWay}" MinHeight="36"
+                             AutomationProperties.Name="Autoriser la télécommande sur le réseau local"/>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                       Text="À la première activation, Windows demande d'autoriser StreamDak dans le pare-feu : accepte pour les réseaux privés. À éviter sur un Wi-Fi public."/>
+            <TextBlock Text="{Binding ErrorText}" Visibility="{Binding ErrorText.Length, Converter={StaticResource CountVis}}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.LiveSetting="Assertive"/>
+            <TextBlock Text="{Binding StatusText}" Visibility="{Binding StatusText.Length, Converter={StaticResource CountVis}}" Foreground="{DynamicResource DeckTextSoft}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+
+            <ui:Button Content="Associer un téléphone" Icon="{ui:SymbolIcon QrCode24}" Appearance="Primary" Command="{Binding PairCommand}" MinHeight="36" Margin="0,8,0,0"
+                       Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}" AutomationProperties.Name="Associer un téléphone"/>
+
+            <!-- Appairage : le QR code et le même code à recopier -->
+            <Grid Margin="0,12,0,0" Visibility="{Binding IsPairing, Converter={StaticResource BoolVis}}">
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+              <Border Background="White" CornerRadius="10" Padding="4" VerticalAlignment="Top">
+                <Image Source="{Binding QrCode}" Width="216" Height="216" AutomationProperties.Name="QR code à scanner avec le téléphone"/>
+              </Border>
+              <StackPanel Grid.Column="1" Margin="18,0,0,0">
+                <TextBlock TextWrapping="Wrap" Text="1. Scanne ce code avec l'appareil photo du téléphone."/>
+                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="2. Le navigateur prévient que le certificat est inconnu : c'est celui de ce PC. Choisis «&#160;Paramètres avancés&#160;» puis «&#160;Continuer&#160;» (Android), ou «&#160;Afficher les détails&#160;» puis «&#160;Visiter ce site web&#160;» (iPhone)."/>
+                <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="3. Ajoute la page à l'écran d'accueil pour l'ouvrir comme une application. Si elle redemande un code, recopie celui-ci :"/>
+                <TextBlock Text="{Binding CodeText}" FontFamily="Consolas, Segoe UI" FontSize="{StaticResource FontSizeDisplay}" Margin="0,8,0,0" AutomationProperties.Name="{Binding CodeText, StringFormat='Code {0}'}"/>
+                <TextBlock Text="{Binding RemainingText}" Style="{StaticResource SettingsHint}" TextWrapping="Wrap"/>
+                <ui:Button Content="Annuler" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelPairingCommand}" MinHeight="36" Margin="0,6,0,0" AutomationProperties.Name="Annuler l'association"/>
+              </StackPanel>
+            </Grid>
+
+            <StackPanel Visibility="{Binding HasSeveralUrls, Converter={StaticResource BoolVis}}">
+              <TextBlock Text="Adresse du PC" Style="{StaticResource GroupTitle}"/>
+              <ComboBox ItemsSource="{Binding Urls}" SelectedItem="{Binding SelectedUrl}" HorizontalAlignment="Left" MinWidth="280" AutomationProperties.Name="Adresse du PC"/>
+              <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap" Text="Si le téléphone n'atteint pas le PC, essaie une autre adresse : elle doit commencer comme celle du téléphone."/>
+            </StackPanel>
+
+            <StackPanel Visibility="{Binding Phones.Count, Converter={StaticResource CountVis}}">
+              <TextBlock Text="Téléphones associés" Style="{StaticResource GroupTitle}"/>
+              <ItemsControl ItemsSource="{Binding Phones}" Focusable="False" AutomationProperties.Name="Téléphones associés">
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate DataType="{x:Type vm:RemotePhoneViewModel}">
+                    <DockPanel MinHeight="44">
+                      <ui:Button DockPanel.Dock="Right" Content="Retirer" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RevokeCommand}" MinHeight="36" VerticalAlignment="Center"
+                                 AutomationProperties.Name="{Binding Name, StringFormat='Retirer {0}'}"/>
+                      <ui:SymbolIcon Symbol="Phone24" FontSize="20" Foreground="{DynamicResource DeckDim}" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                      <StackPanel VerticalAlignment="Center">
+                        <TextBlock Text="{Binding Name}"/>
+                        <TextBlock Text="{Binding Detail}" Foreground="{DynamicResource DeckDim}" FontSize="{StaticResource FontSizeCaption}"/>
+                      </StackPanel>
+                    </DockPanel>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </StackPanel>
+
+            <Expander Header="Réglages avancés" Margin="0,10,0,0" AutomationProperties.Name="Réglages avancés de la télécommande" FocusVisualStyle="{StaticResource DeckFocusVisual}">
+              <StackPanel Margin="0,6,0,0">
+                <TextBlock Text="Port" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
+                <ui:NumberBox Value="{Binding Port, Mode=TwoWay}" Minimum="1024" Maximum="65535" MaxDecimalPlaces="0" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Port de la télécommande"/>
+                <StackPanel Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}">
+                  <TextBlock Text="Ne plus voir l'avertissement du navigateur" Style="{StaticResource GroupTitle}"/>
+                  <TextBlock TextWrapping="Wrap" Text="Facultatif : ouvre la même adresse suivie de « certificat » sur le téléphone, puis installe le fichier reçu comme autorité de certification dans ses réglages. Elle ne vaut que pour les adresses d'un réseau local, jamais pour un site d'Internet. Compare d'abord son empreinte SHA-256 avec celle-ci :"/>
+                  <TextBox Text="{Binding Fingerprint, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas, Segoe UI" Margin="0,6,0,0" AutomationProperties.Name="Empreinte du certificat"/>
+                </StackPanel>
+              </StackPanel>
+            </Expander>
+          </StackPanel>
+        </Border>
+
         <!-- Intégrations -->
         <Border Style="{StaticResource SettingsCard}" Tag="integrations" Visibility="{Binding [integrations].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>

@@ -63,6 +63,7 @@ public partial class App : Application
         }
         _api = new LocalApiServer(_services.GetRequiredService<LocalApi>());
         _api.Start();
+        _services.GetRequiredService<RemoteService>().Start();
         _tray = new TrayIcon(_services.GetRequiredService<IApiShell>());
         _watchdog = new UiWatchdog(Dispatcher);
         // Deck masqué ou réduit : une vérification par seconde au lieu de dix
