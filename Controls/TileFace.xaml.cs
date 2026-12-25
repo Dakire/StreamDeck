@@ -113,7 +113,9 @@ public partial class TileFace : UserControl
         StepBadge.Height = badge;
         StepBadge.CornerRadius = badgeRadius;
         StepBadge.Padding = new Thickness(badge * 0.3, 0, badge * 0.35, 0);
-        StepBadge.Margin = new Thickness(0, pad, notify ? pad * 1.6 + notifyHeight * (f.Badge!.Length > 2 ? 1.6 : 1.0) : pad, 0);
+        bool low = hasTitle && f.TitleMode == "top";   // titre en haut : le badge d'étapes passe en bas pour ne pas le couvrir
+        StepBadge.VerticalAlignment = low ? VerticalAlignment.Bottom : VerticalAlignment.Top;
+        StepBadge.Margin = low ? new Thickness(0, 0, pad, pad) : new Thickness(0, pad, notify ? pad * 1.6 + notifyHeight * (f.Badge!.Length > 2 ? 1.6 : 1.0) : pad, 0);
         StepGlyph.FontSize = badge * 0.6;
         StepText.FontSize = badge * 0.55;
         StepText.Text = f.Steps.ToString(CultureInfo.CurrentCulture);

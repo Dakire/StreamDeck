@@ -181,7 +181,8 @@
                          RadiusX="{Binding Tag.TopLeft, RelativeSource={RelativeSource TemplatedParent}}"
                          RadiusY="{Binding Tag.TopLeft, RelativeSource={RelativeSource TemplatedParent}}"
                          Stroke="{DynamicResource DeckPlaceholder}" StrokeThickness="2" StrokeDashArray="4 4" Margin="2"/>
-              <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+              <!-- Étiré : le liseré de la case choisie ou visée entoure la case entière, pas seulement le « + » (qui se centre lui-même) -->
+              <ContentPresenter/>
             </Grid>
             <ControlTemplate.Triggers>
               <Trigger Property="IsPressed" Value="True">

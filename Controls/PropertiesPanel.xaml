@@ -329,7 +329,8 @@
         <Style TargetType="Border">
           <Setter Property="Visibility" Value="Collapsed"/>
           <Style.Triggers>
-            <DataTrigger Binding="{Binding HasSelection}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            <!-- Case vide : rien à enregistrer ni à annuler, les propositions suffisent -->
+            <DataTrigger Binding="{Binding Properties.IsEditable}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
           </Style.Triggers>
         </Style>
       </Border.Style>

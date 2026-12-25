@@ -226,8 +226,15 @@
             </controls:AccessibleContent.Template>
           </controls:AccessibleContent>
           <!-- Mode édition au toucher : chaque touche s'ouvre dans l'éditeur -->
-          <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="8,4" CornerRadius="10"
+          <Border HorizontalAlignment="Left" Margin="8" Padding="8,4" CornerRadius="10"
                   Background="{DynamicResource DeckAccent}" Visibility="{Binding IsEdit, Converter={StaticResource BoolVis}}">
+            <Border.Style>
+              <!-- Titre en haut : le crayon passe en bas pour ne pas le couvrir -->
+              <Style TargetType="Border">
+                <Setter Property="VerticalAlignment" Value="Top"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Face.TitleMode}" Value="top"><Setter Property="VerticalAlignment" Value="Bottom"/></DataTrigger></Style.Triggers>
+              </Style>
+            </Border.Style>
             <StackPanel Orientation="Horizontal">
               <ui:SymbolIcon Symbol="Edit24" Foreground="{DynamicResource DeckOnAccent}" Margin="0,0,6,0"
                              FontSize="{Binding DataContext.L.EditSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>

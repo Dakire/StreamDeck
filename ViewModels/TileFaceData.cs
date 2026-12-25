@@ -189,7 +189,8 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
             Label = DisplayLabel(b, DateTime.Now, timer, values), State = state, Unavailable = unavailable, Icon = b.Icon, Symbol = symbol, HasSymbol = hasSymbol,
             ShowTitle = !b.HideTitle, TitleMode = b.TitlePosition ?? "stack",
             // Icône sur la pastille : blanc sur une couleur de touche ; sur la pastille neutre, la couleur la plus lisible (AUDIT-3 3.2 : blanc illisible en thème clair)
-            Foreground = custom ? fgBrush : neutral ? Theme.B(ThemeCustom.OnColor(Theme.Current.Grip)) : IconOn(b.Color),
+            // Navigation : pastille en contour, l'icône est posée sur le corps de la touche et prend la couleur du titre (le blanc disparaissait en thème clair)
+            Foreground = custom ? fgBrush : kind == TileKind.Navigation ? Theme.B(Theme.Current.Text) : neutral ? Theme.B(ThemeCustom.OnColor(Theme.Current.Grip)) : IconOn(b.Color),
             LabelBrush = custom ? fgBrush : image != null ? Brushes.White : Theme.B(Theme.Current.Text),
             Background = body, Border = border, Plate = plate, ImageBrush = image, IconImage = iconImage, IsFolder = b.IsFolder,
             Kind = kind, Steps = b.IsFolder ? 0 : b.Actions.Count,

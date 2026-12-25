@@ -200,6 +200,6 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
         HasWarnings = warnings.Count > 0;
         Preview.Clear();
         foreach (var (label, icon, color) in new[] { ("Accent", "Star24", "#0E7490"), ("Succès", "Checkmark24", "#15803D"), ("Alerte", "Warning24", "#B45309"), ("Média", "Play24", "#7C3AED") })
-            Preview.Add(TileFaceData.From(new DeckButton { Label = label, Icon = icon, Color = color }));
+            Preview.Add(TileFaceData.From(new DeckButton { Label = label, Icon = icon, Color = color, Actions = { new DeckAction { Type = ActionTypes.Hotkey } } }));   // avec une action : une touche sans action est dessinée grisée
     }
 }

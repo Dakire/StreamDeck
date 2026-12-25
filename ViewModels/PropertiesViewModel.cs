@@ -119,8 +119,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public bool HasButtonIssues => ButtonIssueCount > 0;
     /// <summary>true si le bouton a au moins une étape.</summary>
     public bool HasSteps => StepCount > 0;
-    /// <summary>Titre de la section des étapes (« Action » ou « Étapes »).</summary>
-    public string StepsCaption => StepCount > 1 ? "Étapes (exécutées dans l'ordre)" : "Action";
+    /// <summary>Titre de la section des étapes (« Ce que fait ce bouton » ou « Étapes »).</summary>
+    public string StepsCaption => StepCount > 1 ? "Étapes (exécutées dans l'ordre)" : "Ce que fait ce bouton";
 
     /// <summary>Étapes éditables du bouton.</summary>
     public ObservableCollection<ActionStepViewModel> Steps { get; } = new();
