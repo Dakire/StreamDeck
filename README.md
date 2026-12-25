@@ -191,7 +191,7 @@ Paramètres › Téléphone : active la télécommande, accepte la demande du pa
 Le téléphone (iPhone ou Android, sur le même réseau) affiche la page du deck, en direct, dans son navigateur ; la page peut être ajoutée à l'écran d'accueil.
 
 - Il peut appuyer sur les boutons affichés et changer de page, de profil ou de dossier. Il ne peut ni modifier le deck, ni lancer autre chose. Les widgets sont en lecture seule.
-- Au premier accès, le navigateur avertit que le certificat est inconnu : c'est celui de ton PC. L'installer (*Réglages avancés*) est facultatif et supprime l'avertissement.
+- Au premier accès, le navigateur avertit que le certificat est inconnu : c'est celui de ton PC. Pour ne plus le voir, touche *Supprimer l'avertissement du navigateur* sur la page du téléphone et installe le certificat (une seule fois).
 - Si l'adresse du PC change, associe de nouveau le téléphone ; réserver l'adresse du PC dans la box l'évite.
 - À éviter sur un Wi-Fi public. Détails : [ADR 0045](docs/adr/0045-telecommande-sur-le-reseau-local.md).
 

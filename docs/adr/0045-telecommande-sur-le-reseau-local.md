@@ -34,7 +34,7 @@ ni service en ligne : il faut donc un serveur, et traiter ces deux raisons.
 
 ## Conséquences et limites
 
-- **Avertissement du navigateur** au premier accès, sauf si l'autorité (Paramètres › Téléphone › Réglages avancés) est installée sur le téléphone. C'est facultatif.
+- **Avertissement du navigateur** au premier accès, sauf si l'autorité est installée sur le téléphone (page `/aide`, fichier `/streamdak.crt`). C'est facultatif.
 - L'avertissement accepté sans comparer l'empreinte, quelqu'un déjà présent sur le même réseau pourrait s'interposer **pendant l'association**. D'où le conseil d'éviter un Wi-Fi public.
 - La clé est liée à l'adresse du PC : si la box lui en donne une autre, il faut associer de nouveau (une adresse réservée dans la box l'évite).
 - Sur iPhone, l'icône de l'écran d'accueil peut redemander un code : elle ne partage pas toujours les cookies de Safari.

@@ -118,10 +118,10 @@ sealed class HttpWire
         await _stream.FlushAsync(cancellation);
     }
 
-    /// <summary>Envoie un événement, ou un simple signe de vie si <paramref name="data"/> est null.</summary>
+    /// <summary>Envoie un événement, ou un simple signe de vie si <paramref name="data"/> est null (événement nommé : un commentaire serait invisible pour la page, qui surveille le silence).</summary>
     public async Task WriteEventAsync(string? data, CancellationToken cancellation)
     {
-        await _stream.WriteAsync(Encoding.UTF8.GetBytes(data == null ? ":\n\n" : $"data: {data}\n\n"), cancellation);
+        await _stream.WriteAsync(Encoding.UTF8.GetBytes(data == null ? "event: vie\ndata:1\n\n" : $"data: {data}\n\n"), cancellation);
         await _stream.FlushAsync(cancellation);
     }
 }

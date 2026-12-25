@@ -62,6 +62,7 @@ header { display: flex; align-items: center; gap: var(--gap); min-block-size: 2.
 .avance { position: absolute; inset-block-end: 0; inset-inline-start: 0; block-size: 0.25rem; background: var(--accent); }
 .etat { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
 .etat.running { border: 3px dashed var(--accent); animation: pulse 0.9s ease-in-out infinite alternate; }
+.touche.envoi { box-shadow: inset 0 0 0 3px var(--accent); }
 .etat.success { border: 3px solid var(--accent); }
 .etat.error { border: 3px solid var(--danger); }
 @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
@@ -77,6 +78,17 @@ nav { display: flex; gap: 0.4rem; }
 #pages button[aria-current] { background: var(--surface-hi); color: var(--text); font-weight: 600; }
 #pages .badge { position: static; display: inline-block; margin-inline-start: 0.4rem; }
 #sous { justify-content: center; align-items: center; color: var(--dim); }
+
+a { color: var(--accent); }
+#conseil { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); margin: 0; padding: 0.3rem 0.3rem 0.3rem 1rem; border-radius: 0.6rem; background: var(--panel); font-size: 0.875rem; }
+
+/* ---------- aide ---------- */
+#aide { max-inline-size: 36rem; margin: 0 auto; padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem 3rem; }
+#aide h1 { font-size: 1.4rem; text-wrap: balance; }
+#aide h2 { font-size: 1.1rem; margin-block: 1.75rem 0.5rem; }
+#aide ol { padding-inline-start: 1.4rem; }
+#aide li { margin-block: 0.5rem; }
+#aide .action { display: inline-block; padding: 0.8rem 1.2rem; border-radius: 0.6rem; background: var(--accent); color: var(--on-accent); font-weight: 600; text-decoration: none; }
 
 /* ---------- appairage ---------- */
 #appairage { max-inline-size: 26rem; margin: 0 auto; padding: max(3rem, env(safe-area-inset-top)) 1.5rem 2rem; text-align: center; }

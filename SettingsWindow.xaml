@@ -420,15 +420,16 @@
               </ItemsControl>
             </StackPanel>
 
+            <StackPanel Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}">
+              <TextBlock Text="Ne plus voir l'avertissement du navigateur" Style="{StaticResource GroupTitle}"/>
+              <TextBlock TextWrapping="Wrap" Text="Sur le téléphone, touche « Supprimer l'avertissement du navigateur » et suis les étapes : le certificat de ce PC s'installe une seule fois. Il ne vaut que pour les adresses d'un réseau local, jamais pour un site d'Internet. Compare d'abord son empreinte SHA-256 avec celle-ci :"/>
+              <TextBox Text="{Binding Fingerprint, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas, Segoe UI" Margin="0,6,0,0" AutomationProperties.Name="Empreinte du certificat"/>
+            </StackPanel>
+
             <Expander Header="Réglages avancés" Margin="0,12,0,4" AutomationProperties.Name="Réglages avancés de la télécommande" FocusVisualStyle="{StaticResource DeckFocusVisual}">
               <StackPanel Margin="0,6,0,0">
                 <TextBlock Text="Port" Style="{StaticResource GroupTitle}" Margin="0,0,0,6"/>
                 <ui:NumberBox Value="{Binding Port, Mode=TwoWay}" Minimum="1024" Maximum="65535" MaxDecimalPlaces="0" HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Port de la télécommande"/>
-                <StackPanel Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}">
-                  <TextBlock Text="Ne plus voir l'avertissement du navigateur" Style="{StaticResource GroupTitle}"/>
-                  <TextBlock TextWrapping="Wrap" Text="Facultatif : ouvre la même adresse suivie de « certificat » sur le téléphone, puis installe le fichier reçu comme autorité de certification dans ses réglages. Elle ne vaut que pour les adresses d'un réseau local, jamais pour un site d'Internet. Compare d'abord son empreinte SHA-256 avec celle-ci :"/>
-                  <TextBox Text="{Binding Fingerprint, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas, Segoe UI" Margin="0,6,0,0" AutomationProperties.Name="Empreinte du certificat"/>
-                </StackPanel>
               </StackPanel>
             </Expander>
           </StackPanel>

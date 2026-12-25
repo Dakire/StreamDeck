@@ -15,6 +15,10 @@ namespace StreamDak;
 public sealed class RemoteDeck : IRemoteDeck
 {
     static readonly TimeSpan Period = TimeSpan.FromMilliseconds(150);
+    // Juste après un appui, le téléphone attend le résultat (en cours, réussi, voyant) : la vue est relue plus souvent pendant un court moment
+    static readonly TimeSpan BusyPeriod = TimeSpan.FromMilliseconds(40);
+    const long BusyMilliseconds = 1500;
+    long _busyUntil;
     readonly Func<MainViewModel?> _deck;
     readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     readonly DispatcherTimer _timer;
@@ -28,7 +32,11 @@ public sealed class RemoteDeck : IRemoteDeck
     {
         _deck = deck;
         _timer = new DispatcherTimer(DispatcherPriority.Background, _ui) { Interval = Period };
-        _timer.Tick += (_, _) => PublishIfChanged();
+        _timer.Tick += (_, _) =>
+        {
+            PublishIfChanged();
+            if (_timer.Interval != Period && Environment.TickCount64 >= _busyUntil) _timer.Interval = Period;
+        };
     }
 
     /// <inheritdoc/>
@@ -54,6 +62,8 @@ public sealed class RemoteDeck : IRemoteDeck
     public Task<bool> ExecuteAsync(RemoteCommand command) => _ui.InvokeAsync(() =>
     {
         if (_deck()?.RemoteExecute(command) != true) return false;
+        _busyUntil = Environment.TickCount64 + BusyMilliseconds;
+        _timer.Interval = BusyPeriod;
         PublishIfChanged();   // sans attendre la prochaine relecture : le téléphone répond au doigt
         return true;
     }).Task;

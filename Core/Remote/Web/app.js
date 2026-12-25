@@ -1,10 +1,10 @@
-// Télécommande StreamDak : affiche la page montrée par le deck et envoie des appuis. Rien n'est stocké ici : la clé du téléphone est dans un cookie
+// Télécommande StreamDak : affiche la page montrée par le deck et envoie des appuis. Aucun secret n'est stocké ici : la clé du téléphone est dans un cookie
 // que ce script ne peut pas lire. Tout texte reçu passe par textContent, jamais par du HTML.
 'use strict';
 
 const $ = id => document.getElementById(id);
 const tiles = new Map();     // clé de case -> { element, json }
-let view = null, stream = null, retry = 0, messageTimer = 0, lastStatus = '';
+let view = null, stream = null, retry = 0, silence = 0, messageTimer = 0, lastStatus = '';
 
 function say(text, isError = false, delay = 4000) {
   clearTimeout(messageTimer);
@@ -24,6 +24,14 @@ async function send(command) {
     if (reply.status === 401) return showPairing('Ce téléphone n’est plus associé.');
     if (reply.status === 409) say(view?.blocked ?? 'Le deck vient de changer : réessaie.', true);
   } catch { say('Le PC ne répond pas.', true); }
+}
+
+// La touche réagit au doigt sans attendre le PC ; sa réponse remplace ce signe
+async function press(e, id) {
+  navigator.vibrate?.(12);
+  e.classList.add('envoi');
+  await send({ do: 'press', n: id });
+  e.classList.remove('envoi');
 }
 
 // ---------- affichage ----------
@@ -50,7 +58,7 @@ function build(tile) {
   if (isButton) {
     e.type = 'button';
     e.setAttribute('aria-label', tile.name);
-    e.addEventListener('click', () => { navigator.vibrate?.(12); send({ do: 'press', n: tile.id }); });
+    e.addEventListener('click', () => press(e, tile.id));
   } else e.classList.add('widget');
   if (tile.dimmed) e.classList.add('terne');
   if (tile.titleMode === 'top') e.classList.add('haut');
@@ -194,8 +202,15 @@ async function pair(code) {
 
 function close() {
   clearTimeout(retry);
+  clearTimeout(silence);
   stream?.close();
   stream = null;
+}
+
+// Le PC donne signe de vie toutes les 15 s. Un Wi-Fi ou un filtre réseau peut perdre la connexion sans le dire : sans cette veille, la vue resterait figée
+function alive() {
+  clearTimeout(silence);
+  silence = setTimeout(start, 35000);
 }
 
 async function start() {
@@ -213,10 +228,17 @@ async function start() {
   if (document.hidden) return;
   close();
   const mine = stream = new EventSource('/api/flux');
+  alive();
+  mine.addEventListener('vie', () => { if (stream === mine) alive(); });
   mine.onopen = () => { if ($('message').textContent.startsWith('Connexion')) say('', false, 0); };
-  mine.onmessage = e => render(JSON.parse(e.data));
+  mine.onmessage = e => { if (stream === mine) { alive(); render(JSON.parse(e.data)); } };
   mine.onerror = () => { if (stream === mine) { close(); retry = setTimeout(start, 1000); } };   // révoqué ou coupé : start() fait la différence
 }
+
+// Conseil montré jusqu'à ce qu'il soit masqué ; ce choix est la seule chose gardée par la page
+const tip = 'conseil-certificat';
+try { $('conseil').hidden = localStorage.getItem(tip) === 'non'; } catch { /* stockage refusé : le conseil reste */ }
+$('masquer').addEventListener('click', () => { $('conseil').hidden = true; try { localStorage.setItem(tip, 'non'); } catch { /* il reviendra */ } });
 
 $('retour').addEventListener('click', () => send({ do: 'back' }));
 $('profil').addEventListener('change', e => send({ do: 'profile', name: e.target.value }));

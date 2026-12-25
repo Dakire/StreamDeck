@@ -4,7 +4,12 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+- **Télécommande plus réactive** : la touche réagit tout de suite au doigt, la connexion chiffrée reste ouverte entre deux appuis (jusqu'à 5 minutes) et l'état revient plus vite.
+- **Avertissement du navigateur** sur le téléphone : une page guide l'installation du certificat du PC (Android et iPhone), à faire une seule fois.
+
 ### Corrigé
+- **Téléphone figé** quand le réseau perd la connexion sans le signaler : la page s'en aperçoit et se reconnecte d'elle-même.
 - **Deck toujours derrière les autres fenêtres** quand *Toujours au premier plan* est désactivé : il repasse devant quand tu le touches, cliques dessus, le choisis dans la barre des
   tâches, l'ouvres ou demandes *Afficher le deck*. Un appui ou un clic laisse le focus à l'application en cours.
 - **Discord Phoenix** (nouvelle version de Discord) : « Autoriser dans Discord » n'aboutissait pas. Discord fait patienter les connexions rapprochées, et StreamDak abandonnait trop tôt

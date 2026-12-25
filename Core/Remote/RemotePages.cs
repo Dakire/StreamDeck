@@ -12,6 +12,7 @@ static class RemotePages
     static readonly Dictionary<string, Page> Pages = new()
     {
         ["/"] = Load("index.html", "text/html; charset=utf-8"),
+        ["/aide"] = Load("aide.html", "text/html; charset=utf-8"),
         ["/app.js"] = Load("app.js", "text/javascript; charset=utf-8"),
         ["/style.css"] = Load("style.css", "text/css; charset=utf-8"),
         ["/manifest.webmanifest"] = Load("manifest.webmanifest", "application/manifest+json"),

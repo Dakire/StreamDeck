@@ -29,6 +29,8 @@ public sealed class RemoteServer : IDisposable
     static readonly TimeSpan HangUpTimeout = TimeSpan.FromSeconds(1);
     static readonly TimeSpan HandshakeTimeout = TimeSpan.FromSeconds(10);
     static readonly TimeSpan IdleTimeout = TimeSpan.FromSeconds(60);
+    // Téléphone associé : la connexion reste ouverte entre deux appuis, sinon chacun repaierait l'établissement TLS (plusieurs allers-retours en Wi-Fi)
+    static readonly TimeSpan PairedIdleTimeout = TimeSpan.FromMinutes(5);
     static readonly TimeSpan WriteTimeout = TimeSpan.FromSeconds(10);
     static readonly TimeSpan Heartbeat = TimeSpan.FromSeconds(15);
 
@@ -41,6 +43,17 @@ public sealed class RemoteServer : IDisposable
     readonly Dictionary<IPAddress, int> _connections = new();
     readonly object _watchGate = new();
     int _disposed;
+    volatile Tuple<X509Certificate2, SslStreamCertificateContext>? _tls;
+
+    /// <summary>Contexte TLS du certificat actuel, gardé d'une connexion à l'autre : le reconstruire à chaque fois ralentissait chaque ouverture et empêchait la reprise de session.</summary>
+    SslStreamCertificateContext TlsContext()
+    {
+        var certificate = _identity().Server;
+        if (_tls is { } known && ReferenceEquals(known.Item1, certificate)) return known.Item2;
+        var context = SslStreamCertificateContext.Create(certificate, null, offline: true);
+        _tls = Tuple.Create(certificate, context);
+        return context;
+    }
 
     /// <summary>Téléphone qui regarde le deck en ce moment.</summary>
     sealed class Watcher : IDisposable
@@ -134,7 +147,7 @@ public sealed class RemoteServer : IDisposable
             {
                 await tls.AuthenticateAsServerAsync(new SslServerAuthenticationOptions
                 {
-                    ServerCertificateContext = SslStreamCertificateContext.Create(_identity().Server, null, offline: true),
+                    ServerCertificateContext = TlsContext(),
                     ClientCertificateRequired = false,
                     ApplicationProtocols = new List<SslApplicationProtocol> { SslApplicationProtocol.Http11 },
                     CertificateRevocationCheckMode = X509RevocationMode.NoCheck,   // aucun certificat client n'est demandé
@@ -142,16 +155,18 @@ public sealed class RemoteServer : IDisposable
             }
             var host = client.Client.LocalEndPoint!.ToString()!;   // « 192.168.1.20:47800 »
             var wire = new HttpWire(tls);
+            bool paired = false;
             while (!_stop.IsCancellationRequested)
             {
                 HttpRequest? request;
                 try
                 {
-                    using var idle = Deadline(IdleTimeout);
+                    using var idle = Deadline(paired ? PairedIdleTimeout : IdleTimeout);
                     request = await wire.ReadAsync(idle.Token);
                 }
                 catch (BadRequestException) { await RespondAsync(wire, 400, close: true); break; }
                 if (request == null) return;
+                paired = _access.Authenticate(request.Cookie(CookieName)) != null;
                 if (!await RouteAsync(wire, request, host)) break;
             }
             await HangUpAsync(tls, client);
@@ -208,7 +223,7 @@ public sealed class RemoteServer : IDisposable
         if (RemotePages.Find(request.Path) is { } page) return await Done(RespondAsync(wire, 200, page.Type, page.Body, "no-cache"));
         if (request.Path == "/police.ttf") return await Done(RespondAsync(wire, 200, "font/ttf", _deck.IconFont, "public, max-age=604800"));
         // Partie publique de l'autorité : l'installer sur le téléphone supprime l'avertissement du navigateur
-        if (request.Path == "/certificat") return await Done(RespondAsync(wire, 200, "application/x-x509-ca-cert", _identity().AuthorityBytes));
+        if (request.Path is "/certificat" or "/streamdak.crt") return await Done(RespondAsync(wire, 200, "application/x-x509-ca-cert", _identity().AuthorityBytes));
 
         var key = request.Cookie(CookieName);
         if (_access.Authenticate(key) is not { } phone) return await Done(RespondAsync(wire, request.Path is "/api/etat" or "/api/flux" || request.Path.StartsWith("/image/", StringComparison.Ordinal) ? 401 : 404));

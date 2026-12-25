@@ -86,8 +86,12 @@ public sealed class RemoteServerTests : IDisposable
         var html = await page.Content.ReadAsStringAsync();
         Assert.DoesNotContain("style=", html);
         Assert.DoesNotContain("onclick", html);
-        foreach (var path in new[] { "app.js", "style.css", "manifest.webmanifest", "icone.png", "police.ttf", "certificat" })
+        foreach (var path in new[] { "app.js", "style.css", "manifest.webmanifest", "icone.png", "police.ttf", "certificat", "streamdak.crt", "aide" })
             Assert.Equal(HttpStatusCode.OK, (await phone.GetAsync(path)).StatusCode);
+        Assert.Equal("application/x-x509-ca-cert", (await phone.GetAsync("streamdak.crt")).Content.Headers.ContentType!.MediaType);
+        var help = await phone.GetStringAsync("aide");
+        Assert.DoesNotContain("<script", help);
+        Assert.DoesNotContain("style=", help);
         Assert.DoesNotContain("innerHTML", await phone.GetStringAsync("app.js"));   // tout texte reçu passe par textContent
     }
 
@@ -201,6 +205,16 @@ public sealed class RemoteServerTests : IDisposable
     [InlineData("n'importe quoi\r\n\r\n")]
     public async Task AmbiguousOrOversizedRequestsAreRefused(string raw) =>
         Assert.StartsWith("HTTP/1.1 400", await RawAsync(string.Format(System.Globalization.CultureInfo.InvariantCulture, raw, _host)));
+
+    [Fact]
+    public async Task TheSignOfLifeIsAnEventThePageCanWatch()
+    {
+        using var sent = new MemoryStream();
+        await new HttpWire(sent).WriteEventAsync(null, System.Threading.CancellationToken.None);
+        Assert.Equal("event: vie\ndata:1\n\n", Encoding.UTF8.GetString(sent.ToArray()));
+        using var phone = Phone();
+        Assert.Contains("addEventListener('vie'", await phone.GetStringAsync("app.js"));
+    }
 
     [Fact]
     public async Task PlainHttpGetsNoAnswer()
