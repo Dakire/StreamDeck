@@ -193,6 +193,14 @@ public sealed class IntegrationManager : IDisposable
     async Task RunAsync(IIntegration integration, IntegrationSettings settings, CancellationToken stop)
     {
         int attempt = 0;
+        string? lastFailure = null;
+        // Un logiciel fermé échoue à chaque essai, toutes les minutes : la même raison n'est consignée qu'une fois, sinon elle chasse le reste du journal
+        void Failed(string reason)
+        {
+            if (reason == lastFailure) return;
+            lastFailure = reason;
+            Log.Warn($"{integration.Name} : {reason}");
+        }
         while (!stop.IsCancellationRequested)
         {
             try
@@ -201,6 +209,7 @@ public sealed class IntegrationManager : IDisposable
                 timeout.CancelAfter(integration.ConnectTimeout);
                 await integration.ConnectAsync(settings, timeout.Token);
                 Log.Info($"{integration.Name} : connecté");
+                lastFailure = null;
                 var connectedAt = Environment.TickCount64;
                 await WaitForLossAsync(integration, stop);
                 if (Environment.TickCount64 - connectedAt >= StableAfter.TotalMilliseconds) attempt = 0;
@@ -209,12 +218,12 @@ public sealed class IntegrationManager : IDisposable
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
             catch (OperationCanceledException)
             {
-                Log.Warn($"{integration.Name} : connexion trop longue (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
+                Failed($"connexion trop longue (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
             }
             catch (Exception ex)
             {
                 // Logiciel fermé, mauvais mot de passe… : attendu, pas une erreur de StreamDak ; consigné sans détail de pile
-                Log.Warn($"{integration.Name} : connexion impossible : {ex.Message}");
+                Failed("connexion impossible : " + ex.Message);
             }
 
             try { await integration.ReleaseAsync(); } catch (Exception ex) { Log.Warn($"{integration.Name} : {ex.Message}"); }

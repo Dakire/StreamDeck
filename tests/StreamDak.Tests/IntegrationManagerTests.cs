@@ -95,6 +95,21 @@ public class IntegrationManagerTests
     }
 
     [Fact]
+    public async Task ARepeatedFailureIsLoggedOnceUntilItsReasonChanges()
+    {
+        var id = "journal-" + Guid.NewGuid().ToString("N")[..8];
+        var fake = new FakeIntegration(id) { OnConnect = attempt => throw new InvalidOperationException(attempt <= 5 ? "logiciel fermé" : "mot de passe refusé") };
+        using var h = new Harness(fake);
+        h.Enable(id);
+        h.Manager.Start();
+        await Until(() => fake.Connects.Count >= 10);
+        var lines = Log.Recent().Where(l => l.Contains(id, StringComparison.Ordinal)).ToList();
+        Assert.Equal(2, lines.Count);
+        Assert.Contains("logiciel fermé", lines[0]);
+        Assert.Contains("mot de passe refusé", lines[1]);
+    }
+
+    [Fact]
     public async Task EnabledIntegrationsConnectAtStartAndDisabledOnesDoNot()
     {
         var on = new FakeIntegration("on"); var off = new FakeIntegration("off");
