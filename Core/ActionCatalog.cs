@@ -128,7 +128,7 @@ public static class ActionCatalog
         new("sys.clock", SystemCategory, "Horloge", "Affiche l'heure en direct.", "Clock24", "#334155", Array.Empty<DeckAction>(),
             "Le titre « {time} » affiche l'heure ; « {time:HH:mm:ss} » ajoute les secondes. Ces modèles marchent dans n'importe quel titre.",
             false, "heure temps", "{time}"),
-        new("sys.date", SystemCategory, "Date", "Affiche la date du jour.", "Calendar24", "#334155", Array.Empty<DeckAction>(),
+        new("sys.date", SystemCategory, "Date", "Affiche la date du jour.", "CalendarLtr24", "#334155", Array.Empty<DeckAction>(),
             "Le titre « {date:dddd d MMMM} » affiche par exemple « lundi 19 octobre » (formats de date .NET).", false, "jour calendrier", "{date:dddd d MMMM}"),
 
         // --- Applications ---
@@ -197,7 +197,7 @@ public static class ActionCatalog
         C("web.google", Web, "Google", "google.com", "Search24", "#2563EB", new[] { A(ActionTypes.Url, "https://www.google.com") }),
         C("web.gmail", Web, "Gmail", "mail.google.com", "Mail24", "#BE123C", new[] { A(ActionTypes.Url, "https://mail.google.com") }),
         C("web.drive", Web, "Drive", "drive.google.com", "Folder24", "#047857", new[] { A(ActionTypes.Url, "https://drive.google.com") }),
-        C("web.calendar", Web, "Agenda", "calendar.google.com", "Calendar24", "#2563EB", new[] { A(ActionTypes.Url, "https://calendar.google.com") }),
+        C("web.calendar", Web, "Agenda", "calendar.google.com", "CalendarLtr24", "#2563EB", new[] { A(ActionTypes.Url, "https://calendar.google.com") }),
         C("web.meet", Web, "Meet", "meet.google.com", "Video24", "#047857", new[] { A(ActionTypes.Url, "https://meet.google.com") }),
         C("web.docs", Web, "Docs", "docs.google.com", "Document24", "#2563EB", new[] { A(ActionTypes.Url, "https://docs.google.com") }),
         C("web.maps", Web, "Maps", "maps.google.com", "Map24", "#B45309", new[] { A(ActionTypes.Url, "https://maps.google.com") }),

@@ -53,6 +53,18 @@ public static class IconCatalog
         ["🗺"] = SymbolRegular.Map24, ["✂"] = SymbolRegular.Cut24, ["⏻"] = SymbolRegular.Power24,
     };
 
+    /// <summary>
+    /// false pour les icônes ajoutées à la police au-delà de U+FFFF : <c>SymbolIcon</c> (WPF-UI 4.3) coupe leur code en deux caractères et affiche une
+    /// lettre au hasard. Elles ne sont pas proposées, et un bouton déjà enregistré avec l'une d'elles montre l'icône la plus proche.
+    /// </summary>
+    public static bool CanDraw(SymbolRegular symbol) => (int)symbol is > 0 and <= char.MaxValue;
+
+    static readonly Dictionary<SymbolRegular, SymbolRegular> Drawable = new()
+    {
+        [SymbolRegular.Calendar24] = SymbolRegular.CalendarLtr24, [SymbolRegular.CalendarDate24] = SymbolRegular.CalendarLtr24,
+        [SymbolRegular.NextFrame24] = SymbolRegular.Next24, [SymbolRegular.PreviousFrame24] = SymbolRegular.Previous24,
+    };
+
     /// <summary>Résout le texte d'icône d'un bouton en icône Fluent : nom exact, ou emoji connu.</summary>
     public static bool TryResolve(string? icon, out SymbolRegular symbol)
     {
@@ -61,7 +73,7 @@ public static class IconCatalog
         icon = icon.Trim();
         if (char.IsLetter(icon[0]) && icon.Length > 2 && Enum.TryParse(icon, out SymbolRegular named) && Enum.IsDefined(named))
         {
-            symbol = named;
+            symbol = CanDraw(named) ? named : Drawable.GetValueOrDefault(named, SymbolRegular.Apps24);
             return true;
         }
         if (!UseFluentForEmoji) return false;

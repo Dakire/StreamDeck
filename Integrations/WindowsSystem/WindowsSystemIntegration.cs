@@ -69,8 +69,8 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
         new IntegrationCommand("playpause", "Lecture / pause", "Lecture ou pause du média en cours, quelle que soit l'application.", null, false, "sys.media.playing", "Play24", "#047857"),
-        new IntegrationCommand("next", "Piste suivante", "Passe au média suivant de l'application en cours.", null, false, null, "NextFrame24", "#047857"),
-        new IntegrationCommand("previous", "Piste précédente", "Revient au média précédent de l'application en cours.", null, false, null, "PreviousFrame24", "#047857"),
+        new IntegrationCommand("next", "Piste suivante", "Passe au média suivant de l'application en cours.", null, false, null, "Next24", "#047857"),
+        new IntegrationCommand("previous", "Piste précédente", "Revient au média précédent de l'application en cours.", null, false, null, "Previous24", "#047857"),
     };
 
     /// <inheritdoc/>

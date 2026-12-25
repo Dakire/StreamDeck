@@ -43,7 +43,7 @@ public sealed partial class DataWidgetViewModel : WidgetTileViewModel, ILiveWidg
     public string Title => _widget.Info.Name;
 
     /// <summary>Icône de l'en-tête.</summary>
-    public SymbolRegular Symbol => Enum.TryParse<SymbolRegular>(_widget.Info.Icon, out var symbol) ? symbol : SymbolRegular.Apps24;
+    public SymbolRegular Symbol => IconCatalog.TryResolve(_widget.Info.Icon, out var symbol) ? symbol : SymbolRegular.Apps24;
 
     /// <summary>true quand une mesure est affichée (et pas un message).</summary>
     public bool HasReading => Status.Length == 0;

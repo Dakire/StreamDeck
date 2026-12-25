@@ -468,7 +468,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         else
         {
             // Toutes les icônes Fluent 24 px (noms anglais) ; un mot français est traduit (« micro » → « mic »), limité pour garder le sélecteur rapide
-            _allSymbols ??= Enum.GetValues<SymbolRegular>().Where(s => s.ToString().EndsWith("24", StringComparison.Ordinal)).Distinct().ToList();
+            _allSymbols ??= Enum.GetValues<SymbolRegular>().Where(s => IconCatalog.CanDraw(s) && s.ToString().EndsWith("24", StringComparison.Ordinal)).Distinct().ToList();
             var fragments = StreamDak.IconSearch.Fragments(q);
             source = _allSymbols.Where(s => StreamDak.IconSearch.Matches(s.ToString(), fragments)).Take(60);
         }
