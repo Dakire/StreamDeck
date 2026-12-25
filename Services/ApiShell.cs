@@ -22,6 +22,7 @@ public sealed class ApiShell : IApiShell
         if (Application.Current.MainWindow is not { } main) return;
         if (!main.IsVisible) main.Show();
         if (main.WindowState == WindowState.Minimized) main.WindowState = WindowState.Normal;   // sans Activate : le deck ne prend jamais le focus
+        (main as MainWindow)?.BringInFront();
     });
 
     /// <inheritdoc/>

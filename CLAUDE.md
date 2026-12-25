@@ -61,6 +61,7 @@ Non retenu : `NavigationView` (la navigation se fait par onglets de pages et doc
 Contraintes à ne pas casser :
 
 - `WS_EX_NOACTIVATE` et le hook `WM_MOUSEACTIVATE` : cœur du produit. Tester avec un raccourci envoyé vers le Bloc-notes (seul le mode édition les suspend, ADR 0015).
+- Hors « Toujours au premier plan », le deck se ramène devant lui-même sans s'activer (`MainWindow.ZOrder.cs`) : `HWND_TOP` et `HWND_NOTOPMOST` seuls sont ignorés par Windows.
 - Plein écran multi-écran par `SetWindowPos` en pixels physiques (les agrandissements demandés par Windows 11, `SC_MAXIMIZE`, y passent : ADR 0018).
 - Le mode édition, les sous-pages et le rechargement à chaud restent équivalents.
 - Le toucher est traité par le deck lui-même (`MainWindow.Touch.cs`) : pas de déplacement du curseur système ni de clic synthétique.

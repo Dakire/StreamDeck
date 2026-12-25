@@ -85,6 +85,7 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 - Icônes d'applications et de sites nettes, dans une zone qui laisse toujours sa place au titre ; *Remplir* garde l'image en plein cadre (128 px au moins).
 - Profils, pages en onglets, dossiers et sous-dossiers ; pages masquées accessibles par une action `page`.
 - Fenêtre qui ne prend pas le focus : les raccourcis arrivent à l'application active.
+- *Toujours au premier plan* désactivé, le deck se comporte comme une fenêtre ordinaire : une autre peut le recouvrir, et il repasse devant quand tu le touches, cliques dessus, le choisis dans la barre des tâches ou demandes *Afficher le deck* (icône de notification). Le toucher ou le clic ne lui donne pas le focus.
 - Plein écran sur l'écran secondaire ou mode fenêtre, sans masquer la barre des tâches (le deck occupe la zone de travail) ; le deck suit le branchement et le débranchement de l'écran, et se cale exactement même entre écrans de densités différentes.
 - Profil associé à une application : il s'affiche seul quand le programme est au premier plan.
 - **Édition intégrée**, sans aucune fenêtre séparée (menu ⚙ › *Modifier le deck*, *Modifier…* ou *Nouveau bouton…* dans le menu d'une case, ou `StreamDak.exe --edit`) : le panneau d'**actions** apparaît à droite et

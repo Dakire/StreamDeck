@@ -25,7 +25,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
     const uint PT_TOUCH = 2, PT_PEN = 3;
     static readonly IntPtr HWND_TOPMOST = new(-1);
     static readonly IntPtr HWND_NOTOPMOST = new(-2);
-    const uint SWP_NOACTIVATE = 0x0010;
+    const uint SWP_NOACTIVATE = 0x0010, SWP_NOMOVE = 0x0002;
     // Barre de titre de Windows 11 : le bouton « plein écran » est déclaré à Windows comme bouton agrandir (HTMAXBUTTON), ce qui affiche les
     // dispositions d'accrochage au survol ; la fenêtre est redimensionnable et accrochable (glisser vers un bord ou le haut de l'écran)
     const int WM_NCHITTEST = 0x0084, WM_NCMOUSEMOVE = 0x00A0, WM_NCLBUTTONDOWN = 0x00A1, WM_NCLBUTTONUP = 0x00A2, WM_NCMOUSELEAVE = 0x02A2, WM_SYSCOMMAND = 0x0112;
@@ -87,7 +87,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         // Accrochage, agrandissement par le système : l'état « plein écran » et l'icône suivent la taille réelle de la fenêtre
         SizeChanged += (_, _) => SyncFullFlag();
         LocationChanged += (_, _) => SyncFullFlag();
-        StateChanged += (_, _) => { _vm.NotifyWindowState(); _vm.SetActive(IsVisible && WindowState != WindowState.Minimized); };
+        StateChanged += (_, _) => { _vm.NotifyWindowState(); _vm.SetActive(IsVisible && WindowState != WindowState.Minimized); BringInFront(); };
+        ContentRendered += (_, _) => BringInFront();   // affiché sans activation : il s'ouvrirait derrière la fenêtre active
         IsVisibleChanged += (_, _) => _vm.SetActive(IsVisible && WindowState != WindowState.Minimized);
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Dialog)) OnDialogChanged(); };
         _vm.Announced += Announce;
@@ -256,6 +257,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
 
     internal static IntPtr WndProc(IntPtr hwnd, int msg, IntPtr wParam, IntPtr lParam, ref bool handled)
     {
+        if (hwnd != IntPtr.Zero && RaisesTheDeck(msg, wParam) && _touchOwner is { } deck && deck.Hwnd == hwnd) deck.BringInFront();
         // Mode édition : la fenêtre est activable (saisie au clavier) mais le toucher reste traité par le deck, comme hors édition :
         // WPF n'active pas les boutons à partir du toucher (ADR 0013), les panneaux d'édition ne répondraient plus au doigt
         if (msg == WM_MOUSEACTIVATE && _editing) return IntPtr.Zero;
@@ -531,7 +533,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         if (_onTop == onTop) return;
         _onTop = onTop;
         Topmost = _onTop;
-        SetWindowPos(Hwnd, ZOrder, 0, 0, 0, 0, 0x0001 | 0x0002 | SWP_NOACTIVATE); // NOSIZE | NOMOVE
+        SetWindowPos(Hwnd, ZOrder, 0, 0, 0, 0, SWP_NOSIZE | SWP_NOMOVE | SWP_NOACTIVATE);
     }
 
     /// <inheritdoc/>

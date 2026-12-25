@@ -34,6 +34,7 @@ public sealed class AppWindows : IAppWindows
         if (Application.Current.MainWindow is not MainWindow deck) return;
         if (!deck.IsVisible) deck.Show();
         if (deck.WindowState == WindowState.Minimized) deck.WindowState = WindowState.Normal;
+        deck.BringInFront();
         deck.EditCell(place, index);
     }
 

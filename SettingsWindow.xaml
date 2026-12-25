@@ -329,7 +329,7 @@
             <controls:SettingRow Symbol="FullScreenMaximize24" Title="Plein écran" Description="Le deck occupe tout l'écran choisi.">
               <ui:ToggleSwitch IsChecked="{Binding Fullscreen, Mode=TwoWay}"/>
             </controls:SettingRow>
-            <controls:SettingRow Symbol="Pin24" Title="Toujours au premier plan" Description="Les autres fenêtres ne le recouvrent pas.">
+            <controls:SettingRow Symbol="Pin24" Title="Toujours au premier plan" Description="Désactivé, les autres fenêtres peuvent le recouvrir ; il repasse devant quand tu le touches.">
               <ui:ToggleSwitch IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"/>
             </controls:SettingRow>
             <TextBlock Text="Grille" Style="{StaticResource GroupTitle}"/>

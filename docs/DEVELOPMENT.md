@@ -53,7 +53,8 @@ La liste complète, à faire avant chaque publication, est dans [RELEASING.md](R
 1. **Fenêtre sans focus** : ouvrir le Bloc-notes, toucher une touche « Coller » (ou « Saisie de texte ») du deck. Le texte doit arriver dans le Bloc-notes.
 2. **Écran secondaire** : choisir l'écran tactile dans Paramètres. Débrancher le câble : le deck revient en fenêtre sur l'écran principal. Rebrancher : il repasse en plein écran sur l'écran tactile, même si Windows l'a renuméroté.
 3. **Tactile** : le HDMI ne transporte que l'image ; le toucher passe généralement par un câble USB. Vérifier dans Paramètres Windows › Affichage › « Étalonner l'écran pour la saisie tactile » que le toucher est associé au bon écran.
-4. **Audio** : « Micro » doit couper le micro de communication par défaut (vérifier dans Paramètres › Son).
+4. **Premier plan** : décocher *Toujours au premier plan*, recouvrir en partie le deck avec le Bloc-notes, puis toucher le deck. Il passe devant et le Bloc-notes garde le clavier. Depuis la barre des tâches et l'icône de notification, il doit aussi passer devant ; noter si le Bloc-notes garde le clavier.
+5. **Audio** : « Micro » doit couper le micro de communication par défaut (vérifier dans Paramètres › Son).
 
 ## Ajouter un type d'action
 
