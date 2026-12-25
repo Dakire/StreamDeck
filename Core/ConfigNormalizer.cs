@@ -76,6 +76,7 @@ public static class ConfigNormalizer
         if (cfg.Monitor < -1) cfg.Monitor = -1;
         if (string.IsNullOrWhiteSpace(cfg.MonitorDevice)) cfg.MonitorDevice = null;
         cfg.LogLevel = LogLevels.Normalize(cfg.LogLevel);
+        if (cfg.RemotePort is < 1024 or > 65535) cfg.RemotePort = 0;   // port par défaut
         cfg.Columns = Math.Clamp(cfg.Columns, 0, 20);
         cfg.Rows = Math.Clamp(cfg.Rows, 0, 20);
         cfg.Spacing = double.IsFinite(cfg.Spacing) ? Math.Clamp(cfg.Spacing, 0, 80) : 14;

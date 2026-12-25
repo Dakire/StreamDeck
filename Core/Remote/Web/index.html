@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#121316">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="StreamDak">
+  <title>StreamDak</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/icone.png">
+  <link rel="apple-touch-icon" href="/icone.png">
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <main id="deck" hidden>
+    <h1 class="lu">Télécommande StreamDak</h1>
+    <header>
+      <button id="retour" type="button" hidden><span class="glyphe" aria-hidden="true">&#8592;</span> Retour</button>
+      <p id="chemin"></p>
+      <label id="choix-profil"><span class="lu">Profil</span><select id="profil"></select></label>
+    </header>
+    <p id="blocage" role="status" hidden></p>
+    <section id="grille" aria-label="Touches"></section>
+    <footer>
+      <nav id="sous" aria-label="Sous-pages" hidden></nav>
+      <nav id="pages" aria-label="Pages"></nav>
+    </footer>
+  </main>
+
+  <main id="appairage" hidden>
+    <img src="/icone.png" alt="" width="72" height="72">
+    <h1>Associer ce téléphone</h1>
+    <p>Sur le PC, ouvre <strong>Paramètres › Téléphone</strong>, puis «&nbsp;Associer un téléphone&nbsp;». Scanne le QR code, ou recopie le code affiché.</p>
+    <form id="formulaire">
+      <label for="code">Code</label>
+      <input id="code" name="code" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="9" placeholder="ABCD-2345" required aria-describedby="erreur">
+      <button type="submit">Associer</button>
+      <p id="erreur" role="alert"></p>
+    </form>
+  </main>
+
+  <p id="message" role="status"></p>
+  <noscript>La télécommande a besoin de JavaScript.</noscript>
+</body>
+</html>

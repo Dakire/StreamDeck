@@ -11,4 +11,8 @@
   <ItemGroup>
     <InternalsVisibleTo Include="StreamDak.Tests" />
   </ItemGroup>
+  <ItemGroup>
+    <!-- Page du téléphone (télécommande, ADR 0045) -->
+    <EmbeddedResource Include="Remote\Web\*" LogicalName="StreamDak.Remote.Web.%(Filename)%(Extension)" />
+  </ItemGroup>
 </Project>

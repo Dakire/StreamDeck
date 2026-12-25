@@ -81,6 +81,12 @@ public class DeckConfig
     /// <summary>Hauteur de la fenêtre des paramètres (DIP) à la dernière fermeture.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? SettingsHeight { get; set; }
+    /// <summary>true = télécommande du téléphone activée (réseau local, chiffrée, téléphones appairés seulement ; ADR 0045). Désactivée par défaut.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool RemoteEnabled { get; set; }
+    /// <summary>Port de la télécommande, de 1024 à 65535 ; 0 ou absent = 47800.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RemotePort { get; set; }
     /// <summary>Nom du profil affiché sur le deck.</summary>
     public string? ActiveProfile { get; set; }
     /// <summary>Identifiants du catalogue d'actions mis en favoris.</summary>
