@@ -96,13 +96,18 @@ public sealed class UpdateDownloader
 
     readonly HttpClient _http;
     readonly string _userAgent;
-    readonly Func<int, TimeSpan> _backoff;
+    /// <summary>Silence du serveur au-delà duquel la tentative est abandonnée, puis reprise.</summary>
+    public static readonly TimeSpan StallTimeout = TimeSpan.FromSeconds(60);
 
-    /// <summary>Téléchargeur ; <paramref name="backoff"/> donne l'attente avant la tentative n (tests : instantanée).</summary>
-    public UpdateDownloader(HttpClient http, SemVer currentVersion, Func<int, TimeSpan>? backoff = null)
+    readonly Func<int, TimeSpan> _backoff;
+    readonly TimeSpan _stall;
+
+    /// <summary>Téléchargeur ; <paramref name="backoff"/> donne l'attente avant la tentative n (tests : instantanée), <paramref name="stall"/> le silence toléré (<see cref="StallTimeout"/>).</summary>
+    public UpdateDownloader(HttpClient http, SemVer currentVersion, Func<int, TimeSpan>? backoff = null, TimeSpan? stall = null)
     {
         _http = http;
         _userAgent = "StreamDak/" + currentVersion;
+        _stall = stall ?? StallTimeout;
         _backoff = backoff ?? (attempt => TimeSpan.FromSeconds(Math.Pow(2, attempt)));
     }
 
@@ -138,7 +143,7 @@ public sealed class UpdateDownloader
 
         for (int attempt = 1; ; attempt++)
         {
-            try { await FetchToAsync(installer, part, progress, cancellation); break; }
+            try { await WatchAsync(async watch => { await FetchToAsync(installer, part, progress, watch); return true; }, cancellation); break; }
             catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException && attempt < MaxAttempts && !cancellation.IsCancellationRequested)
             {
                 Log.Warn($"Mise à jour : téléchargement interrompu ({ex.Message}), tentative {attempt + 1} sur {MaxAttempts}");
@@ -156,9 +161,19 @@ public sealed class UpdateDownloader
         return final;
     }
 
-    /// <summary>Télécharge l'installateur dans <paramref name="part"/>, en reprenant à la taille du fichier partiel s'il existe et que le serveur accepte <c>Range</c>.</summary>
-    async Task FetchToAsync(ReleaseAsset asset, string part, IProgress<DownloadProgress>? progress, CancellationToken cancellation)
+    /// <summary>Borne le silence du serveur : le délai repart à chaque bloc reçu. Le dépassement devient une <see cref="TimeoutException"/> (réessayée), distincte d'une annulation par l'utilisateur.</summary>
+    async Task<T> WatchAsync<T>(Func<CancellationTokenSource, Task<T>> action, CancellationToken cancellation)
     {
+        using var watch = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
+        watch.CancelAfter(_stall);
+        try { return await action(watch); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException("Le serveur ne répond plus."); }
+    }
+
+    /// <summary>Télécharge l'installateur dans <paramref name="part"/>, en reprenant à la taille du fichier partiel s'il existe et que le serveur accepte <c>Range</c>.</summary>
+    async Task FetchToAsync(ReleaseAsset asset, string part, IProgress<DownloadProgress>? progress, CancellationTokenSource watch)
+    {
+        var cancellation = watch.Token;
         long have = File.Exists(part) ? new FileInfo(part).Length : 0;
         if (have > asset.Size) { File.Delete(part); have = 0; }
         if (have == asset.Size) { progress?.Report(new DownloadProgress(have, asset.Size)); return; }   // complet : seule la somme reste à vérifier
@@ -178,6 +193,7 @@ public sealed class UpdateDownloader
         while ((read = await source.ReadAsync(buffer, cancellation)) > 0)
         {
             await file.WriteAsync(buffer.AsMemory(0, read), cancellation);
+            watch.CancelAfter(_stall);
             received += read;
             if (received > MaxInstallerBytes) throw new InvalidOperationException("Fichier trop volumineux : téléchargement interrompu.");
             progress?.Report(new DownloadProgress(received, total));
@@ -190,25 +206,27 @@ public sealed class UpdateDownloader
     {
         for (int attempt = 1; ; attempt++)
         {
-            try
-            {
-                using var response = await SendFollowingAsync(url, null, cancellation);
-                if (response.Content.Headers.ContentLength > max) throw new InvalidOperationException("checksums.txt trop volumineux");
-                await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
-                using var buffer = new MemoryStream();
-                var chunk = new byte[4096];
-                int read;
-                while ((read = await stream.ReadAsync(chunk, cancellation)) > 0)
-                {
-                    buffer.Write(chunk, 0, read);
-                    if (buffer.Length > max) throw new InvalidOperationException("checksums.txt trop volumineux");
-                }
-                return buffer.ToArray();
-            }
-            catch (Exception ex) when (ex is HttpRequestException or IOException && attempt < MaxAttempts && !cancellation.IsCancellationRequested)
+            try { return await WatchAsync(watch => ReadAsync(watch.Token), cancellation); }
+            catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException && attempt < MaxAttempts && !cancellation.IsCancellationRequested)
             {
                 await Task.Delay(_backoff(attempt), cancellation);
             }
+        }
+
+        async Task<byte[]> ReadAsync(CancellationToken token)
+        {
+            using var response = await SendFollowingAsync(url, null, token);
+            if (response.Content.Headers.ContentLength > max) throw new InvalidOperationException("checksums.txt trop volumineux");
+            await using var stream = await response.Content.ReadAsStreamAsync(token);
+            using var buffer = new MemoryStream();
+            var chunk = new byte[4096];
+            int read;
+            while ((read = await stream.ReadAsync(chunk, token)) > 0)
+            {
+                buffer.Write(chunk, 0, read);
+                if (buffer.Length > max) throw new InvalidOperationException("checksums.txt trop volumineux");
+            }
+            return buffer.ToArray();
         }
     }
 

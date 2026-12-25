@@ -4,6 +4,17 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Corrigé
+- **Mise à jour interrompue** : si la sauvegarde de l'installation échoue (disque plein, fichier tenu par un autre programme), l'installation en place n'est plus touchée.
+  Avant, la copie incomplète était « restaurée » par-dessus et pouvait effacer des fichiers de StreamDak. Un journal impossible à écrire n'empêche plus le retour arrière.
+- **Téléchargement d'une mise à jour** : un serveur qui se tait plus d'une minute est abandonné puis le téléchargement reprend ; avant, il pouvait rester figé sans fin,
+  et un délai dépassé s'affichait comme une annulation. Une ligne lente n'est plus coupée au bout de 30 minutes.
+- **Recherche de mise à jour** : une recherche automatique pendant que les paramètres sont ouverts ne peut plus bloquer les suivantes.
+- **Mots de passe et jetons des intégrations** : un fichier `secrets.dat` tenu un instant par un autre programme (antivirus) n'est plus pris pour un fichier vide,
+  ce qui pouvait effacer tous les autres au prochain enregistrement. Un enregistrement impossible est dit dans la carte de l'intégration.
+- **Coupure de courant ou arrêt brutal** : configuration, sauvegardes, secrets, icônes, plugins autorisés et pages web à confirmer sont écrits en entier ou pas du tout.
+  Une icône abîmée est réparée en important de nouveau la même image.
+
 ### Modifié
 - **Paquets** : Serilog.Sinks.File 8.0.0 (une erreur fatale est écrite tout de suite dans le journal). Actions GitHub : checkout 7.0.1, setup-dotnet 6.1.0.
 

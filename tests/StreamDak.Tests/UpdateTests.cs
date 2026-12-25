@@ -826,6 +826,42 @@ public sealed class UpdateDownloaderTests : IDisposable
         Assert.InRange(resumed, 1, _payload.Length - 1);                                                          // reprend là où la coupure a eu lieu, pas à zéro
     }
 
+    /// <summary>Donne quelques octets puis se tait, sans fermer la connexion.</summary>
+    sealed class SilentStream(byte[] data, int given) : MemoryStream(data)
+    {
+        public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken cancellationToken = default)
+        {
+            if (Position >= given) await Task.Delay(Timeout.Infinite, cancellationToken);
+            return await base.ReadAsync(buffer[..Math.Min(buffer.Length, given - (int)Position)], cancellationToken);
+        }
+    }
+
+    [Fact]
+    public async Task AServerThatGoesSilentIsAbandonedThenTheDownloadResumes()
+    {
+        int none = 0;
+        bool silent = true;
+        var github = new FakeGitHub { Respond = r =>
+        {
+            if (r.RequestUri!.AbsoluteUri != SetupUrl || !silent) return Serve(r, ref none);
+            silent = false;
+            var response = new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new SilentStream(_payload, 100_000)) };
+            response.Content.Headers.ContentLength = _payload.Length;
+            return response;
+        } };
+        var downloader = new UpdateDownloader(new HttpClient(github), Current, _ => TimeSpan.Zero, stall: TimeSpan.FromMilliseconds(400));
+        var path = await downloader.DownloadAsync(Repo, Release(), InstallFlavor.SelfContained, _folder, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20));
+        Assert.Equal(_payload, await File.ReadAllBytesAsync(path));
+    }
+
+    [Fact]
+    public async Task AServerThatStaysSilentIsATimeoutNotACancellation()
+    {
+        var github = new FakeGitHub { Respond = _ => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new SilentStream(new byte[100], 0)) } };
+        var downloader = new UpdateDownloader(new HttpClient(github), Current, _ => TimeSpan.Zero, stall: TimeSpan.FromMilliseconds(100));
+        await Assert.ThrowsAsync<TimeoutException>(() => downloader.DownloadAsync(Repo, Release(), InstallFlavor.SelfContained, _folder, null, CancellationToken.None).WaitAsync(TimeSpan.FromSeconds(20)));
+    }
+
     [Fact]
     public async Task AServerThatIgnoresRangeRestartsFromZeroAndStillVerifies()
     {
@@ -1047,6 +1083,19 @@ public sealed class UpdateServiceTests : IDisposable
         var (quiet, _, _, _, _) = Create(github: new FakeGitHub { Respond = _ => throw new HttpRequestException("off") });
         await quiet.CheckAsync(manual: false);
         Assert.Equal("", quiet.ErrorText);                                          // l'automatique n'importune pas
+    }
+
+    [Fact]
+    public async Task AFailingViewNeverLeavesTheServiceBusy()
+    {
+        var (service, _, _, _, github) = Create();
+        bool broken = true;
+        service.CheckNowCommand.CanExecuteChanged += (_, _) => { if (broken) throw new InvalidOperationException("fenêtre fermée"); };
+        await service.StartBackgroundCheck(TimeSpan.Zero);          // l'erreur est consignée, pas levée
+        broken = false;
+        await service.CheckAsync(manual: true);
+        Assert.True(service.HasUpdate);                             // une recherche reste possible
+        Assert.NotEmpty(github.Requests);
     }
 
     [Fact]
@@ -1352,6 +1401,36 @@ public sealed class UpdateApplierTests : IDisposable
         var marker = Path.Combine(plan.WorkDir, UpdateApplier.FailedMarker);
         Assert.True(File.Exists(marker));
         Assert.Contains("code 5", await File.ReadAllTextAsync(marker));
+    }
+
+    [Fact]
+    public async Task ABackupThatCouldNotBeCompletedNeverOverwritesTheInstallation()
+    {
+        var (plan, app, relaunched) = Arrange(0);
+        var held = Path.Combine(plan.InstallDir, "tenu.dll");
+        File.WriteAllText(held, "indispensable");
+        using (new FileStream(held, FileMode.Open, FileAccess.Read, FileShare.Delete))   // illisible pour la sauvegarde, mais supprimable
+        {
+            using var process = UpdateApplier.Start(plan);
+            Assert.True(process.WaitForExit(60_000));
+        }
+        await WaitForFile(relaunched);
+        Assert.True(File.Exists(held), ApplierLog(plan));                                // la copie incomplète n'a pas été « restaurée » en miroir
+        Assert.Equal("ancienne version", (await File.ReadAllTextAsync(app)).Trim());
+        Assert.Contains("robocopy", await File.ReadAllTextAsync(Path.Combine(plan.WorkDir, UpdateApplier.FailedMarker)));
+    }
+
+    [Fact]
+    public async Task AJournalThatCannotBeWrittenDoesNotPreventTheRollback()
+    {
+        var (plan, app, relaunched) = Arrange(5);
+        Directory.CreateDirectory(Path.Combine(plan.WorkDir, UpdateApplier.LogName));    // un dossier à la place du journal : toute écriture échoue
+        using var process = UpdateApplier.Start(plan);
+        Assert.True(process.WaitForExit(60_000));
+        await WaitForFile(relaunched);
+        Assert.Equal("ancienne version", (await File.ReadAllTextAsync(app)).Trim());
+        Assert.True(File.Exists(relaunched), "l'ancienne version doit être relancée");
+        Assert.False(Directory.Exists(Path.Combine(plan.WorkDir, "backup")));            // restaurée : la copie ne reste pas sur le disque
     }
 
     [Fact]

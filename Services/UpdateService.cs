@@ -137,12 +137,12 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     {
         if (!manual && (!_settings.AutoCheck || !IsConfigured || !UpdateChecker.IsDue(_state, _utcNow(), AutoInterval))) return;
         if (!await _busy.WaitAsync(0, cancellation)) return;   // une vérification ou une installation tourne déjà
-        IsChecking = true;
-        ErrorText = "";
-        if (manual) StatusText = "Recherche en cours…";
         try
         {
-            var result = await _checker.CheckAsync(_env.Current, _settings, _state, cancellation);
+            IsChecking = true;
+            ErrorText = "";
+            if (manual) StatusText = "Recherche en cours…";
+            var result = await Task.Run(() => _checker.CheckAsync(_env.Current, _settings, _state, cancellation), cancellation);   // proxy et analyse hors du thread d'interface
             _state.Save(_env.ConfigDir);
             switch (result.Status)
             {
@@ -168,22 +168,26 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         }
         finally
         {
+            _busy.Release();   // d'abord : une erreur dans l'interface prévenue ensuite ne laisse jamais le service occupé
             IsChecking = false;
-            _busy.Release();
         }
     }
 
-    /// <summary>Lance la vérification automatique après <see cref="StartupDelay"/>, sans jamais attendre ni lever : le démarrage n'est pas ralenti.</summary>
-    public void StartBackgroundCheck(TimeSpan? delay = null) =>
-        _ = Task.Run(async () =>
+    /// <summary>
+    /// Lance la vérification automatique après <see cref="StartupDelay"/>, sans jamais lever : le démarrage n'est pas ralenti. À appeler sur le thread d'interface :
+    /// la suite y revient, car les propriétés et la commande modifiées sont liées à la fenêtre des paramètres. Rend la tâche (les tests l'attendent).
+    /// </summary>
+    public Task StartBackgroundCheck(TimeSpan? delay = null) => CheckLaterAsync(delay ?? StartupDelay);
+
+    async Task CheckLaterAsync(TimeSpan delay)
+    {
+        try
         {
-            try
-            {
-                await Task.Delay(delay ?? StartupDelay);
-                await CheckAsync(manual: false);
-            }
-            catch (Exception ex) { Log.Warn($"Mises à jour : vérification automatique abandonnée ({ex.Message})"); }
-        });
+            await Task.Delay(delay);
+            await CheckAsync(manual: false);
+        }
+        catch (Exception ex) { Log.Warn($"Mises à jour : vérification automatique abandonnée ({ex.Message})"); }
+    }
 
     /// <summary>Choisit le canal : bêta (pré-versions comprises) ou stable. La prochaine vérification refait la requête.</summary>
     public void SetBeta(bool beta)
@@ -275,7 +279,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         catch (OperationCanceledException) { ErrorText = "Téléchargement annulé : il reprendra où il en était."; }
         catch (UpdateIntegrityException ex) { ErrorText = ex.Message; Log.Warn("Mises à jour : " + ex.Message); }
         catch (InvalidOperationException ex) { ErrorText = ex.Message; Log.Warn("Mises à jour : " + ex.Message); }
-        catch (Exception ex) when (ex is HttpRequestException or IOException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+        catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
             ErrorText = "Le téléchargement ou le lancement a échoué : " + ex.Message;
             Log.Warn("Mises à jour : " + ex.Message);
@@ -284,10 +288,10 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         {
             _download.Dispose();
             _download = null;
+            _busy.Release();
             IsInstalling = false;
             Progress = null;
             ProgressText = "";
-            _busy.Release();
         }
         if (launched) _exit();
     }

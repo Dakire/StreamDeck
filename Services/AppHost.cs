@@ -276,8 +276,8 @@ public static class AppHost
             : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StreamDak", "updates");
         var environment = new UpdateEnvironment(ConfigStore.Dir, AppContext.BaseDirectory, work, current, Environment.ProcessPath ?? "", Environment.ProcessId);
         var api = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 3 }) { Timeout = Timeout.InfiniteTimeSpan };
-        // Le téléchargement a une borne : connexion 15 s, durée totale 30 min (un flux qui se fige ne reste pas ouvert indéfiniment)
-        var download = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = TimeSpan.FromMinutes(30) };
+        // Bornes du téléchargement : connexion 15 s, silence du serveur (UpdateDownloader.StallTimeout) ; pas de durée totale, une ligne lente va au bout
+        var download = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = false, ConnectTimeout = TimeSpan.FromSeconds(15) }) { Timeout = Timeout.InfiniteTimeSpan };
         IUpdateApplier applier = options.Simulate ? new SimulatedApplier() : new UpdateApplier();
         return new UpdateService(environment, new UpdateChecker(api, current), new UpdateDownloader(download, current), WindowsPlatform.CreateSignatureVerifier(), applier,
             () => Application.Current?.Dispatcher.BeginInvoke(() => Application.Current.Shutdown()));

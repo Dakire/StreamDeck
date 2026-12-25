@@ -62,6 +62,37 @@ public class UpdateUiTests
     }
 
     [Fact]
+    public async System.Threading.Tasks.Task TheAutomaticCheckOnlyTouchesTheInterfaceFromItsOwnThread()
+    {
+        _host.Reset();
+        var dir = System.IO.Directory.CreateTempSubdirectory("sd-auto").FullName;
+        System.IO.File.WriteAllText(System.IO.Path.Combine(dir, UpdateSettings.FileName), """{ "owner": "Dakire", "repo": "StreamDeck" }""");
+        var env = new UpdateEnvironment(dir, dir, dir, SemVer.Parse("1.0.0"), "", 0);
+        var offline = new System.Net.Http.HttpClient(new Offline());
+        using var service = new UpdateService(env, new UpdateChecker(offline, env.Current), new UpdateDownloader(offline, env.Current), new NoSignature(), new NoApplier(), () => { });
+        var foreign = new System.Collections.Concurrent.ConcurrentBag<string?>();
+        service.PropertyChanged += (_, e) => { if (!_host.Dispatcher.CheckAccess()) foreign.Add(e.PropertyName); };
+        int changes = 0;
+        service.CheckNowCommand.CanExecuteChanged += (_, _) => { changes++; if (!_host.Dispatcher.CheckAccess()) foreign.Add("CheckNowCommand"); };
+        try
+        {
+            await _host.Run(() => service.StartBackgroundCheck(TimeSpan.FromMilliseconds(20))).WaitAsync(TimeSpan.FromSeconds(20));
+            Assert.Empty(foreign);
+            Assert.True(changes >= 2, "la recherche a commencé puis fini");
+        }
+        finally { System.IO.Directory.Delete(dir, true); }
+    }
+
+    sealed class Offline : System.Net.Http.HttpMessageHandler
+    {
+        protected override System.Threading.Tasks.Task<System.Net.Http.HttpResponseMessage> SendAsync(System.Net.Http.HttpRequestMessage request, System.Threading.CancellationToken cancellationToken) =>
+            throw new System.Net.Http.HttpRequestException("hors ligne");
+    }
+
+    sealed class NoSignature : ISignatureVerifier { public SignatureInfo Verify(string path) => new(SignatureState.NotSigned); }
+    sealed class NoApplier : IUpdateApplier { public void Launch(UpdatePlan plan) => throw new InvalidOperationException("rien ne doit être installé"); }
+
+    [Fact]
     public void WithoutANewVersionThePanelIsFoldedAndOnlyTheSearchButtonShows()
     {
         _host.Reset();

@@ -70,9 +70,11 @@ public sealed class UpdateApplier : IUpdateApplier
         $failed = Join-Path $WorkDir 'update.failed'
         $pending = Join-Path $WorkDir 'update.pending'
         $rejected = Join-Path $WorkDir 'update.rejected'
+        $touched = $false      # l'installateur a été lancé : le dossier d'installation a pu changer, et la sauvegarde est complète
         $installed = $false
         $started = $null
-        function Log([string]$text) { Add-Content -Path $log -Value ('{0:s} {1}' -f (Get-Date), $text) -Encoding UTF8 }
+        # Un journal impossible à écrire (disque plein) ne doit jamais empêcher la restauration ni la relance
+        function Log([string]$text) { try { Add-Content -Path $log -Value ('{0:s} {1}' -f (Get-Date), $text) -Encoding UTF8 } catch { } }
         function Copy-Tree([string]$from, [string]$to) {
             & robocopy.exe $from $to /MIR /R:2 /W:1 /NFL /NDL /NJH /NJS /NP | Out-Null
             if ($LASTEXITCODE -ge 8) { throw "robocopy a échoué (code $LASTEXITCODE)" }
@@ -93,6 +95,7 @@ public sealed class UpdateApplier : IUpdateApplier
                 if ($actual -ne $ExpectedSha256) { throw 'L''installateur a changé depuis sa vérification : installation refusée' }
             }
             Log 'Lancement de l''installateur'
+            $touched = $true
             # Mise à jour silencieuse : les tâches démarrage avec Windows et raccourci du Bureau ne sont pas rejouées (le réglage de l'utilisateur reste)
             $setup = Start-Process -FilePath $Installer -ArgumentList @('/SILENT', '/SUPPRESSMSGBOXES', '/NORESTART', '/CLOSEAPPLICATIONS', '/MERGETASKS="!autostart,!desktopicon"', ('/DIR="{0}"' -f $InstallDir), ('/LOG="{0}"' -f (Join-Path $WorkDir 'installer.log'))) -Wait -PassThru
             if ($setup.ExitCode -ne 0) { throw "L'installateur a échoué (code $($setup.ExitCode))" }
@@ -114,14 +117,16 @@ public sealed class UpdateApplier : IUpdateApplier
             Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue
         }
         catch {
-            Log "ÉCHEC : $_"
+            $reason = "$_"
+            Log "ÉCHEC : $reason"
             try {
                 if ($started -and -not $started.HasExited) { Log 'Arrêt de la nouvelle version'; Stop-Process -Id $started.Id -Force -ErrorAction SilentlyContinue; $started.WaitForExit(10000) | Out-Null }
-                if (Test-Path $backup) { Log 'Restauration de la sauvegarde'; Copy-Tree $backup $InstallDir }
+                # Rien n'a été installé : ne surtout pas recopier une sauvegarde incomplète, ou celle d'un échec plus ancien, sur une installation intacte
+                if ($touched) { Log 'Restauration de la sauvegarde'; Copy-Tree $backup $InstallDir; Remove-Item $backup -Recurse -Force -ErrorAction SilentlyContinue }
             } catch { Log "Restauration impossible : $_" }
             Remove-Item $pending -Force -ErrorAction SilentlyContinue
-            if ($installed -and $Tag) { Set-Content -Path $rejected -Value $Tag -Encoding UTF8 }
-            Set-Content -Path $failed -Value "$_" -Encoding UTF8
+            if ($installed -and $Tag) { try { Set-Content -Path $rejected -Value $Tag -Encoding UTF8 } catch { Log "Marqueur non écrit : $_" } }
+            try { Set-Content -Path $failed -Value $reason -Encoding UTF8 } catch { Log "Marqueur non écrit : $_" }
             Start-Process -FilePath $Exe -ErrorAction SilentlyContinue
         }
         """;
