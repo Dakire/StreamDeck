@@ -614,6 +614,34 @@ public class WebNotificationWatcherTests
     }
 
     [Fact]
+    public async Task APageThatCouldNotBeCreatedIsRetriedUntilItsCountIsRead()
+    {
+        using var site = new Site(_ => "<html><head><title>(4) Boîte</title></head></html>");
+        _host.Reset(ConfigFor(site.Port));
+        var seen = new List<(string, int?)>();
+        var watcher = NewWatcher(TitleProvider(site.Port), seen);
+        var real = watcher.EnvironmentSource;
+        int calls = 0;
+        // 0x8007139F : le processus du navigateur se ferme au moment où la page est demandée
+        watcher.EnvironmentSource = () => ++calls <= 2 ? throw System.Runtime.InteropServices.Marshal.GetExceptionForHR(unchecked((int)0x8007139F))! : real();
+        try
+        {
+            watcher.Start(new HashSet<string>());
+            await WaitFor(() => Has(seen, 4));
+            Assert.True(calls >= 3);
+            lock (seen) Assert.Null(seen[0].Item2);                                                    // compteur annoncé inconnu pendant la panne
+        }
+        finally { await watcher.StopAsync(); }
+    }
+
+    [Fact]
+    public void RetriesSlowDownAndNeverStop()
+    {
+        Assert.Equal(new[] { 1.0, 2, 4, 8 }, Enumerable.Range(1, 4).Select(n => WebNotificationWatcher.OpenRetryDelay(n).TotalSeconds));
+        Assert.Equal(TimeSpan.FromMinutes(30), WebNotificationWatcher.OpenRetryDelay(5000));
+    }
+
+    [Fact]
     public async Task RemovingTheButtonStopsTheWatchAndReportsUnknown()
     {
         using var site = new Site(_ => "<html><head><title>(2) x</title></head></html>");

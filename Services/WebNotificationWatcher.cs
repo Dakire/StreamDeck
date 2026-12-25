@@ -44,6 +44,8 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         public bool Closed { get; set; }
         public bool Suspended { get; set; }
         public int Generation { get; set; }
+        /// <summary>Ouvertures ratées de suite (0 dès qu'une page s'ouvre).</summary>
+        public int OpenFailures { get; set; }
         /// <summary>Prochaine renavigation vers l'adresse de départ quand la page est restée hors du service (connexion faite depuis ailleurs).</summary>
         public long NextRenavigateAt { get; set; }
         public TimeSpan RenavigateDelay { get; set; } = FirstRenavigateDelay;
@@ -51,6 +53,13 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
 
     /// <summary>Attente avant de retenter l'adresse de départ d'un service dont le compteur reste inconnu ; elle double jusqu'à <see cref="MaxRenavigateDelay"/>.</summary>
     internal static readonly TimeSpan FirstRenavigateDelay = TimeSpan.FromMinutes(2), MaxRenavigateDelay = TimeSpan.FromMinutes(30);
+
+    /// <summary>Attente avant de rouvrir une page qui n'a pas pu être créée : 1 s, puis le double à chaque échec, au plus <see cref="MaxRenavigateDelay"/>.</summary>
+    internal static TimeSpan OpenRetryDelay(int failures) =>
+        TimeSpan.FromSeconds(Math.Min(Math.Pow(2, Math.Max(0, failures - 1)), MaxRenavigateDelay.TotalSeconds));
+
+    /// <summary>Environnement WebView2 des pages cachées, partagé avec les pages visibles (remplacé par les tests pour simuler une panne).</summary>
+    internal Func<Task<CoreWebView2Environment>> EnvironmentSource { get; set; } = Controls.WebWidgetView.GetEnvironment;
 
     readonly DeckDocument _doc;
     readonly NotificationProviders _providers;
@@ -173,7 +182,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         int generation = ++session.Generation;
         try
         {
-            var environment = await Controls.WebWidgetView.GetEnvironment();
+            var environment = await EnvironmentSource();
             if (session.Closed || generation != session.Generation) return;
             var controller = await environment.CreateCoreWebView2ControllerAsync(Host().Handle);
             if (session.Closed || generation != session.Generation) { controller.Close(); return; }
@@ -185,6 +194,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
             if (session.Closed || generation != session.Generation) return;
             Log.Info($"Notifications : suivi de {session.Provider.Name} ({session.Provider.StartUrl.Host}, mode {session.Provider.Mode}{(session.ObserverInstalled ? ", observateur" : "")})");
             controller.CoreWebView2.Navigate(session.Provider.StartUrl.AbsoluteUri);
+            session.OpenFailures = 0;
             if (_background) _ = ApplyBackgroundAsync(session);
             if (session.Provider.ScriptInterval is { } interval && !session.ObserverInstalled)
             {
@@ -196,7 +206,10 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         catch (Exception ex) when (ex is WebView2RuntimeNotFoundException or COMException or InvalidOperationException or ArgumentException or IOException or UnauthorizedAccessException or ObjectDisposedException)
         {
             Log.Warn($"Notifications : {session.Provider.Name} indisponible ({ex.Message})");
+            if (session.Closed || generation != session.Generation) return;
             if (!session.Reported) Report(session, new BadgeReading(null, false));      // sinon on garde la dernière valeur connue
+            // Panne souvent passagère (0x8007139F : le navigateur se fermait avec la dernière page) : sans nouvel essai, le badge resterait vide jusqu'au redémarrage
+            if (ex is not WebView2RuntimeNotFoundException) _ = ReopenLaterAsync(session, OpenRetryDelay(++session.OpenFailures));
         }
     }
 
@@ -257,7 +270,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
             // Une panne du processus graphique ou d'un utilitaire se répare seule : seules celles du navigateur et du rendu demandent une nouvelle page
             if (a.ProcessFailedKind is CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited
                 or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive or CoreWebView2ProcessFailedKind.FrameRenderProcessExited)
-                _ = ReopenLaterAsync(session);
+                _ = ReopenLaterAsync(session, RetryDelay);
         };
         core.NewWindowRequested += newWindow;
         core.DownloadStarting += download;
@@ -353,10 +366,10 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
         }
     }
 
-    async Task ReopenLaterAsync(Session session)
+    async Task ReopenLaterAsync(Session session, TimeSpan delay)
     {
         int generation = session.Generation;
-        await Task.Delay(RetryDelay);
+        await Task.Delay(delay);
         await _ui.InvokeAsync(() =>
         {
             if (session.Closed || generation != session.Generation || !_sessions.ContainsKey(session.Provider.Id)) return;

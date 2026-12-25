@@ -7,6 +7,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 ### Corrigé
 - **Raccourci clavier global refusé** : l'inspecteur du bouton affiche la raison (déjà utilisé par un autre bouton ou par une autre application).
   Avant, la notification y renvoyait mais la raison n'était écrite que dans le journal.
+- **Badges de notifications** : une page de service qui n'a pas pu s'ouvrir est réessayée (après 1 s, puis de plus en plus rarement).
+  Avant, son badge restait vide jusqu'au redémarrage de StreamDak.
 
 ### Modifié
 - Code : enregistrement des raccourcis globaux sorti de `MainViewModel` (`Core/Hotkeys/GlobalHotkeyRegistry`),
