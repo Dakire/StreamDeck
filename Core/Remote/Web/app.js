@@ -27,7 +27,10 @@ async function send(command) {
 }
 
 // La touche réagit au doigt sans attendre le PC ; sa réponse remplace ce signe
-async function press(e, id) {
+const RebondMs = 150, taps = new Map();   // bouton -> instant du dernier appui
+async function press(e, id, at) {
+  if (at - (taps.get(id) ?? -Infinity) < RebondMs) return;   // rebond du doigt : mesuré ici, car le réseau peut regrouper deux vrais appuis
+  taps.set(id, at);
   navigator.vibrate?.(12);
   e.classList.add('envoi');
   await send({ do: 'press', n: id });
@@ -58,7 +61,7 @@ function build(tile) {
   if (isButton) {
     e.type = 'button';
     e.setAttribute('aria-label', tile.name);
-    e.addEventListener('click', () => press(e, tile.id));
+    e.addEventListener('click', event => press(e, tile.id, event.timeStamp));
   } else e.classList.add('widget');
   if (tile.dimmed) e.classList.add('terne');
   if (tile.titleMode === 'top') e.classList.add('haut');

@@ -105,6 +105,24 @@ public partial class MainViewModel
         return alpha >= 255 ? $"#{c.R:x2}{c.G:x2}{c.B:x2}" : $"#{c.R:x2}{c.G:x2}{c.B:x2}{alpha:x2}";
     }
 
+    /// <summary>Attente maximale d'un appui du téléphone derrière l'exécution précédente du même bouton.</summary>
+    const int RemoteQueueMs = 400;
+
+    /// <summary>
+    /// Appui du téléphone. Le réseau peut livrer ensemble deux appuis espacés sur l'écran (volume + tapoté) : l'écart se mesure donc sur le téléphone (app.js), pas à
+    /// l'arrivée, et un appui attend la fin d'une exécution brève au lieu d'être perdu. Derrière une action longue, il est ignoré comme sur le deck.
+    /// </summary>
+    async System.Threading.Tasks.Task RunRemoteTileAsync(DeckTileViewModel tile)
+    {
+        var button = tile.Button;
+        long limit = Environment.TickCount64 + RemoteQueueMs;
+        while (tile.InFlight && Environment.TickCount64 < limit) await System.Threading.Tasks.Task.Delay(15);
+        // Pendant l'attente, la page a pu changer (la case montre un autre bouton) ou l'édition s'ouvrir
+        if (!ReferenceEquals(tile.Button, button) || RemoteBlocked != null) return;
+        tile.LastRunTick = long.MinValue / 2;
+        await RunTileAsync(tile);
+    }
+
     /// <summary>
     /// Demande du téléphone, sur le thread d'interface : le même chemin qu'un doigt sur le deck (garde contre le double appui, bascules, retour visuel).
     /// false si elle ne vise rien d'affiché, ou si le deck est occupé.
@@ -116,7 +134,7 @@ public partial class MainViewModel
         {
             case RemoteCommandKind.Press:
                 if (Tiles.OfType<DeckTileViewModel>().FirstOrDefault(t => t.Button is { } b && RemoteId(b) == command.Number) is not { } tile) return false;
-                tile.Click.Execute(null);
+                if (tile.Button!.IsFolder) tile.Click.Execute(null); else _ = RunRemoteTileAsync(tile);
                 return true;
             case RemoteCommandKind.Page:
                 if (Tabs.FirstOrDefault(t => t.Index == command.Number) is not { } tab) return false;   // une page masquée n'a pas d'onglet

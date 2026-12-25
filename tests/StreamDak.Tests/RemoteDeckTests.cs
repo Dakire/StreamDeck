@@ -98,6 +98,19 @@ public class RemoteDeckTests
     }
 
     [Fact]
+    public async Task TapsDeliveredTogetherByTheNetworkAllCount()
+    {
+        var vm = Deck();
+        int copy = View(vm).Tiles[0].Id;
+        var sim = (StreamDak.Actions.SimulatedPlatform)_host.Run(() => _host.Engine.Context.Platform.Keyboard);
+        int Sent() => _host.Run(() => sim.Log.Count(l => l.Contains("ctrl+c", StringComparison.OrdinalIgnoreCase)));
+        int before = Sent();
+        _host.Run(() => { for (int i = 0; i < 3; i++) Assert.True(vm.RemoteExecute(new RemoteCommand(RemoteCommandKind.Press, copy, null))); });
+        for (int i = 0; i < 200 && Sent() < before + 3; i++) await Task.Delay(20);
+        Assert.Equal(before + 3, Sent());
+    }
+
+    [Fact]
     public void FoldersAndProfilesFollowTheDeck()
     {
         var vm = Deck();

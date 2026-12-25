@@ -4,6 +4,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Corrigé
+- **Appuis rapides perdus depuis le téléphone** (volume tapoté, par exemple) : deux appuis que le réseau livre ensemble comptent maintenant tous les deux.
+- **Journal** : une intégration dont le logiciel est fermé n'y répète plus le même avertissement chaque minute.
+
 ## [2.1.1] — 2026-12-25
 
 ### Modifié
