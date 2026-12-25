@@ -29,7 +29,14 @@ public sealed class DpapiSecretStore : ISecretStore
     {
         lock (_gate)
         {
-            var protectedValue = Load().GetValueOrDefault(key);
+            Dictionary<string, string> all;
+            try { all = Load(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warn("Magasin de secrets inaccessible pour l'instant : " + ex.Message);   // rien n'est retenu : relu à la prochaine demande
+                return null;
+            }
+            var protectedValue = all.GetValueOrDefault(key);
             if (protectedValue == null) return null;
             try { return Encoding.UTF8.GetString(ProtectedData.Unprotect(Convert.FromBase64String(protectedValue), Entropy, DataProtectionScope.CurrentUser)); }
             catch (Exception ex) when (ex is CryptographicException or FormatException)
@@ -49,21 +56,22 @@ public sealed class DpapiSecretStore : ISecretStore
             if (string.IsNullOrEmpty(value)) all.Remove(key);
             else all[key] = Convert.ToBase64String(ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Entropy, DataProtectionScope.CurrentUser));
             Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-            var tmp = _path + ".tmp";
-            File.WriteAllText(tmp, JsonSerializer.Serialize(all), new UTF8Encoding(false));
-            if (File.Exists(_path)) File.Replace(tmp, _path, null);
-            else File.Move(tmp, _path);
+            AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(all));
         }
     }
 
+    /// <summary>
+    /// Contenu du fichier. Inaccessible (tenu par un autre programme) : l'erreur remonte et rien n'est gardé en mémoire, sinon l'écriture suivante
+    /// remplacerait tous les secrets par un seul. Abîmé : ignoré, l'écriture suivante repart de zéro.
+    /// </summary>
     Dictionary<string, string> Load()
     {
         if (_cache != null) return _cache;
         try
         {
-            _cache = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(_path)) ?? new() : new();
+            _cache = File.Exists(_path) ? JsonSerializer.Deserialize<Dictionary<string, string>>(AtomicFile.ReadAllText(_path)) ?? new() : new();
         }
-        catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+        catch (JsonException ex)
         {
             Log.Warn("Magasin de secrets illisible, ignoré : " + ex.Message);
             _cache = new();

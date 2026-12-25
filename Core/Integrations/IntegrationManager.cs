@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -59,7 +60,13 @@ public sealed class IntegrationManager : IDisposable
     /// <summary>Secret renouvelé par l'intégration : enregistré chiffré ; l'empreinte de la boucle suit, pour qu'il ne relance pas la connexion qui vient de l'obtenir.</summary>
     void OnSecretRotated(IIntegration integration, string field, string value)
     {
-        _secrets.Set(SecretKey(integration.Id, field), value);
+        try { _secrets.Set(SecretKey(integration.Id, field), value); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // La connexion en cours continue avec le nouveau jeton ; au prochain démarrage il faudra peut-être se reconnecter
+            Log.Error($"{integration.Name} : jeton renouvelé mais pas enregistré", ex);
+            return;
+        }
         lock (_gate)
         {
             if (!_disposed && _runners.TryGetValue(integration.Id, out var runner) && IsEnabled(integration.Id))
@@ -114,7 +121,14 @@ public sealed class IntegrationManager : IDisposable
                 var key = values.Keys.FirstOrDefault(k => string.Equals(k, field.Key, StringComparison.OrdinalIgnoreCase));
                 if (key == null) continue;
                 if (!string.IsNullOrEmpty(values[key]) && string.IsNullOrEmpty(_secrets.Get(SecretKey(integration.Id, field.Key))))
-                    _secrets.Set(SecretKey(integration.Id, field.Key), values[key]);
+                {
+                    try { _secrets.Set(SecretKey(integration.Id, field.Key), values[key]); }
+                    catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+                    {
+                        Log.Error($"{integration.Name} : secret laissé dans config.json, magasin inaccessible (réessayé au prochain démarrage)", ex);
+                        continue;
+                    }
+                }
                 moved.Add((integration.Id, key));
             }
         }

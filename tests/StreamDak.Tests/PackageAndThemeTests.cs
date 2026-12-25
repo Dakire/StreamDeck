@@ -52,6 +52,18 @@ public class PackageTests
     }
 
     [Fact]
+    public void AnIconCutShortByAnInterruptedWriteIsRepairedByTheNextImport()
+    {
+        using var dir = new TempConfigDir();
+        var png = TinyPng(7);
+        var path = IconStore.Resolve(IconStore.StoreBytes(png))!;
+        File.WriteAllBytes(path, png[..(png.Length / 2)]);
+        IconStore.StoreBytes(png);
+        Assert.Equal(png, File.ReadAllBytes(path));
+        Assert.False(File.Exists(path + ".tmp"));
+    }
+
+    [Fact]
     public void ProfileRoundTripsWithItsImagesAndCountsRiskyActions()
     {
         using var dir = new TempConfigDir();

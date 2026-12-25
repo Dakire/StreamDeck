@@ -53,6 +53,24 @@ public sealed class SecretStoreTests : System.IDisposable
     }
 
     [Fact]
+    public void AFileHeldByAnotherProgramNeverCostsTheOtherSecrets()
+    {
+        var first = new DpapiSecretStore(_dir);
+        first.Set("a", "1");
+        first.Set("b", "2");
+
+        var store = new DpapiSecretStore(_dir);
+        using (File.Open(Path.Combine(_dir, "secrets.dat"), FileMode.Open, FileAccess.Read, FileShare.None))   // antivirus, sauvegarde…
+        {
+            Assert.Null(store.Get("a"));
+            Assert.Throws<IOException>(() => store.Set("c", "3"));                                             // dit, plutôt que d'écraser le fichier
+        }
+        store.Set("c", "3");
+        var reread = new DpapiSecretStore(_dir);
+        Assert.Equal(("1", "2", "3"), (reread.Get("a"), reread.Get("b"), reread.Get("c")));
+    }
+
+    [Fact]
     public void SecretsEncryptedBeforeTheRenameStillDecrypt()
     {
         // secrets.dat écrit par TouchDeck : l'entropie DPAPI d'origine ne doit jamais changer avec le nom du produit

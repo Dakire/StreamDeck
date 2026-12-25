@@ -64,7 +64,7 @@ public sealed class PluginTrust
     {
         foreach (var (name, hash) in plugins) _trusted[name] = hash.ToUpperInvariant();
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
-        File.WriteAllText(_path, JsonSerializer.Serialize(_trusted.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(p => p.Key, p => p.Value), Json), new UTF8Encoding(false));
+        AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_trusted.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(p => p.Key, p => p.Value), Json));
         FileExists = true;
     }
 

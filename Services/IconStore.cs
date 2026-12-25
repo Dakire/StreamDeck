@@ -157,7 +157,8 @@ public static class IconStore
         var name = NameOf(png);
         Directory.CreateDirectory(ConfigStore.IconsDir);
         var path = Path.Combine(ConfigStore.IconsDir, name);
-        if (!File.Exists(path)) File.WriteAllBytes(path, png);
+        // Même nom, taille différente : reste d'une écriture interrompue, réparé par le nouvel import (le nom est l'empreinte du contenu)
+        if (!File.Exists(path) || new FileInfo(path).Length != png.Length) AtomicFile.WriteAllBytes(path, png);
         Cache.TryRemove(name, out _);
         foreach (var key in Sized.Keys.Where(k => k.Item1 == name)) Sized.TryRemove(key, out _);
         return name;

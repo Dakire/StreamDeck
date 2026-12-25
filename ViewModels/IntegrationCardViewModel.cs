@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Threading;
@@ -132,8 +133,19 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     {
         _commitTimer.Stop();
         if (_pending.Count == 0) return;
-        foreach (var field in _pending.Where(f => f.IsSecret)) _secrets.Set(IntegrationManager.SecretKey(_integration.Id, field.Field.Key), field.Text);
+        var unsaved = new List<IntegrationFieldViewModel>();
+        foreach (var field in _pending.Where(f => f.IsSecret))
+        {
+            try { _secrets.Set(IntegrationManager.SecretKey(_integration.Id, field.Field.Key), field.Text); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Error($"{Name} : secret non enregistré", ex);
+                TestResult = "Non enregistré : le fichier des secrets est tenu par un autre programme. Modifie le champ à nouveau pour réessayer.";
+                unsaved.Add(field);   // repris au prochain enregistrement
+            }
+        }
         _pending.Clear();
+        _pending.UnionWith(unsaved);
         Save();
         _manager.ApplyAll();   // un secret modifié ne change pas le document : on relit explicitement
     }

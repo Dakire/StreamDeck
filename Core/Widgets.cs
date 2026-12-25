@@ -287,7 +287,7 @@ public static class ImportedWebHosts
         try
         {
             System.IO.Directory.CreateDirectory(ConfigStore.Dir);
-            System.IO.File.WriteAllText(FilePath, System.Text.Json.JsonSerializer.Serialize(hosts.OrderBy(h => h, StringComparer.Ordinal).ToList()));
+            AtomicFile.WriteAllText(FilePath, System.Text.Json.JsonSerializer.Serialize(hosts.OrderBy(h => h, StringComparer.Ordinal).ToList()));
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException)
         {

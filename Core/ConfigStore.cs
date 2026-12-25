@@ -101,7 +101,7 @@ public static class ConfigStore
         {
             // Première lecture d'un ancien fichier : copie intacte avant toute réécriture
             // Au mieux : la migration continue même si la copie échoue, mais l'échec est consigné
-            try { if (!File.Exists(LegacyBackupPath)) File.WriteAllText(LegacyBackupPath, text); }
+            try { if (!File.Exists(LegacyBackupPath)) AtomicFile.WriteAllText(LegacyBackupPath, text); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Copie de l'ancien fichier impossible avant migration", ex); }
             Save(cfg);
         }
@@ -142,11 +142,8 @@ public static class ConfigStore
             Directory.CreateDirectory(Dir);
             // Le fichier a déjà ce contenu : pas d'écriture, donc pas de remplacement de fichier ni de rechargement à chaud déclenché
             if (HasSameContent(json)) { Volatile.Write(ref _lastWrittenHash, Hash(json)); return; }
-            var tmp = FilePath + ".tmp";
-            File.WriteAllText(tmp, json, new UTF8Encoding(false));
-            Volatile.Write(ref _lastWrittenHash, Hash(json));
-            if (File.Exists(FilePath)) File.Replace(tmp, FilePath, null);
-            else File.Move(tmp, FilePath);
+            Volatile.Write(ref _lastWrittenHash, Hash(json));   // avant le remplacement : la surveillance du fichier peut réagir aussitôt
+            AtomicFile.WriteAllText(FilePath, json);
         }
     }
 
@@ -196,7 +193,7 @@ public static class ConfigStore
             int n = 0;
             do { path = Path.Combine(BackupsDir, $"config-{DateTime.Now:yyyyMMdd-HHmmss-fff}-{n++:00}.json"); }
             while (File.Exists(path));
-            File.WriteAllText(path, json, new UTF8Encoding(false));
+            AtomicFile.WriteAllText(path, json);
             PruneBackups(LimitOf(cfg));
             return path;
         }
