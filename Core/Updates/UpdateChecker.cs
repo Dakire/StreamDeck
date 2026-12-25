@@ -140,6 +140,15 @@ public sealed class UpdateChecker
         return now.AddHours(1);
     }
 
+    /// <summary>Version déjà repérée par la dernière vérification, sans réseau ; null si la réponse gardée manque, concerne un autre dépôt ou canal, ou n'annonce rien de neuf.</summary>
+    public static UpdateCheck? Known(SemVer current, UpdateSettings settings, UpdateState state)
+    {
+        if (settings.Repository is not { } repo || state.CachedBody == null) return null;
+        if (state.ETagChannel != (settings.Beta ? "beta" : "stable") || !string.Equals(state.ETagRepo, $"{repo.Owner}/{repo.Repo}", StringComparison.OrdinalIgnoreCase)) return null;
+        var result = Evaluate(current, settings, repo, state.CachedBody, fromCache: true);
+        return result.Status == UpdateStatus.Available ? result : null;
+    }
+
     /// <summary>true si une vérification automatique est due : jamais faite, ou faite il y a plus de <paramref name="interval"/>.</summary>
     public static bool IsDue(UpdateState state, DateTime utcNow, TimeSpan interval) =>
         state.LastCheckUtc is not { } last || utcNow - last >= interval || last > utcNow.AddMinutes(5);   // horloge reculée : on revérifie

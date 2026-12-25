@@ -39,7 +39,9 @@ public sealed class AppWindows : IAppWindows
     }
 
     /// <inheritdoc/>
-    public void OpenSettings(string? section = null)
+    public void OpenSettings(string? section = null) => LongTask.Run("Ouverture des paramètres", () => ShowSettings(section));
+
+    void ShowSettings(string? section)
     {
         if (_settings == null)
         {

@@ -1086,6 +1086,46 @@ public sealed class UpdateServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task AVersionAlreadyFoundIsStillAnnouncedAfterARestartWithoutANewRequest()
+    {
+        var github = Github();
+        var respond = github.Respond;
+        github.Respond = r => { var reply = respond(r); reply.Headers.ETag ??= new System.Net.Http.Headers.EntityTagHeaderValue("\"v\"", isWeak: true); return reply; };
+        await Create(github: github).Service.CheckAsync(manual: false);
+        int asked = github.Requests.Count;
+
+        var again = Create(github: github).Service;                                  // même dossier : l'application relancée
+        await again.CheckAsync(manual: false);
+        Assert.True(again.HasUpdate);
+        Assert.Equal("1.4.0", again.NewVersionText);
+        again.Ignore();
+        var ignored = Create(github: github).Service;
+        await ignored.CheckAsync(manual: false);
+        Assert.False(ignored.HasUpdate);                                             // ignorée : toujours ignorée
+        var installed = Create(github: github, current: "1.4.0").Service;
+        await installed.CheckAsync(manual: false);
+        Assert.False(installed.HasUpdate);                                           // installée depuis
+        Assert.Equal(asked, github.Requests.Count);
+    }
+
+    [Fact]
+    public async Task ADeckLeftOpenChecksAgainTheNextDayAndStopsWithTheApplication()
+    {
+        var (service, _, _, _, github) = Create();
+        int Asked() { lock (github.Requests) return github.Requests.Count(r => r.Url.Host == "api.github.com"); }
+        async Task Until(int count) { for (int i = 0; i < 500 && Asked() < count; i++) await Task.Delay(10); }
+        var loop = service.StartBackgroundCheck(TimeSpan.Zero, TimeSpan.FromMilliseconds(10));
+        await Until(1);
+        await Task.Delay(150);
+        Assert.Equal(1, Asked());                                                   // toujours une requête par jour
+        _now = _now.AddHours(25);
+        await Until(2);
+        Assert.Equal(2, Asked());
+        service.Dispose();
+        await loop.WaitAsync(TimeSpan.FromSeconds(5));
+    }
+
+    [Fact]
     public async Task AFailingViewNeverLeavesTheServiceBusy()
     {
         var (service, _, _, _, github) = Create();

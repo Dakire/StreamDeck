@@ -50,6 +50,9 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     /// <summary>Attente après le démarrage avant la vérification automatique (le démarrage n'est jamais ralenti).</summary>
     public static readonly TimeSpan StartupDelay = TimeSpan.FromSeconds(20);
 
+    /// <summary>Période à laquelle une application restée ouverte regarde si la vérification du jour est due.</summary>
+    public static readonly TimeSpan RecheckPeriod = TimeSpan.FromHours(1);
+
     readonly UpdateEnvironment _env;
     readonly UpdateChecker _checker;
     readonly UpdateDownloader _downloader;
@@ -61,6 +64,8 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     UpdateSettings _settings;
     UpdateState _state;
     CancellationTokenSource? _download;
+    readonly CancellationTokenSource _stop = new();
+    string? _lastError;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdate), nameof(NewVersionText), nameof(Notes), nameof(ShowDetails))] ReleaseInfo? _release;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasUpdate), nameof(ShowDetails))] bool _ignored;
@@ -135,7 +140,13 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     /// </summary>
     public async Task CheckAsync(bool manual, CancellationToken cancellation = default)
     {
-        if (!manual && (!_settings.AutoCheck || !IsConfigured || !UpdateChecker.IsDue(_state, _utcNow(), AutoInterval))) return;
+        if (!manual && (!_settings.AutoCheck || !IsConfigured)) return;
+        if (!manual && !UpdateChecker.IsDue(_state, _utcNow(), AutoInterval))
+        {
+            // Relancée le même jour : la version déjà repérée reste annoncée, sans nouvelle requête
+            if (Release == null && _busy.CurrentCount > 0 && UpdateChecker.Known(_env.Current, _settings, _state) is { } known) ShowAvailable(known);
+            return;
+        }
         if (!await _busy.WaitAsync(0, cancellation)) return;   // une vérification ou une installation tourne déjà
         try
         {
@@ -147,10 +158,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             switch (result.Status)
             {
                 case UpdateStatus.Available:
-                    Release = result.Release;
-                    Ignored = _state.IgnoredVersion != null && string.Equals(_state.IgnoredVersion, result.Release!.Tag, StringComparison.OrdinalIgnoreCase);
-                    Dismissed = false;
-                    StatusText = Ignored ? $"La version {NewVersionText} est ignorée." : $"Version {NewVersionText} disponible (tu as la {CurrentVersionText}).";
+                    ShowAvailable(result);
                     break;
                 case UpdateStatus.UpToDate:
                     Release = null;
@@ -162,9 +170,11 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
                 default:
                     if (manual) ErrorText = result.Message ?? "La vérification a échoué.";
                     StatusText = manual ? "" : StatusText;
-                    Log.Warn("Mises à jour : " + result.Message);
-                    break;
+                    if (manual || result.Message != _lastError) Log.Warn("Mises à jour : " + result.Message);   // hors ligne : une ligne, pas une par heure
+                    _lastError = result.Message;
+                    return;
             }
+            _lastError = null;
         }
         finally
         {
@@ -173,19 +183,33 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         }
     }
 
+    void ShowAvailable(UpdateCheck result)
+    {
+        Release = result.Release;
+        Ignored = _state.IgnoredVersion != null && string.Equals(_state.IgnoredVersion, result.Release!.Tag, StringComparison.OrdinalIgnoreCase);
+        Dismissed = false;
+        StatusText = Ignored ? $"La version {NewVersionText} est ignorée." : $"Version {NewVersionText} disponible (tu as la {CurrentVersionText}).";
+    }
+
     /// <summary>
     /// Lance la vérification automatique après <see cref="StartupDelay"/>, sans jamais lever : le démarrage n'est pas ralenti. À appeler sur le thread d'interface :
-    /// la suite y revient, car les propriétés et la commande modifiées sont liées à la fenêtre des paramètres. Rend la tâche (les tests l'attendent).
+    /// la suite y revient, car les propriétés et la commande modifiées sont liées à la fenêtre des paramètres. Rend la tâche (les tests l'attendent). Avec <paramref name="every"/>, recommence à cet intervalle jusqu'à l'arrêt : un deck
+    /// allumé des semaines apprend aussi qu'une version est sortie (la limite d'une requête par jour reste).
     /// </summary>
-    public Task StartBackgroundCheck(TimeSpan? delay = null) => CheckLaterAsync(delay ?? StartupDelay);
+    public async Task StartBackgroundCheck(TimeSpan? delay = null, TimeSpan? every = null)
+    {
+        await CheckLaterAsync(delay ?? StartupDelay);
+        while (every is { } wait && !_stop.IsCancellationRequested) await CheckLaterAsync(wait);
+    }
 
     async Task CheckLaterAsync(TimeSpan delay)
     {
         try
         {
-            await Task.Delay(delay);
-            await CheckAsync(manual: false);
+            await Task.Delay(delay, _stop.Token);
+            await CheckAsync(manual: false, _stop.Token);
         }
+        catch (OperationCanceledException) when (_stop.IsCancellationRequested) { /* arrêt de l'application */ }
         catch (Exception ex) { Log.Warn($"Mises à jour : vérification automatique abandonnée ({ex.Message})"); }
     }
 
@@ -273,7 +297,8 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             }
 
             ProgressText = "Installation : l'application va se fermer puis se relancer…";
-            _applier.Launch(new UpdatePlan(installer, _env.AppDir.TrimEnd('\\'), _env.ExePath, _env.ProcessId, _env.WorkDir, sha256, release.Tag));
+            var plan = new UpdatePlan(installer, _env.AppDir.TrimEnd('\\'), _env.ExePath, _env.ProcessId, _env.WorkDir, sha256, release.Tag);
+            await Task.Run(() => _applier.Launch(plan));   // démarrer PowerShell peut prendre plusieurs secondes (antivirus) : l'interface ne se fige pas
             launched = true;
         }
         catch (OperationCanceledException) { ErrorText = "Téléchargement annulé : il reprendra où il en était."; }
@@ -342,6 +367,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     /// <summary>Annule un téléchargement en cours et libère le verrou (arrêt de l'application).</summary>
     public void Dispose()
     {
+        _stop.Cancel();   // pas libéré : la boucle de vérification lit encore son jeton
         try { _download?.Cancel(); }
         catch (ObjectDisposedException) { /* déjà terminé */ }
         _busy.Dispose();

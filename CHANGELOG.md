@@ -4,6 +4,11 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Corrigé
+- **Mises à jour jamais signalées** sur un deck laissé allumé : la recherche automatique se fait maintenant chaque jour, plus seulement au démarrage. Une version déjà repérée reste
+  annoncée si tu relances StreamDak dans la journée.
+- **Interface figée** quelques secondes au moment d'installer une mise à jour.
+
 ## [2.1.2] — 2026-12-25
 
 ### Corrigé

@@ -70,7 +70,7 @@ public partial class App : Application
         void WatchVisibility() => _watchdog?.SetBackground(!MainWindow.IsVisible || MainWindow.WindowState == WindowState.Minimized);
         MainWindow.IsVisibleChanged += (_, _) => WatchVisibility();
         MainWindow.StateChanged += (_, _) => WatchVisibility();
-        if (!options.Simulate) _ = _services.GetRequiredService<UpdateService>().StartBackgroundCheck();
+        if (!options.Simulate) _ = _services.GetRequiredService<UpdateService>().StartBackgroundCheck(every: UpdateService.RecheckPeriod);
         Dispatcher.BeginInvoke(ReportPreviousCrash, DispatcherPriority.ApplicationIdle);   // une fois par jour au plus, 20 s après le démarrage, désactivable
         // « StreamDak.exe --edit » ouvre aussi l'éditeur au lancement
         if (options.OpenEditor)

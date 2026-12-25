@@ -26,7 +26,7 @@ Télécharge `StreamDak-<version>-self-contained-Setup.exe` (runtime .NET inclus
 [Releases](https://github.com/Dakire/StreamDeck/releases). Dossier au choix, raccourcis Bureau et menu Démarrer, lancement avec Windows en option, mise à jour sur place,
 désinstallation propre ; **tes profils restent dans `%AppData%\StreamDak`**, jamais dans le dossier d'installation. Détails, choix d'Inno Setup, signature : [Installation](docs/INSTALLATION.md).
 Paramètres › **Mises à jour** : *Rechercher des mises à jour*, notes de version, *Installer maintenant* / *Plus tard* / *Ignorer cette version*, canal bêta, vérification
-automatique (une fois par jour, désactivable). Rien ne s'installe sans ton accord ; le fichier téléchargé est vérifié (SHA-256 de `checksums.txt`, signature) avant d'être lancé.
+automatique (une fois par jour, même si StreamDak reste ouvert ; désactivable). Rien ne s'installe sans ton accord ; le fichier téléchargé est vérifié (SHA-256 de `checksums.txt`, signature) avant d'être lancé.
 Une mise à jour ne recoche ni le lancement avec Windows ni le raccourci du Bureau que tu as retirés. Si la nouvelle version n'affiche pas le deck dans les 90 s,
 l'ancienne est remise en place et relancée, et cette version n'est plus proposée (seule la suivante le sera).
 
