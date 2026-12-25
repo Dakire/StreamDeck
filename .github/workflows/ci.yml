@@ -1,21 +1,31 @@
-# Compilation et tests à chaque poussée et demande de fusion.
+# Compilation et tests à chaque poussée et demande de fusion. Les tests sont répartis sur cinq machines ; une fois par semaine (et à la demande),
+# toute la suite passe dans un seul processus, seule façon de voir un test qui dépend d'un autre.
 name: ci
 
 on:
   push:
     branches: [ main ]
   pull_request:
+  schedule:
+    - cron: '17 4 * * 1'
+  workflow_dispatch:
 
 permissions:
   contents: read
 
+# Une nouvelle poussée sur une demande de fusion arrête l'exécution devenue inutile ; sur main, chaque commit garde son résultat (release.yml le lit)
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.event_name == 'pull_request' && github.ref || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
 jobs:
-  test:
+  build:
     runs-on: windows-latest
-    timeout-minutes: 45
-    env:
-      DOTNET_NOLOGO: true
-      DOTNET_CLI_TELEMETRY_OPTOUT: true
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
@@ -23,11 +33,64 @@ jobs:
           global-json-file: global.json
       - name: Compilation (avertissements = erreurs)
         run: dotnet build -c Release --nologo
-      - name: Tests
-        run: dotnet test tests/StreamDak.Tests -c Release --nologo
       - name: Vulnérabilités des dépendances
         shell: pwsh
         run: |
           $out = dotnet list StreamDak.csproj package --vulnerable --include-transitive 2>&1 | Out-String
           Write-Host $out
           if ($out -match 'has the following vulnerable packages') { throw 'Dépendance vulnérable' }
+
+  tests:
+    if: github.event_name == 'push' || github.event_name == 'pull_request'
+    runs-on: windows-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # Première lettre des classes de tests ; « reste » prend tout ce que les autres parts ne prennent pas : aucun test ne peut être oublié
+        part: [ 'A B C D', 'E F G H I J K L', 'M N O P Q R S', 'Web', 'reste' ]
+    name: tests (${{ matrix.part }})
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Tests
+        shell: pwsh
+        env:
+          PART: ${{ matrix.part }}
+        run: |
+          $prefix = 'FullyQualifiedName{0}~StreamDak.Tests.{1}'
+          $filter = if ($env:PART -eq 'reste') {
+            ('A B C D E F G H I J K L M N O P Q R S Web' -split ' ' | ForEach-Object { $prefix -f '!', $_ }) -join '&'
+          } else {
+            ($env:PART -split ' ' | ForEach-Object { $prefix -f '', $_ }) -join '|'
+          }
+          dotnet test tests/StreamDak.Tests -c Release --nologo --filter $filter
+
+  tests-en-un-bloc:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Tests
+        run: dotnet test tests/StreamDak.Tests -c Release --nologo
+
+  # Résultat d'ensemble, sous le nom du travail unique d'avant : lu par release.yml et par d'éventuelles règles de branche
+  test:
+    if: always() && (github.event_name == 'push' || github.event_name == 'pull_request')
+    needs: [ build, tests ]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Toutes les parties sont vertes
+        env:
+          BUILD: ${{ needs.build.result }}
+          TESTS: ${{ needs.tests.result }}
+        run: |
+          echo "compilation : $BUILD ; tests : $TESTS"
+          [ "$BUILD" = success ] && [ "$TESTS" = success ]

@@ -11,7 +11,7 @@ Dernière publiée : **2.0.5** (25 décembre 2026).
    git push origin v2.0.5        # v2.1.0-beta.1 : publiée comme pré-version (canal bêta)
    ```
 
-Le workflow `.github/workflows/release.yml` (sur un tag `vX.Y.Z` ou `vX.Y.Z-préversion`) compile, lance les tests, construit les deux installateurs avec Inno Setup,
+Le workflow `.github/workflows/release.yml` (sur un tag `vX.Y.Z` ou `vX.Y.Z-préversion`) compile, lance les tests (sauf si la CI de `main` les a déjà passés sur ce commit), construit les deux installateurs avec Inno Setup,
 calcule les SHA-256 (`checksums.txt`, relus et recontrôlés), puis crée la release avec ces fichiers :
 
 | Fichier | Rôle |

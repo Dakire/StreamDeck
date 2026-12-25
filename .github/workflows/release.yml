@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: write
+  actions: read
 
 concurrency:
   group: release-${{ github.ref }}
@@ -58,7 +59,21 @@ jobs:
           if (-not $dlib) { throw 'Azure.CodeSigning.Dlib.dll introuvable dans le paquet' }
           "TRUSTED_SIGNING_DLIB=$($dlib.FullName)" >> $env:GITHUB_ENV
 
-      # Tests, publication des deux variantes, installateurs (signés si le compte est configuré), artifacts/installer/checksums.txt (SHA-256)
+      # Les tests ne sont pas refaits si la CI de main les a déjà passés sur ce commit exact ; sans résultat vert, ils sont lancés ici
+      - name: Tests déjà passés sur ce commit ?
+        id: ci
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $sha = git rev-parse HEAD
+          $runs = gh api "repos/$env:GITHUB_REPOSITORY/actions/workflows/ci.yml/runs?head_sha=$sha&event=push&branch=main&status=success" --jq '.total_count'
+          $green = ($LASTEXITCODE -eq 0) -and ("$runs" -match '^[1-9]\d*$')
+          Write-Host "Commit $sha, CI verte sur main : $green"
+          "green=$($green.ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+          exit 0
+
+      # Tests (si besoin), publication des deux variantes, installateurs (signés si le compte est configuré), artifacts/installer/checksums.txt (SHA-256)
       - name: Construire (tests, installateurs, sommes SHA-256)
         shell: pwsh
         env:
@@ -69,8 +84,8 @@ jobs:
           AZURE_CLIENT_ID: ${{ secrets.AZURE_CLIENT_ID }}
           AZURE_CLIENT_SECRET: ${{ secrets.AZURE_CLIENT_SECRET }}
         run: |
-          if ($env:TRUSTED_SIGNING_ACCOUNT) { ./build.ps1 -Version '${{ steps.version.outputs.version }}' -Sign }
-          else { ./build.ps1 -Version '${{ steps.version.outputs.version }}' }
+          $options = @{ Version = '${{ steps.version.outputs.version }}'; SkipTests = ('${{ steps.ci.outputs.green }}' -eq 'true'); Sign = [bool]$env:TRUSTED_SIGNING_ACCOUNT }
+          ./build.ps1 @options
 
       - name: Contrôler les sommes
         shell: pwsh
