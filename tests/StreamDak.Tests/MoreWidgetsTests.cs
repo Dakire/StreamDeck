@@ -136,6 +136,31 @@ public class MoreWidgetsTests
             ScriptAction.Describe(new ScriptResult(true, 2, "début", "Avertissement\nAccès refusé"))).Message);
 
     [Fact]
+    public void AScriptThatLeavesAProgramOpenEndsWithoutWaitingForIt()
+    {
+        var bat = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "streamdak-" + Guid.NewGuid().ToString("N") + ".bat");
+        // Le programme lancé hérite de la sortie du script et la garde ouverte une dizaine de secondes après sa fin
+        System.IO.File.WriteAllText(bat, "@echo off\r\necho lance\r\nstart \"\" /b ping -n 11 127.0.0.1\r\nexit /b 0\r\n");
+        try
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            var result = WindowsPlatform.Create().Launcher.RunScriptObserved(bat, null, TimeSpan.FromSeconds(8));
+            Assert.True(result.Finished);
+            Assert.Equal(0, result.ExitCode);
+            Assert.StartsWith("lance", result.Output);
+            Assert.True(clock.Elapsed < TimeSpan.FromSeconds(6), $"attendu {clock.Elapsed.TotalSeconds:0.0} s");
+        }
+        finally { System.IO.File.Delete(bat); }
+    }
+
+    [Fact]
+    public void AccentsWrittenByAScriptAreReadCorrectly()
+    {
+        var result = WindowsPlatform.Create().Launcher.RunScriptObserved("Write-Output ('t' + [char]0xE9 + 'l' + [char]0xE9)", null, TimeSpan.FromSeconds(20));
+        Assert.Equal("t\u00e9l\u00e9", result.Output.Trim());
+    }
+
+    [Fact]
     public void ARealPowerShellCommandIsObservedWithItsExitCode()
     {
         var platform = WindowsPlatform.Create().Launcher;

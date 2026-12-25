@@ -59,16 +59,29 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
     public ScriptResult RunScriptObserved(string scriptOrCommand, string? arguments, TimeSpan wait)
     {
         var launch = ScriptCommand.Build(scriptOrCommand, arguments);
-        var psi = new ProcessStartInfo(launch.FileName) { CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };
+        var psi = new ProcessStartInfo(launch.FileName)
+        {
+            CreateNoWindow = true, UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true,
+            // La console cachée du script écrit dans la page de codes OEM de Windows (850 en français) : lue en UTF-8, « é » deviendrait illisible
+            StandardOutputEncoding = OemEncoding.Value, StandardErrorEncoding = OemEncoding.Value,
+        };
         foreach (var argument in launch.Arguments) psi.ArgumentList.Add(argument);
         var output = new TailBuffer();
         var error = new TailBuffer();
         var process = new Process { StartInfo = psi, EnableRaisingEvents = true };
-        int handedOff = 0;
-        // Toujours lu jusqu'au bout (un tuyau plein bloquerait le script) ; libéré à la fin du script s'il dure plus que l'observation
-        process.OutputDataReceived += (_, e) => { if (e.Data != null) output.Add(e.Data); };
-        process.ErrorDataReceived += (_, e) => { if (e.Data != null) error.Add(e.Data); };
-        process.Exited += (_, _) => { if (System.Threading.Volatile.Read(ref handedOff) == 1) process.Dispose(); };
+        // Trois fins à voir passer : le script et ses deux sorties. Un programme que le script laisse ouvert hérite des sorties et les garde ouvertes :
+        // elles sont lues jusqu'au bout en arrière-plan (un tuyau plein ou fermé le gênerait), mais l'action ne l'attend pas.
+        using var closed = new System.Threading.CountdownEvent(2);
+        int remaining = 4;   // script, sortie, erreurs, et cette méthode
+        void Release() { if (System.Threading.Interlocked.Decrement(ref remaining) == 0) process.Dispose(); }
+        void Closed()
+        {
+            try { closed.Signal(); } catch (ObjectDisposedException) { /* l'action est déjà rendue */ }
+            Release();
+        }
+        process.OutputDataReceived += (_, e) => { if (e.Data != null) output.Add(e.Data); else Closed(); };
+        process.ErrorDataReceived += (_, e) => { if (e.Data != null) error.Add(e.Data); else Closed(); };
+        process.Exited += (_, _) => Release();
         try
         {
             process.Start();
@@ -80,17 +93,27 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
             process.Dispose();
             throw;
         }
+        ScriptResult result;
         if (process.WaitForExit(wait))
         {
-            process.WaitForExit();   // fin des lectures asynchrones
-            var finished = new ScriptResult(true, process.ExitCode, output.Text, error.Text);
-            process.Dispose();
-            return finished;
+            closed.Wait(OutputGrace);   // les dernières lignes arrivent juste après la fin du script
+            result = new ScriptResult(true, process.ExitCode, output.Text, error.Text);
         }
-        System.Threading.Volatile.Write(ref handedOff, 1);
-        if (process.HasExited) process.Dispose();
-        return new ScriptResult(false, 0, output.Text, error.Text);
+        else result = new ScriptResult(false, 0, output.Text, error.Text);
+        Release();
+        return result;
     }
+
+    /// <summary>Attente des dernières lignes après la fin du script ; au-delà, un programme resté ouvert tient encore les sorties.</summary>
+    static readonly TimeSpan OutputGrace = TimeSpan.FromMilliseconds(700);
+
+    static readonly Lazy<System.Text.Encoding> OemEncoding = new(() =>
+    {
+        try { return System.Text.CodePagesEncodingProvider.Instance.GetEncoding((int)GetOEMCP()) ?? System.Text.Encoding.UTF8; }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException) { return System.Text.Encoding.UTF8; }
+    });
+
+    [System.Runtime.InteropServices.DllImport("kernel32.dll")] static extern uint GetOEMCP();
 
     /// <summary>Dernières lignes reçues (20 au plus, 4 000 caractères chacune) : un script bavard ne remplit pas la mémoire.</summary>
     sealed class TailBuffer
