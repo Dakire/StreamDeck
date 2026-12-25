@@ -4,6 +4,10 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+- **Interface allégée** : touches et pastilles en aplat (plus de dégradés), coins plus nets, traits remplacés par des différences de ton sur le deck, le dock, le mode édition et les
+  paramètres. En thème clair, les touches grises deviennent des surfaces claires. En contraste élevé, les traits restent francs. Aucune cible tactile ne change de taille.
+
 ## [2.0.5] — 2026-12-25
 
 ### Modifié
