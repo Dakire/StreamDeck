@@ -9,7 +9,7 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 [hidden] { display: none !important; }
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; scroll-padding-block-end: calc(8rem + env(safe-area-inset-bottom)); }   /* une touche ciblée au clavier ne reste pas derrière la barre des pages */
 body {
   margin: 0; background: var(--window); color: var(--text); overflow-wrap: break-word;
   font: 1rem/1.35 system-ui, sans-serif; -webkit-tap-highlight-color: transparent;
