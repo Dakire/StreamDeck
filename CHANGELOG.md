@@ -6,6 +6,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ### Corrigé
 - **Appuis rapides perdus depuis le téléphone** (volume tapoté, par exemple) : deux appuis que le réseau livre ensemble comptent maintenant tous les deux.
+- **Téléphone figé, suite** : la page vérifie toutes les 3 secondes qu'elle est bien reliée au PC, et se reconnecte dès que le réseau revient.
 - **Journal** : une intégration dont le logiciel est fermé n'y répète plus le même avertissement chaque minute.
 
 ## [2.1.1] — 2026-12-25

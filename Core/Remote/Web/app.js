@@ -4,7 +4,7 @@
 
 const $ = id => document.getElementById(id);
 const tiles = new Map();     // clé de case -> { element, json }
-let view = null, stream = null, retry = 0, silence = 0, messageTimer = 0, lastStatus = '';
+let view = null, stream = null, retry = 0, silence = 0, starting = 0, messageTimer = 0, lastStatus = '';
 
 function say(text, isError = false, delay = 4000) {
   clearTimeout(messageTimer);
@@ -205,6 +205,7 @@ async function pair(code) {
 
 function close() {
   clearTimeout(retry);
+  retry = 0;
   clearTimeout(silence);
   stream?.close();
   stream = null;
@@ -218,6 +219,7 @@ function alive() {
 
 async function start() {
   close();
+  starting++;
   try {
     const reply = await fetch('/api/etat', { cache: 'no-store', signal: AbortSignal.timeout?.(8000) });
     if (reply.status === 401) return showPairing();
@@ -225,9 +227,10 @@ async function start() {
     render(await reply.json());
   } catch {
     say('Connexion au PC perdue, nouvel essai…', true, 0);
+    clearTimeout(retry);
     retry = setTimeout(start, 2500);
     return;
-  }
+  } finally { starting--; }
   if (document.hidden) return;
   close();
   const mine = stream = new EventSource('/api/flux');
@@ -237,6 +240,10 @@ async function start() {
   mine.onmessage = e => { if (stream === mine) { alive(); render(JSON.parse(e.data)); } };
   mine.onerror = () => { if (stream === mine) { close(); retry = setTimeout(start, 1000); } };   // révoqué ou coupé : start() fait la différence
 }
+
+// Filet : une page visible sans flux, ni essai en cours, ni essai prévu resterait figée sans rien dire
+setInterval(() => { if (!document.hidden && !$('deck').hidden && !stream && !retry && !starting) start(); }, 3000);
+window.addEventListener('online', () => { if (!document.hidden && !$('deck').hidden && !starting) start(); });
 
 // Conseil montré jusqu'à ce qu'il soit masqué ; ce choix est la seule chose gardée par la page
 const tip = 'conseil-certificat';
