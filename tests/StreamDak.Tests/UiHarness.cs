@@ -129,6 +129,8 @@ public sealed class WpfHost : IDisposable
             root.Arrange(new Rect(0, 0, width, height));
             root.UpdateLayout();
             Dispatcher.Invoke(() => { }, DispatcherPriority.Background);
+            // WPF-UI ne colore ces boutons qu'à l'événement Loaded, jamais levé hors écran : ils resteraient noirs sur les rendus sombres
+            foreach (var b in Descendants<Wpf.Ui.Controls.TitleBarButton>(root)) b.RenderButtonsForeground = b.ButtonsForeground;
             root.UpdateLayout();
             var rtb = new RenderTargetBitmap((int)width, (int)height, 96, 96, PixelFormats.Pbgra32);
             rtb.Render(root);

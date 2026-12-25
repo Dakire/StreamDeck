@@ -21,7 +21,7 @@ public class SettingsCloseTests
     public void TheCleanupVisitsEachElementOfTheSettingsWindowOnce()
     {
         _host.Reset();
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         _host.Render(win, "settings-close", 1100, 900);   // arbre visuel complet, comme une fenêtre affichée
         _host.Run(() =>
         {
@@ -36,7 +36,7 @@ public class SettingsCloseTests
     public void ClosingTheRenderedSettingsWindowTakesWellUnderASecond()
     {
         _host.Reset();
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         _host.Render(win, "settings-close-timing", 1100, 900);
         long ms = _host.Run(() =>
         {

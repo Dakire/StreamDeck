@@ -24,6 +24,15 @@
       <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Margin" Value="0,0,0,4"/>
     </Style>
+    <!-- Groupe de réglages dans une section, plus marqué que le libellé d'un champ -->
+    <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource TextSubtitle}">
+      <Setter Property="Margin" Value="0,14,0,6"/>
+    </Style>
+    <!-- Aide sous un réglage : 12 px (11 px dans l'inspecteur, plus dense) -->
+    <Style x:Key="SettingsHint" TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
+      <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+      <Setter Property="Margin" Value="2,2,0,4"/>
+    </Style>
     <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
       <Setter Property="MinHeight" Value="36"/>
       <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
@@ -47,7 +56,7 @@
       <ui:TitleBar.Icon><ui:ImageIcon Source="{StaticResource StreamDakLogo}"/></ui:TitleBar.Icon>
     </ui:TitleBar>
 
-    <!-- Navigation (AUDIT-3 3.4) : recherche qui filtre les sections, liste des sections à gauche (36 px), réglages à droite -->
+    <!-- Navigation (AUDIT-3 3.4, ADR 0043) : liste des sections à gauche (36 px), la section choisie à droite ; la recherche affiche toutes celles qu'elle trouve -->
     <Grid Grid.Row="1">
       <Grid.ColumnDefinitions>
         <ColumnDefinition Width="230"/>
@@ -55,25 +64,47 @@
       </Grid.ColumnDefinitions>
       <DockPanel Grid.Column="0" Margin="16,8,4,16">
         <ui:TextBox DockPanel.Dock="Top" x:Name="SearchBox" Style="{StaticResource EditorInput}" PlaceholderText="Rechercher un réglage"
-                    Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" AutomationProperties.Name="Rechercher un réglage" Margin="0,0,0,8"
+                    Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True" AutomationProperties.Name="Rechercher un réglage" ToolTip="Ctrl + F" Margin="0,0,0,8"
                     Text="{Binding SettingsSearch, UpdateSourceTrigger=PropertyChanged}"/>
-        <TextBlock DockPanel.Dock="Top" Text="Aucun réglage ne correspond." Style="{StaticResource EditorHint}" Margin="6,2,0,6"
+        <TextBlock DockPanel.Dock="Top" Text="Aucun réglage ne correspond." Style="{StaticResource SettingsHint}" Margin="6,2,0,6"
                    Visibility="{Binding NoSectionFound, Converter={StaticResource BoolVis}}"/>
-        <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectionChanged="OnSectionSelected" Background="Transparent" BorderThickness="0"
+        <ListBox x:Name="SectionList" ItemsSource="{Binding Sections}" SelectedItem="{Binding SelectedSection, Mode=TwoWay}" SelectionChanged="OnSectionSelected" Background="Transparent" BorderThickness="0"
                  AutomationProperties.Name="Sections des paramètres" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
           <ListBox.ItemContainerStyle>
             <Style TargetType="ListBoxItem" BasedOn="{StaticResource {x:Type ListBoxItem}}">
               <Setter Property="MinHeight" Value="36"/>
-              <Setter Property="Padding" Value="10,0"/>
+              <Setter Property="Margin" Value="0,0,0,2"/>
+              <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
               <Setter Property="AutomationProperties.Name" Value="{Binding Title}"/>
               <Setter Property="Visibility" Value="{Binding IsVisible, Converter={StaticResource BoolVis}}"/>
+              <!-- Section choisie : fond ton sur ton et trait d'accent, comme les Paramètres de Windows 11 ; le texte et l'icône gardent leur contraste -->
+              <Setter Property="Template">
+                <Setter.Value>
+                  <ControlTemplate TargetType="ListBoxItem">
+                    <Border x:Name="Body" Background="Transparent" CornerRadius="8" MinHeight="{TemplateBinding MinHeight}">
+                      <Grid>
+                        <Border x:Name="Mark" Width="3" Height="18" CornerRadius="1.5" HorizontalAlignment="Left" VerticalAlignment="Center" Background="{DynamicResource DeckAccentText}" Visibility="Collapsed"/>
+                        <ContentPresenter x:Name="Entry" Margin="12,0,10,0" VerticalAlignment="Center"/>
+                      </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                      <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource DeckSurface}"/></Trigger>
+                      <Trigger Property="IsSelected" Value="True">
+                        <Setter TargetName="Body" Property="Background" Value="{DynamicResource DeckSurfaceHi}"/>
+                        <Setter TargetName="Mark" Property="Visibility" Value="Visible"/>
+                        <Setter TargetName="Entry" Property="TextElement.FontWeight" Value="SemiBold"/>
+                      </Trigger>
+                    </ControlTemplate.Triggers>
+                  </ControlTemplate>
+                </Setter.Value>
+              </Setter>
             </Style>
           </ListBox.ItemContainerStyle>
           <ListBox.ItemTemplate>
             <DataTemplate DataType="{x:Type vm:SettingsSectionViewModel}">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
                 <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="18" Margin="0,0,10,0" Foreground="{DynamicResource DeckDim}"/>
-                <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                <TextBlock Text="{Binding Title}" Foreground="{DynamicResource DeckText}" FontSize="{StaticResource FontSizeBody}" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
               </StackPanel>
             </DataTemplate>
           </ListBox.ItemTemplate>
@@ -84,10 +115,10 @@
       <StackPanel x:Name="CardsPanel" Margin="12,8,28,28" MaxWidth="760">
 
         <!-- Apparence -->
-        <Border Style="{StaticResource SettingsCard}" Tag="appearance" Visibility="{Binding [appearance].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="appearance" Visibility="{Binding [appearance].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Apparence" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Text="Thème" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
+            <TextBlock Text="Thème" Style="{StaticResource GroupTitle}" Margin="0,6,0,6"/>
             <ItemsControl ItemsSource="{Binding ThemeEditor.Cards}" Style="{StaticResource ChipWrap}">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:ThemeCardViewModel}">
@@ -112,7 +143,43 @@
               </ItemsControl.ItemTemplate>
             </ItemsControl>
 
-            <TextBlock Text="Couleurs" Style="{StaticResource EditorCaption}" Margin="0,10,0,6"/>
+            <TextBlock Text="Aperçu en direct" Style="{StaticResource GroupTitle}"/>
+            <Border Background="{DynamicResource DeckWindow}" CornerRadius="10" Padding="8">
+              <ItemsControl ItemsSource="{Binding ThemeEditor.Preview}" Focusable="False" IsHitTestVisible="False">
+                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                  <DataTemplate>
+                    <!-- Corps de la touche dessiné par la case, comme dans le deck -->
+                    <Border Height="104" Margin="4" CornerRadius="12" Background="{Binding Background}" BorderBrush="{Binding Border}" BorderThickness="1">
+                      <controls:TileFace Face="{Binding}" CornerRadius="12"/>
+                    </Border>
+                  </DataTemplate>
+                </ItemsControl.ItemTemplate>
+              </ItemsControl>
+            </Border>
+            <Border Background="{DynamicResource DeckStatusBg}" BorderBrush="{DynamicResource DeckStatusLine}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,8,0,0"
+                    Visibility="{Binding ThemeEditor.HasWarnings, Converter={StaticResource BoolVis}}" AutomationProperties.LiveSetting="Polite">
+              <StackPanel>
+                <TextBlock Text="Contraste insuffisant" FontWeight="SemiBold" Foreground="{DynamicResource DeckStatusText}"/>
+                <TextBlock Text="{Binding ThemeEditor.Warnings}" TextWrapping="Wrap" Foreground="{DynamicResource DeckStatusText}" FontSize="{StaticResource FontSizeCaption}"/>
+              </StackPanel>
+            </Border>
+            <ui:ToggleSwitch Content="Réduire les animations" IsChecked="{Binding ReduceMotion, Mode=TwoWay}" Margin="0,6,0,0"
+                             AutomationProperties.Name="Réduire les animations"/>
+            <TextBlock Style="{StaticResource SettingsHint}" Text="Windows demande déjà de supprimer les animations : StreamDak en tient compte."
+                       Visibility="{Binding SystemReducesMotion, Converter={StaticResource BoolVis}}"/>
+            <ui:ToggleSwitch Content="Garder les emojis tels quels (au lieu des icônes Fluent)" IsChecked="{Binding EmojiIcons, Mode=TwoWay}"/>
+            <ui:ToggleSwitch Content="Couleur de fond personnalisée (sinon effet Mica)" IsChecked="{Binding CustomBackground, Mode=TwoWay}"/>
+            <StackPanel Visibility="{Binding CustomBackground, Converter={StaticResource BoolVis}}">
+              <ui:TextBox Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="#RRGGBB"
+                          AutomationProperties.Name="Couleur de fond du deck en hexadécimal"/>
+              <TextBlock Text="{Binding BackgroundError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" Margin="2,6,0,0"
+                         AutomationProperties.LiveSetting="Assertive"/>
+            </StackPanel>
+            <!-- Couleurs du thème : repliées, le choix d'un thème suffit le plus souvent -->
+            <Expander Margin="0,10,0,0" Header="Personnaliser les couleurs du thème" AutomationProperties.Name="Personnaliser les couleurs du thème"
+                      FocusVisualStyle="{StaticResource DeckFocusVisual}" IsExpanded="{Binding ThemeEditor.AnyCustom, Mode=OneTime}">
+              <StackPanel Margin="0,6,0,0">
             <ItemsControl ItemsSource="{Binding ThemeEditor.Colors}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type vm:ThemeColorViewModel}">
@@ -149,78 +216,16 @@
             </ItemsControl>
             <ui:Button Content="Tout réinitialiser" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ThemeEditor.ResetAllCommand}" Style="{StaticResource EditorChip}" MinHeight="40"
                        Visibility="{Binding ThemeEditor.AnyCustom, Converter={StaticResource BoolVis}}"/>
-
-            <TextBlock Text="Aperçu en direct" Style="{StaticResource EditorCaption}" Margin="0,10,0,6"/>
-            <Border Background="{DynamicResource DeckWindow}" CornerRadius="10" Padding="8">
-              <ItemsControl ItemsSource="{Binding ThemeEditor.Preview}" Focusable="False" IsHitTestVisible="False">
-                <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Rows="1"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                  <DataTemplate><controls:TileFace Face="{Binding}" CornerRadius="12" Height="104" Margin="4"/></DataTemplate>
-                </ItemsControl.ItemTemplate>
-              </ItemsControl>
-            </Border>
-            <Border Background="{DynamicResource DeckStatusBg}" BorderBrush="{DynamicResource DeckStatusLine}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,8,0,0"
-                    Visibility="{Binding ThemeEditor.HasWarnings, Converter={StaticResource BoolVis}}" AutomationProperties.LiveSetting="Polite">
-              <StackPanel>
-                <TextBlock Text="Contraste insuffisant" FontWeight="SemiBold" Foreground="{DynamicResource DeckStatusText}"/>
-                <TextBlock Text="{Binding ThemeEditor.Warnings}" TextWrapping="Wrap" Foreground="{DynamicResource DeckStatusText}" FontSize="{StaticResource FontSizeCaption}"/>
               </StackPanel>
-            </Border>
-            <ui:ToggleSwitch Content="Réduire les animations" IsChecked="{Binding ReduceMotion, Mode=TwoWay}" Margin="0,6,0,0"
-                             AutomationProperties.Name="Réduire les animations"/>
-            <ui:ToggleSwitch Content="Mode économie" IsChecked="{Binding EconomyMode, Mode=TwoWay}" Margin="0,6,0,0"
-                             AutomationProperties.Name="Mode économie"/>
-            <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                       Text="Animations coupées, relevés des intégrations et des widgets ralentis, pages web en mémoire basse. Pour un deck qui reste allumé toute la journée sur une petite machine."/>
-            <TextBlock Style="{StaticResource EditorHint}" Text="Windows demande déjà de supprimer les animations : StreamDak en tient compte."
-                       Visibility="{Binding SystemReducesMotion, Converter={StaticResource BoolVis}}"/>
-            <ui:ToggleSwitch Content="Garder les emojis tels quels (au lieu des icônes Fluent)" IsChecked="{Binding EmojiIcons, Mode=TwoWay}"/>
-            <ui:ToggleSwitch Content="Couleur de fond personnalisée (sinon effet Mica)" IsChecked="{Binding CustomBackground, Mode=TwoWay}"/>
-            <StackPanel Visibility="{Binding CustomBackground, Converter={StaticResource BoolVis}}">
-              <ui:TextBox Text="{Binding Background, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="#RRGGBB"
-                          AutomationProperties.Name="Couleur de fond du deck en hexadécimal"/>
-              <TextBlock Text="{Binding BackgroundError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" Margin="2,6,0,0"
-                         AutomationProperties.LiveSetting="Assertive"/>
-            </StackPanel>
+            </Expander>
           </StackPanel>
         </Border>
 
         <!-- Deck -->
-        <Border Style="{StaticResource SettingsCard}" Tag="deck" Visibility="{Binding [deck].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="deck" Visibility="{Binding [deck].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
-            <TextBlock Text="Affichage du deck" Style="{StaticResource SectionTitle}"/>
-            <ui:ToggleSwitch Content="Plein écran sur l'écran du deck" IsChecked="{Binding Fullscreen, Mode=TwoWay}"/>
-            <ui:ToggleSwitch Content="Toujours au premier plan" IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"/>
-            <Grid Margin="0,10,0,0">
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <StackPanel>
-                <TextBlock Text="Colonnes (0 = auto)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
-                <ui:NumberBox Value="{Binding Columns, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                              AutomationProperties.Name="Colonnes par défaut, zéro pour automatique"/>
-              </StackPanel>
-              <StackPanel Grid.Column="2">
-                <TextBlock Text="Lignes (0 = auto)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
-                <ui:NumberBox Value="{Binding Rows, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                              AutomationProperties.Name="Lignes par défaut, zéro pour automatique"/>
-              </StackPanel>
-              <StackPanel Grid.Column="4">
-                <TextBlock Text="Espacement" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
-                <ui:NumberBox Value="{Binding Spacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="80" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                              AutomationProperties.Name="Espacement entre les boutons"/>
-              </StackPanel>
-            </Grid>
-            <TextBlock Style="{StaticResource EditorHint}"
-                       Text="Ces valeurs s'appliquent aux profils dont le format est « Automatique ». Le format propre à un profil se choisit dans l'éditeur."/>
-          </StackPanel>
-        </Border>
-
-        <!-- Périphériques -->
-        <Border Style="{StaticResource SettingsCard}" Tag="devices" Visibility="{Binding [devices].IsVisible, Converter={StaticResource BoolVis}}">
-          <StackPanel>
-            <TextBlock Text="Périphériques" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Text="Écran du deck" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
+            <TextBlock Text="Écran et grille" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Écran du deck" Style="{StaticResource GroupTitle}" Margin="0,6,0,6"/>
             <ComboBox ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen, Mode=TwoWay}" AutomationProperties.Name="Écran du deck"/>
             <Grid Margin="0,10,0,0" AutomationProperties.LiveSetting="Polite">
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
@@ -240,36 +245,263 @@
               </ui:SymbolIcon>
               <TextBlock Grid.Column="1" Text="{Binding DeviceText}" VerticalAlignment="Center" TextWrapping="Wrap"/>
             </Grid>
-            <TextBlock Text="Écrans détectés" Style="{StaticResource EditorCaption}"/>
+            <TextBlock Text="Écrans détectés" Style="{StaticResource EditorCaption}" Margin="0,10,0,4"/>
             <ItemsControl ItemsSource="{Binding Displays}" Focusable="False">
               <ItemsControl.ItemTemplate>
                 <DataTemplate><TextBlock Text="{Binding}" Margin="0,2" Foreground="{DynamicResource DeckTextSoft}"/></DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Style="{StaticResource EditorHint}"
+            <TextBlock Style="{StaticResource SettingsHint}"
                        Text="Si l'écran du deck est débranché, le deck revient sur l'écran principal ; il repart sur l'écran tactile dès qu'il est rebranché."/>
+            <TextBlock Text="Fenêtre du deck" Style="{StaticResource GroupTitle}"/>
+            <ui:ToggleSwitch Content="Plein écran sur l'écran du deck" IsChecked="{Binding Fullscreen, Mode=TwoWay}"/>
+            <ui:ToggleSwitch Content="Toujours au premier plan" IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"/>
+            <TextBlock Text="Grille" Style="{StaticResource GroupTitle}"/>
+            <Grid>
+              <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/><ColumnDefinition Width="12"/><ColumnDefinition Width="*"/>
+              </Grid.ColumnDefinitions>
+              <StackPanel>
+                <TextBlock Text="Colonnes (0 : automatique)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
+                <ui:NumberBox Value="{Binding Columns, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                              AutomationProperties.Name="Colonnes par défaut, zéro pour automatique"/>
+              </StackPanel>
+              <StackPanel Grid.Column="2">
+                <TextBlock Text="Lignes (0 : automatique)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
+                <ui:NumberBox Value="{Binding Rows, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                              AutomationProperties.Name="Lignes par défaut, zéro pour automatique"/>
+              </StackPanel>
+              <StackPanel Grid.Column="4">
+                <TextBlock Text="Espacement (pixels)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
+                <ui:NumberBox Value="{Binding Spacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="80" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                              AutomationProperties.Name="Espacement entre les boutons"/>
+              </StackPanel>
+            </Grid>
+            <TextBlock Style="{StaticResource SettingsHint}"
+                       Text="Ces valeurs s'appliquent aux profils dont le format est « Automatique ». Le format propre à un profil se choisit dans l'éditeur."/>
+          </StackPanel>
+        </Border>
+
+        <!-- Toucher -->
+        <Border Style="{StaticResource SettingsCard}" Tag="touch" Visibility="{Binding [touch].IsShown, Converter={StaticResource BoolVis}}">
+          <StackPanel>
+            <TextBlock Text="Toucher" Style="{StaticResource SectionTitle}"/>
+            <ui:ToggleSwitch Content="Balayer pour changer de page" IsChecked="{Binding SwipePagesEnabled, Mode=TwoWay}" Margin="0,8,0,0" MinHeight="36"
+                             AutomationProperties.Name="Balayer pour changer de page"/>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                       Text="Vers la gauche : page suivante ; vers la droite : page précédente. Sur une page web, qui garde son propre défilement, utilise les onglets du dock."/>
+            <ui:ToggleSwitch Content="Déplacer un bouton par appui long (hors mode édition)" IsChecked="{Binding LiftDragEnabled, Mode=TwoWay}" Margin="0,8,0,0"
+                             AutomationProperties.Name="Déplacer un bouton par appui long"/>
+            <StackPanel Visibility="{Binding LiftDragEnabled, Converter={StaticResource BoolVis}}">
+              <TextBlock Text="Durée de l'appui long (millisecondes, 300 à 1500)" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
+              <ui:NumberBox Value="{Binding LiftDelayMs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="300" Maximum="1500" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                            HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Durée de l'appui long qui soulève un bouton, en millisecondes"/>
+              <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                         Text="Le bouton se soulève : glisse-le vers une case, un dossier, un onglet de page ou la corbeille. Relâché sans glisser, il s'ouvre en modification."/>
+            </StackPanel>
+            <TextBlock Text="Pages web réglées sur « Toucher pour activer » : redeviennent inactives après (secondes, 5 à 300)" Style="{StaticResource EditorCaption}" Margin="0,14,0,6" TextWrapping="Wrap"/>
+            <ui:NumberBox Value="{Binding WebIdleSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="5" Maximum="300" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                          HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Délai sans geste avant qu'une page web en mode toucher pour activer redevienne inactive, en secondes"/>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                       Text="Les autres pages web réagissent toujours dès le premier toucher. Ce mode se choisit dans les propriétés du widget ou de la page web."/>
+          </StackPanel>
+        </Border>
+
+        <!-- Intégrations -->
+        <Border Style="{StaticResource SettingsCard}" Tag="integrations" Visibility="{Binding [integrations].IsShown, Converter={StaticResource BoolVis}}">
+          <StackPanel>
+            <TextBlock Text="Intégrations" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                       Text="Pilote d'autres logiciels depuis les touches : active ceux que tu utilises. StreamDak se reconnecte tout seul. Les mots de passe et jetons sont chiffrés pour ton compte Windows, jamais écrits dans config.json."/>
+            <ItemsControl ItemsSource="{Binding Integrations}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:IntegrationCardViewModel}">
+                  <Border BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,1,0,0" Padding="0,8,0,6" Margin="0,3,0,0" AllowDrop="True"
+                          DragEnter="OnIntegrationDragEnter" DragLeave="OnIntegrationDragLeave" DragOver="OnIntegrationDragOver" Drop="OnIntegrationDrop">
+                    <Border.Style>
+                      <Style TargetType="Border">
+                        <Style.Triggers>
+                          <Trigger Property="b:DropState.IsOver" Value="True">
+                            <Setter Property="Background" Value="{DynamicResource DeckAccentSoft}"/>
+                            <Setter Property="BorderBrush" Value="{DynamicResource DeckAccent}"/>
+                            <Setter Property="BorderThickness" Value="0,3,0,0"/>
+                          </Trigger>
+                        </Style.Triggers>
+                      </Style>
+                    </Border.Style>
+                    <StackPanel>
+                      <Grid>
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                        <!-- Poignée : glisser pour réordonner (Alt + flèches au clavier) -->
+                        <!-- Button (et non Border) : un Border focusable n'a pas de peer UI Automation, donc ni nom ni rôle pour un lecteur d'écran -->
+                        <Button x:Name="IntegrationGrip" Style="{StaticResource FlatButton}" Width="36" Height="36" Padding="0" Background="Transparent" Cursor="SizeAll"
+                                Focusable="True" IsTabStop="True" Margin="0,0,4,0"
+                                ToolTip="Glisser pour changer l'ordre (Alt + flèches au clavier)" AutomationProperties.Name="{Binding Name, StringFormat='Déplacer {0}'}"
+                                AutomationProperties.HelpText="Glisser, ou Alt avec les flèches haut et bas, pour changer l'ordre des intégrations"
+                                PreviewMouseLeftButtonDown="OnIntegrationGripDown" PreviewMouseMove="OnIntegrationGripMove" PreviewKeyDown="OnIntegrationGripKey"
+                                FocusVisualStyle="{StaticResource DeckFocusVisual}">
+                          <ui:SymbolIcon Symbol="ReOrderDotsVertical24" FontSize="18" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Button>
+                        <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Symbol}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center"/>
+                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
+                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
+                          <Grid AutomationProperties.LiveSetting="Polite">
+                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+                            <ui:SymbolIcon Symbol="{Binding StatusSymbol}" FontSize="14" Margin="0,2,6,0" VerticalAlignment="Top">
+                              <ui:SymbolIcon.Style>
+                                <!-- La couleur double l'icône et le texte, elle ne porte jamais l'état seule -->
+                                <Style TargetType="ui:SymbolIcon">
+                                  <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
+                                  <Style.Triggers>
+                                    <DataTrigger Binding="{Binding StatusSymbol}" Value="CheckmarkCircle24"><Setter Property="Foreground" Value="{DynamicResource DeckSuccess}"/></DataTrigger>
+                                    <DataTrigger Binding="{Binding StatusSymbol}" Value="ErrorCircle24"><Setter Property="Foreground" Value="{DynamicResource DeckDanger}"/></DataTrigger>
+                                  </Style.Triggers>
+                                </Style>
+                              </ui:SymbolIcon.Style>
+                            </ui:SymbolIcon>
+                            <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource DeckDim}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap"/>
+                          </Grid>
+                        </StackPanel>
+                        <ui:ToggleSwitch Grid.Column="3" IsChecked="{Binding IsEnabled, Mode=TwoWay}" OnContent="Activé" OffContent="Désactivé"
+                                         AutomationProperties.Name="{Binding Name, StringFormat='Activer {0}'}"/>
+                        <!-- Réglages repliés : ouverts à l'activation, ou par ce chevron -->
+                        <ToggleButton Grid.Column="4" IsChecked="{Binding IsExpanded, Mode=TwoWay}" Width="36" Height="36" Padding="0" Margin="8,0,0,0" Background="Transparent" BorderThickness="0"
+                                      ToolTip="Afficher ou masquer les réglages" AutomationProperties.Name="{Binding Name, StringFormat='Réglages de {0}'}" FocusVisualStyle="{StaticResource DeckFocusVisual}">
+                          <ToggleButton.Template>
+                            <ControlTemplate TargetType="ToggleButton">
+                              <Border x:Name="Body" Background="Transparent" CornerRadius="8">
+                                <ui:SymbolIcon x:Name="Chevron" Symbol="ChevronDown24" FontSize="18" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                              </Border>
+                              <ControlTemplate.Triggers>
+                                <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource DeckSurfaceHi}"/></Trigger>
+                                <Trigger Property="IsChecked" Value="True"><Setter TargetName="Chevron" Property="Symbol" Value="ChevronUp24"/></Trigger>
+                              </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                          </ToggleButton.Template>
+                        </ToggleButton>
+                      </Grid>
+                      <StackPanel Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
+                      <TextBlock Text="{Binding Help}" Style="{StaticResource SettingsHint}" Margin="0,4,0,0"/>
+                      <ItemsControl ItemsSource="{Binding Fields}" Focusable="False" Margin="0,6,0,0">
+                        <ItemsControl.ItemTemplate>
+                          <DataTemplate DataType="{x:Type vm:IntegrationFieldViewModel}">
+                            <StackPanel Margin="0,4,0,0">
+                              <TextBlock Text="{Binding Label}" Style="{StaticResource EditorCaption}" Margin="2,6,0,4"/>
+                              <ui:TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" Style="{StaticResource EditorInput}"
+                                          Visibility="{Binding IsPlain, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Label}"/>
+                              <ui:PasswordBox Password="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" MinHeight="36"
+                                              Visibility="{Binding IsSecret, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Label}"/>
+                              <TextBlock Text="{Binding Hint}" Style="{StaticResource SettingsHint}" Visibility="{Binding HasHint, Converter={StaticResource BoolVis}}"/>
+                            </StackPanel>
+                          </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                      </ItemsControl>
+                      <TextBlock Text="{Binding PairHelp}" Style="{StaticResource SettingsHint}" Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}"/>
+                      <WrapPanel Margin="0,8,0,0">
+                        <ui:Button Content="{Binding PairLabel}" Icon="{ui:SymbolIcon Link24}" Command="{Binding PairCommand}" Style="{StaticResource EditorChip}"
+                                   Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}"/>
+                        <ui:Button Content="Tester la connexion" Icon="{ui:SymbolIcon PlugConnected24}" Command="{Binding TestCommand}" Style="{StaticResource EditorChip}"/>
+                        <TextBlock Text="{Binding TestResult}" VerticalAlignment="Center" Margin="4,0,0,8" TextWrapping="Wrap" MaxWidth="460" AutomationProperties.LiveSetting="Polite"/>
+                      </WrapPanel>
+                      </StackPanel>
+                    </StackPanel>
+                  </Border>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
           </StackPanel>
         </Border>
 
         <!-- Démarrage -->
-        <Border Style="{StaticResource SettingsCard}" Tag="startup" Visibility="{Binding [startup].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="startup" Visibility="{Binding [startup].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
-            <TextBlock Text="Démarrage" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Text="Démarrage et économie" Style="{StaticResource SectionTitle}"/>
             <ui:ToggleSwitch Content="Lancer StreamDak à l'ouverture de session Windows" IsChecked="{Binding StartWithWindows, Mode=TwoWay}"/>
+            <ui:ToggleSwitch Content="Mode économie" IsChecked="{Binding EconomyMode, Mode=TwoWay}" Margin="0,6,0,0"
+                             AutomationProperties.Name="Mode économie"/>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                       Text="Animations coupées, relevés des intégrations et des widgets ralentis, pages web en mémoire basse. Pour un deck qui reste allumé toute la journée sur une petite machine."/>
+          </StackPanel>
+        </Border>
+
+        <!-- Sauvegardes -->
+        <Border Style="{StaticResource SettingsCard}" Tag="backups" Visibility="{Binding [backups].IsShown, Converter={StaticResource BoolVis}}">
+          <StackPanel>
+            <TextBlock Text="Sauvegardes" Style="{StaticResource SectionTitle}"/>
+            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8"
+                       Text="Une sauvegarde automatique est faite à chaque lancement quand la configuration a changé, et avant tout import ou restauration. Les plus anciennes sont supprimées au-delà de la limite ci-dessous."/>
+            <TextBlock Text="Sauvegardes conservées (1 à 100)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
+            <ui:NumberBox Value="{Binding BackupLimit, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="1" Maximum="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
+                          HorizontalAlignment="Left" Width="160" Margin="0,0,0,8" AutomationProperties.Name="Nombre maximal de sauvegardes conservées"/>
+            <StackPanel Margin="0,0,0,8">
+              <StackPanel.Style>
+                <Style TargetType="StackPanel">
+                  <Style.Triggers><DataTrigger Binding="{Binding BackupLimitHint}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                </Style>
+              </StackPanel.Style>
+              <TextBlock Text="{Binding BackupLimitHint}" Style="{StaticResource SettingsHint}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+              <ui:Button Content="Supprimer l'excédent" Icon="{ui:SymbolIcon Delete24}" Command="{Binding PruneExcessBackupsCommand}" Style="{StaticResource EditorChip}"/>
+            </StackPanel>
+            <WrapPanel>
+              <ui:Button Content="Exporter la configuration…" Icon="{ui:SymbolIcon ArrowExportUp24}" Command="{Binding ExportConfigCommand}" Style="{StaticResource EditorChip}"/>
+              <ui:Button Content="Importer une configuration…" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportConfigCommand}" Style="{StaticResource EditorChip}"/>
+              <ui:Button Content="Sauvegarder maintenant" Icon="{ui:SymbolIcon Save24}" Command="{Binding BackupNowCommand}" Style="{StaticResource EditorChip}"/>
+            </WrapPanel>
+            <TextBlock Text="Sauvegardes disponibles" Style="{StaticResource GroupTitle}"/>
+            <TextBlock Text="Aucune sauvegarde pour le moment.">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsHint}">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding Backups.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
+              <ItemsControl.ItemTemplate>
+                <DataTemplate DataType="{x:Type vm:BackupItemViewModel}">
+                  <Grid MinHeight="36">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+                    <TextBlock Text="{Binding Display}" VerticalAlignment="Center"/>
+                    <ui:Button Grid.Column="1" Content="Restaurer" MinHeight="36" Padding="16,0" Command="{Binding RestoreCommand}"
+                               FocusVisualStyle="{StaticResource DeckFocusVisual}" AutomationProperties.Name="{Binding Display, StringFormat='Restaurer la sauvegarde du {0}'}"/>
+                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Delete24}" MinHeight="36" MinWidth="36" Margin="6,0,0,0" Command="{Binding DeleteCommand}"
+                               FocusVisualStyle="{StaticResource DeckFocusVisual}" ToolTip="Supprimer cette sauvegarde"
+                               AutomationProperties.Name="{Binding Display, StringFormat='Supprimer la sauvegarde du {0}'}"/>
+                  </Grid>
+                </DataTemplate>
+              </ItemsControl.ItemTemplate>
+            </ItemsControl>
+            <!-- Action définitive : à part, texte en couleur d'alerte, et seulement s'il y a quelque chose à supprimer -->
+            <ui:Button Content="Supprimer toutes les sauvegardes" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteAllBackupsCommand}" Foreground="{DynamicResource DeckDanger}" Style="{StaticResource EditorChip}"
+                       Margin="0,8,0,0" Visibility="{Binding Backups.Count, Converter={StaticResource CountVis}}"/>
+            <TextBlock Text="Fichiers de configuration" Style="{StaticResource GroupTitle}"/>
+            <WrapPanel>
+              <ui:Button Content="Ouvrir le dossier de configuration" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Style="{StaticResource EditorChip}"/>
+              <ui:Button Content="Ouvrir config.json" Icon="{ui:SymbolIcon Document24}" Command="{Binding OpenConfigFileCommand}" Style="{StaticResource EditorChip}"/>
+              <ui:Button Content="Recharger depuis le disque" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReloadCommand}" Style="{StaticResource EditorChip}"/>
+            </WrapPanel>
           </StackPanel>
         </Border>
 
         <!-- Mises à jour -->
-        <Border Style="{StaticResource SettingsCard}" Tag="updates" Visibility="{Binding [updates].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="updates" Visibility="{Binding [updates].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel DataContext="{Binding Updates}">
             <TextBlock Text="Mises à jour" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8" TextWrapping="Wrap">
+            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,0,0,8" TextWrapping="Wrap">
               <Run Text="Version installée : "/><Run Text="{Binding CurrentVersionText, Mode=OneWay}" FontWeight="SemiBold"/>
               <Run Text="{Binding RepositoryText, Mode=OneWay, StringFormat=' · releases de {0} sur GitHub'}"/>
             </TextBlock>
             <ui:Button Content="Rechercher des mises à jour" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding CheckNowCommand}" MinHeight="36" HorizontalAlignment="Left"
                        AutomationProperties.Name="Rechercher des mises à jour"/>
-            <TextBlock Text="{Binding StatusText}" Margin="0,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
+            <TextBlock Text="{Binding StatusText}" Margin="0,10,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock">
+                  <Style.Triggers><DataTrigger Binding="{Binding StatusText}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
             <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" Margin="0,6,0,0" TextWrapping="Wrap" AutomationProperties.LiveSetting="Assertive">
               <TextBlock.Style>
                 <Style TargetType="TextBlock">
@@ -285,7 +517,7 @@
                 <TextBlock FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}" TextWrapping="Wrap">
                   <Run Text="Version "/><Run Text="{Binding NewVersionText, Mode=OneWay}"/><Run Text=" disponible"/>
                 </TextBlock>
-                <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap">
+                <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap">
                   <Run Text="Tu as la "/><Run Text="{Binding CurrentVersionText, Mode=OneWay}"/><Run Text="."/>
                 </TextBlock>
                 <ScrollViewer MaxHeight="260" VerticalScrollBarVisibility="Auto" Margin="0,8,0,8" Focusable="False">
@@ -327,173 +559,13 @@
 
             <ui:ToggleSwitch Content="Vérifier au démarrage (une fois par jour au plus, en arrière-plan)" IsChecked="{Binding AutoCheck, Mode=TwoWay}" Margin="0,8,0,0" MinHeight="36"/>
             <ui:ToggleSwitch Content="Canal bêta : proposer aussi les pré-versions" IsChecked="{Binding Beta, Mode=TwoWay}" MinHeight="36"/>
-            <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                       Text="Rien ne s'installe sans ton accord. Le téléchargement n'a lieu que depuis les releases GitHub du dépôt configuré (update.json), en HTTPS, et l'installateur n'est lancé que si sa somme SHA-256 correspond à celle publiée. Tes profils ne sont jamais touchés."/>
-          </StackPanel>
-        </Border>
-
-        <!-- Intégrations -->
-        <Border Style="{StaticResource SettingsCard}" Tag="integrations" Visibility="{Binding [integrations].IsVisible, Converter={StaticResource BoolVis}}">
-          <StackPanel>
-            <TextBlock Text="Intégrations" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8"
-                       Text="Pilote d'autres logiciels depuis les touches. StreamDak se reconnecte tout seul si le logiciel est fermé puis relancé. Les mots de passe et jetons sont chiffrés pour ton compte Windows : ils ne sont jamais écrits dans config.json."/>
-            <ItemsControl ItemsSource="{Binding Integrations}" Focusable="False">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:IntegrationCardViewModel}">
-                  <Border BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,1,0,0" Padding="0,8,0,6" Margin="0,3,0,0" AllowDrop="True"
-                          DragEnter="OnIntegrationDragEnter" DragLeave="OnIntegrationDragLeave" DragOver="OnIntegrationDragOver" Drop="OnIntegrationDrop">
-                    <Border.Style>
-                      <Style TargetType="Border">
-                        <Style.Triggers>
-                          <Trigger Property="b:DropState.IsOver" Value="True">
-                            <Setter Property="Background" Value="{DynamicResource DeckAccentSoft}"/>
-                            <Setter Property="BorderBrush" Value="{DynamicResource DeckAccent}"/>
-                            <Setter Property="BorderThickness" Value="0,3,0,0"/>
-                          </Trigger>
-                        </Style.Triggers>
-                      </Style>
-                    </Border.Style>
-                    <StackPanel>
-                      <Grid>
-                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                        <!-- Poignée : glisser pour réordonner (Alt + flèches au clavier) -->
-                        <!-- Button (et non Border) : un Border focusable n'a pas de peer UI Automation, donc ni nom ni rôle pour un lecteur d'écran -->
-                        <Button x:Name="IntegrationGrip" Style="{StaticResource FlatButton}" Width="36" Height="36" Padding="0" Background="Transparent" Cursor="SizeAll"
-                                Focusable="True" IsTabStop="True" Margin="0,0,4,0"
-                                ToolTip="Glisser pour changer l'ordre (Alt + flèches au clavier)" AutomationProperties.Name="{Binding Name, StringFormat='Déplacer {0}'}"
-                                AutomationProperties.HelpText="Glisser, ou Alt avec les flèches haut et bas, pour changer l'ordre des intégrations"
-                                PreviewMouseLeftButtonDown="OnIntegrationGripDown" PreviewMouseMove="OnIntegrationGripMove" PreviewKeyDown="OnIntegrationGripKey"
-                                FocusVisualStyle="{StaticResource DeckFocusVisual}">
-                          <ui:SymbolIcon Symbol="ReOrderDotsVertical24" FontSize="18" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                        </Button>
-                        <ui:SymbolIcon Grid.Column="1" Symbol="{Binding Symbol}" FontSize="22" Margin="0,0,10,0" VerticalAlignment="Center"/>
-                        <StackPanel Grid.Column="2" VerticalAlignment="Center">
-                          <TextBlock Text="{Binding Name}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}"/>
-                          <Grid AutomationProperties.LiveSetting="Polite">
-                            <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-                            <ui:SymbolIcon Symbol="{Binding StatusSymbol}" FontSize="14" Margin="0,2,6,0" Foreground="{DynamicResource DeckDim}" VerticalAlignment="Top"/>
-                            <TextBlock Grid.Column="1" Text="{Binding StatusText}" Foreground="{DynamicResource DeckDim}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap"/>
-                          </Grid>
-                        </StackPanel>
-                        <ui:ToggleSwitch Grid.Column="3" IsChecked="{Binding IsEnabled, Mode=TwoWay}" OnContent="Activé" OffContent="Désactivé"
-                                         AutomationProperties.Name="{Binding Name, StringFormat='Activer {0}'}"/>
-                      </Grid>
-                      <TextBlock Text="{Binding Help}" Style="{StaticResource EditorHint}" Margin="0,4,0,0"/>
-                      <ItemsControl ItemsSource="{Binding Fields}" Focusable="False" Margin="0,6,0,0">
-                        <ItemsControl.ItemTemplate>
-                          <DataTemplate DataType="{x:Type vm:IntegrationFieldViewModel}">
-                            <StackPanel Margin="0,4,0,0">
-                              <TextBlock Text="{Binding Label}" Style="{StaticResource EditorCaption}" Margin="2,6,0,4"/>
-                              <ui:TextBox Text="{Binding Text, UpdateSourceTrigger=LostFocus}" Style="{StaticResource EditorInput}"
-                                          Visibility="{Binding IsPlain, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Label}"/>
-                              <ui:PasswordBox Password="{Binding Text, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" MinHeight="36"
-                                              Visibility="{Binding IsSecret, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{Binding Label}"/>
-                              <TextBlock Text="{Binding Hint}" Style="{StaticResource EditorHint}" Visibility="{Binding HasHint, Converter={StaticResource BoolVis}}"/>
-                            </StackPanel>
-                          </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                      </ItemsControl>
-                      <TextBlock Text="{Binding PairHelp}" Style="{StaticResource EditorHint}" Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}"/>
-                      <WrapPanel Margin="0,8,0,0">
-                        <ui:Button Content="{Binding PairLabel}" Icon="{ui:SymbolIcon Link24}" Command="{Binding PairCommand}" Style="{StaticResource EditorChip}"
-                                   Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}"/>
-                        <ui:Button Content="Tester la connexion" Icon="{ui:SymbolIcon PlugConnected24}" Command="{Binding TestCommand}" Style="{StaticResource EditorChip}"/>
-                        <TextBlock Text="{Binding TestResult}" VerticalAlignment="Center" Margin="4,0,0,8" TextWrapping="Wrap" MaxWidth="460" AutomationProperties.LiveSetting="Polite"/>
-                      </WrapPanel>
-                    </StackPanel>
-                  </Border>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-          </StackPanel>
-        </Border>
-
-        <!-- Toucher -->
-        <Border Style="{StaticResource SettingsCard}" Tag="touch" Visibility="{Binding [touch].IsVisible, Converter={StaticResource BoolVis}}">
-          <StackPanel>
-            <TextBlock Text="Toucher" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Text="Pages web « toucher pour activer » : fin d'activation après (secondes, 5 à 300)" Style="{StaticResource EditorCaption}" Margin="0,8,0,6" TextWrapping="Wrap"/>
-            <ui:NumberBox Value="{Binding WebIdleSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="5" Maximum="300" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                          HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Délai sans geste avant qu'une page web en mode toucher pour activer redevienne inactive, en secondes"/>
-            <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                       Text="Par défaut, une page web réagit dès le premier toucher, et le balayage ne change jamais de page sur elle (onglets du dock ou bande du cadre pour en sortir). Ce délai ne concerne que les pages réglées sur « Toucher pour activer » dans les propriétés du widget ou de la page : elles redeviennent inactives après ce délai sans geste, par un toucher hors de la page, ou au changement de page."/>
-            <ui:ToggleSwitch Content="Balayer pour changer de page" IsChecked="{Binding SwipePagesEnabled, Mode=TwoWay}" Margin="0,8,0,0" MinHeight="36"
-                             AutomationProperties.Name="Balayer pour changer de page"/>
-            <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                       Text="Un balayage horizontal sur la grille passe à la page suivante (vers la gauche) ou précédente (vers la droite). Sans effet en mode édition et sur une page web, qui garde son propre défilement : utilise alors les onglets de pages du dock."/>
-            <ui:ToggleSwitch Content="Déplacer un bouton par appui long (hors mode édition)" IsChecked="{Binding LiftDragEnabled, Mode=TwoWay}" Margin="0,8,0,0"
-                             AutomationProperties.Name="Déplacer un bouton par appui long"/>
-            <StackPanel Visibility="{Binding LiftDragEnabled, Converter={StaticResource BoolVis}}">
-              <TextBlock Text="Durée de l'appui long (millisecondes, 300 à 1500)" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
-              <ui:NumberBox Value="{Binding LiftDelayMs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="300" Maximum="1500" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                            HorizontalAlignment="Left" Width="160" AutomationProperties.Name="Durée de l'appui long qui soulève un bouton, en millisecondes"/>
-              <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                         Text="Appui long sur un bouton : il se soulève, puis glisse-le vers une case, un dossier, un onglet de page ou la corbeille. Relâché sans glisser, il ouvre l'éditeur de la case. Un appui court exécute l'action."/>
-            </StackPanel>
-          </StackPanel>
-        </Border>
-
-        <!-- Sauvegardes -->
-        <Border Style="{StaticResource SettingsCard}" Tag="backups" Visibility="{Binding [backups].IsVisible, Converter={StaticResource BoolVis}}">
-          <StackPanel>
-            <TextBlock Text="Sauvegardes" Style="{StaticResource SectionTitle}"/>
-            <TextBlock Style="{StaticResource EditorHint}" Margin="0,0,0,8"
-                       Text="Une sauvegarde automatique est faite à chaque lancement quand la configuration a changé, et avant tout import ou restauration. Les plus anciennes sont supprimées au-delà de la limite ci-dessous."/>
-            <TextBlock Text="Sauvegardes conservées (1 à 100)" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
-            <ui:NumberBox Value="{Binding BackupLimit, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="1" Maximum="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline"
-                          HorizontalAlignment="Left" Width="160" Margin="0,0,0,8" AutomationProperties.Name="Nombre maximal de sauvegardes conservées"/>
-            <StackPanel Margin="0,0,0,8">
-              <StackPanel.Style>
-                <Style TargetType="StackPanel">
-                  <Style.Triggers><DataTrigger Binding="{Binding BackupLimitHint}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                </Style>
-              </StackPanel.Style>
-              <TextBlock Text="{Binding BackupLimitHint}" Style="{StaticResource EditorHint}" TextWrapping="Wrap" Margin="0,0,0,6"/>
-              <ui:Button Content="Supprimer l'excédent" Icon="{ui:SymbolIcon Delete24}" Command="{Binding PruneExcessBackupsCommand}" Style="{StaticResource EditorChip}"/>
-            </StackPanel>
-            <WrapPanel>
-              <ui:Button Content="Exporter la configuration…" Icon="{ui:SymbolIcon ArrowExportUp24}" Command="{Binding ExportConfigCommand}" Style="{StaticResource EditorChip}"/>
-              <ui:Button Content="Importer une configuration…" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportConfigCommand}" Style="{StaticResource EditorChip}"/>
-              <ui:Button Content="Sauvegarder maintenant" Icon="{ui:SymbolIcon Save24}" Command="{Binding BackupNowCommand}" Style="{StaticResource EditorChip}"/>
-            </WrapPanel>
-            <TextBlock Text="Sauvegardes automatiques" Style="{StaticResource EditorCaption}"/>
-            <TextBlock Text="Aucune sauvegarde pour le moment.">
-              <TextBlock.Style>
-                <Style TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
-                  <Setter Property="Visibility" Value="Collapsed"/>
-                  <Style.Triggers>
-                    <DataTrigger Binding="{Binding Backups.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                  </Style.Triggers>
-                </Style>
-              </TextBlock.Style>
-            </TextBlock>
-            <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
-              <ItemsControl.ItemTemplate>
-                <DataTemplate DataType="{x:Type vm:BackupItemViewModel}">
-                  <Grid MinHeight="36">
-                    <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
-                    <TextBlock Text="{Binding Display}" VerticalAlignment="Center"/>
-                    <ui:Button Grid.Column="1" Content="Restaurer" MinHeight="36" Padding="16,0" Command="{Binding RestoreCommand}"
-                               FocusVisualStyle="{StaticResource DeckFocusVisual}" AutomationProperties.Name="{Binding Display, StringFormat='Restaurer la sauvegarde du {0}'}"/>
-                    <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Delete24}" MinHeight="36" MinWidth="36" Margin="6,0,0,0" Command="{Binding DeleteCommand}"
-                               FocusVisualStyle="{StaticResource DeckFocusVisual}" ToolTip="Supprimer cette sauvegarde"
-                               AutomationProperties.Name="{Binding Display, StringFormat='Supprimer la sauvegarde du {0}'}"/>
-                  </Grid>
-                </DataTemplate>
-              </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <WrapPanel Margin="0,10,0,0">
-              <ui:Button Content="Tout supprimer" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteAllBackupsCommand}" Style="{StaticResource EditorChip}"/>
-              <ui:Button Content="Ouvrir le dossier de configuration" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Style="{StaticResource EditorChip}"/>
-              <ui:Button Content="Ouvrir config.json" Icon="{ui:SymbolIcon Document24}" Command="{Binding OpenConfigFileCommand}" Style="{StaticResource EditorChip}"/>
-              <ui:Button Content="Recharger depuis le disque" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReloadCommand}" Style="{StaticResource EditorChip}"/>
-            </WrapPanel>
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap"
+                       Text="Rien ne s'installe sans ton accord, et tes profils ne sont jamais touchés. L'installateur vient de GitHub et n'est lancé que si son empreinte (SHA-256) est celle publiée."/>
           </StackPanel>
         </Border>
 
         <!-- Raccourcis -->
-        <Border Style="{StaticResource SettingsCard}" Tag="shortcuts" Visibility="{Binding [shortcuts].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="shortcuts" Visibility="{Binding [shortcuts].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Raccourcis clavier de l'éditeur" Style="{StaticResource SectionTitle}"/>
             <ItemsControl x:Name="ShortcutList" Focusable="False" AutomationProperties.Name="Liste des raccourcis clavier">
@@ -507,18 +579,18 @@
                 </DataTemplate>
               </ItemsControl.ItemTemplate>
             </ItemsControl>
-            <TextBlock Style="{StaticResource EditorHint}" Text="Ces raccourcis ne s'appliquent jamais pendant la saisie dans un champ de texte. Dans le deck tactile, rien n'est intercepté : les raccourcis envoyés vont à l'application active."/>
+            <TextBlock Style="{StaticResource SettingsHint}" Text="Ces raccourcis ne s'appliquent jamais pendant la saisie dans un champ de texte. Dans le deck tactile, rien n'est intercepté : les raccourcis envoyés vont à l'application active."/>
           </StackPanel>
         </Border>
 
         <!-- Diagnostic -->
-        <Border Style="{StaticResource SettingsCard}" Tag="diagnostic" Visibility="{Binding [diagnostic].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="diagnostic" Visibility="{Binding [diagnostic].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="Diagnostic" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="{Binding ConsumptionText}" TextWrapping="Wrap" AutomationProperties.Name="Consommation de mémoire"/>
-            <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap" Margin="0,4,0,8"
+            <TextBlock Style="{StaticResource SettingsHint}" TextWrapping="Wrap" Margin="0,4,0,8"
                        Text="Pauses de l'interface de 200 ms ou plus, tâches longues, état des intégrations et derniers avertissements. Le texte copié ne contient aucun secret."/>
-            <TextBlock Text="Niveau du journal" Style="{StaticResource EditorCaption}" Margin="0,4,0,6"/>
+            <TextBlock Text="Niveau du journal" Style="{StaticResource GroupTitle}"/>
             <ComboBox ItemsSource="{Binding LogLevelOptions, Mode=OneTime}" SelectedIndex="{Binding LogLevelIndex}" HorizontalAlignment="Left" MinWidth="280"
                       AutomationProperties.Name="Niveau du journal">
               <ComboBox.Style>
@@ -527,7 +599,7 @@
                 </Style>
               </ComboBox.Style>
             </ComboBox>
-            <TextBlock Style="{StaticResource EditorHint}" Margin="0,4,0,8"
+            <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,8"
                        Text="Détaillé : pour comprendre un problème, le journal grossit plus vite (1 Mo au plus, 3 fichiers). Imposé par la variable STREAMDAK_LOG_LEVEL s'il est grisé."/>
             <WrapPanel>
               <ui:Button Content="Copier le diagnostic" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyDiagnosticCommand}" Style="{StaticResource EditorChip}"/>
@@ -541,11 +613,11 @@
         </Border>
 
         <!-- À propos -->
-        <Border Style="{StaticResource SettingsCard}" Tag="about" Visibility="{Binding [about].IsVisible, Converter={StaticResource BoolVis}}">
+        <Border Style="{StaticResource SettingsCard}" Tag="about" Visibility="{Binding [about].IsShown, Converter={StaticResource BoolVis}}">
           <StackPanel>
             <TextBlock Text="À propos" Style="{StaticResource SectionTitle}"/>
             <TextBlock Text="{Binding VersionText}" Foreground="{DynamicResource DeckTextSoft}" TextWrapping="Wrap"/>
-            <TextBlock Text="{Binding ConfigDirectory, StringFormat='Configuration : {0}'}" Style="{StaticResource EditorHint}" Margin="0,6,0,0"/>
+            <TextBlock Text="{Binding ConfigDirectory, StringFormat='Configuration : {0}'}" Style="{StaticResource SettingsHint}" Margin="0,6,0,0"/>
           </StackPanel>
         </Border>
       </StackPanel>

@@ -113,9 +113,13 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     /// <summary>true pendant un test de connexion.</summary>
     [ObservableProperty] bool _isTesting;
 
+    /// <summary>true si l'aide, les réglages et le test sont affichés. Repliée au départ : la liste des intégrations tient à l'écran.</summary>
+    [ObservableProperty] bool _isExpanded;
+
     partial void OnIsEnabledChanged(bool value)
     {
         if (_loading) return;
+        if (value) IsExpanded = true;   // ce qu'il reste à renseigner apparaît tout de suite
         Save();
         Refresh();
     }

@@ -16,7 +16,7 @@ public class UpdateUiTests
     readonly WpfHost _host;
     public UpdateUiTests(WpfHost host) { _host = host; }
 
-    static ReleaseInfo Release() => GitHubReleases.ParseRelease(System.Text.Json.Nodes.JsonNode.Parse(GitHubReleaseParsingTests.Release("v1.4.0",
+    internal static ReleaseInfo Release() => GitHubReleases.ParseRelease(System.Text.Json.Nodes.JsonNode.Parse(GitHubReleaseParsingTests.Release("v1.4.0",
         body: "# Nouveautés\n\n- **Widgets** de données : ping, météo, disque\n- Badges de notifications `99+`\n\n## Corrections\n1. Un défaut de *contraste* en thème clair\n2. [Détails](https://github.com/Dakire/StreamDeck)\n\n---\nMerci !",
         assets: new[] { GitHubReleaseParsingTests.Asset("v1.4.0", "StreamDak-1.4.0-self-contained-Setup.exe", 5000), GitHubReleaseParsingTests.Asset("v1.4.0", "checksums.txt", 100) })),
         new UpdateRepo("Dakire", "StreamDeck"))!;
@@ -31,7 +31,7 @@ public class UpdateUiTests
         _host.Reset();
         _host.SetTheme(theme);
         var updates = _host.Services.GetRequiredService<UpdateService>();
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         try
         {
             _host.Run(() =>
@@ -96,7 +96,7 @@ public class UpdateUiTests
     public void WithoutANewVersionThePanelIsFoldedAndOnlyTheSearchButtonShows()
     {
         _host.Reset();
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         try
         {
             _host.Settle();

@@ -49,6 +49,8 @@ public sealed partial class SettingsSectionViewModel : ObservableObject
     public string Keywords { get; }
     /// <summary>false si la recherche l'écarte, ou si la section n'a rien à montrer (<see cref="Available"/>).</summary>
     [ObservableProperty] bool _isVisible = true;
+    /// <summary>true si sa carte est affichée à droite : la section choisie, ou toutes celles que la recherche garde.</summary>
+    [ObservableProperty] bool _isShown;
     /// <summary>false : section sans contenu (aucune intégration chargée), jamais affichée.</summary>
     public bool Available { get; set; } = true;
 }
@@ -96,14 +98,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Sections des paramètres, dans l'ordre de la page : liste de gauche et filtre de la recherche.</summary>
     public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = new SettingsSectionViewModel[]
     {
-        new("appearance", "Apparence", SymbolRegular.PaintBrush24, "thème sombre clair amoled couleurs fond d'écran image animations icônes emoji"),
-        new("deck", "Affichage du deck", SymbolRegular.Grid24, "écran plein écran premier plan colonnes lignes espacement grille moniteur"),
-        new("devices", "Périphériques", SymbolRegular.Desktop24, "écrans moniteurs branchés tablette"),
-        new("startup", "Démarrage", SymbolRegular.Power24, "lancer avec windows ouverture de session"),
-        new("updates", "Mises à jour", SymbolRegular.ArrowSync24, "version nouvelle bêta installer rechercher automatique"),
+        new("appearance", "Apparence", SymbolRegular.PaintBrush24, "thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji"),
+        new("deck", "Écran et grille", SymbolRegular.Grid24, "affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement"),
+        new("touch", "Toucher", SymbolRegular.HandLeft24, "appui long glisser déplacer balayer balayage pages délai web"),
         new("integrations", "Intégrations", SymbolRegular.PlugConnected24, "obs twitch discord hue elgato sonar notion google teams connecteur jeton compte"),
-        new("touch", "Toucher", SymbolRegular.HandLeft24, "appui long glisser balayage pages délai web économie"),
-        new("backups", "Sauvegardes", SymbolRegular.History24, "restaurer exporter importer copie nombre"),
+        new("startup", "Démarrage et économie", SymbolRegular.Power24, "lancer avec windows ouverture de session mode économie batterie performance"),
+        new("backups", "Sauvegardes", SymbolRegular.History24, "restaurer exporter importer copie nombre dossier de configuration config.json recharger"),
+        new("updates", "Mises à jour", SymbolRegular.ArrowSync24, "version nouvelle bêta installer rechercher automatique"),
         new("shortcuts", "Raccourcis clavier", SymbolRegular.Keyboard24, "clavier éditeur touches ctrl"),
         new("diagnostic", "Diagnostic", SymbolRegular.Stethoscope24, "journal log niveau débogage mémoire pauses copier"),
         new("about", "À propos", SymbolRegular.Info24, "version dossier configuration"),
@@ -114,6 +115,27 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     /// <summary>Texte de la recherche : ne garde que les sections dont le titre ou les mots-clés contiennent tous les mots (accents et casse ignorés).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(NoSectionFound))] string _settingsSearch = "";
+
+    /// <summary>
+    /// Section choisie dans la liste : seule affichée hors recherche (une longue page unique obligeait à chercher des yeux, ADR 0043).
+    /// Une désélection (Ctrl + clic) garde la dernière section affichée.
+    /// </summary>
+    [ObservableProperty] SettingsSectionViewModel? _selectedSection;
+    SettingsSectionViewModel? _lastSection;
+
+    partial void OnSelectedSectionChanged(SettingsSectionViewModel? value)
+    {
+        if (value != null) _lastSection = value;
+        RefreshShownSections();
+    }
+
+    /// <summary>true pendant une recherche : toutes les sections trouvées sont affichées à la suite.</summary>
+    public bool IsSearching => !string.IsNullOrWhiteSpace(SettingsSearch);
+
+    void RefreshShownSections()
+    {
+        foreach (var section in Sections) section.IsShown = section.IsVisible && (IsSearching || section == _lastSection);
+    }
 
     /// <summary>true si la recherche ne trouve aucune section.</summary>
     public bool NoSectionFound => Sections.All(s => !s.IsVisible);
@@ -126,6 +148,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             var hay = ActionCatalog.Fold(section.Title + " " + section.Keywords);
             section.IsVisible = section.Available && words.All(w => hay.Contains(w, StringComparison.Ordinal));
         }
+        RefreshShownSections();
     }
 
     /// <summary>Boîte de dialogue affichée dans la fenêtre des paramètres (jamais une fenêtre modale séparée, AUDIT-3 3.5).</summary>
@@ -224,6 +247,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
         this["integrations"].Available = Integrations.Count > 0;
         OnSettingsSearchChanged("");
+        SelectedSection = Sections[0];
         Load();
         RefreshDiagnostic();
         _doc.Changed += OnChanged;

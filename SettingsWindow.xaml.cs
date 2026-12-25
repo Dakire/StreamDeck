@@ -124,10 +124,31 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         return await answer;
     }
 
-    /// <summary>Une section choisie dans la liste : la page défile jusqu'à sa carte (en haut de la zone visible).</summary>
+    /// <summary>Une section choisie dans la liste : hors recherche elle remplace la précédente, pendant une recherche la page défile jusqu'à elle.</summary>
     void OnSectionSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
-        if (SectionList.SelectedItem is SettingsSectionViewModel section) ScrollToSection(section.Id);
+        if (!IsInitialized || _vm.SelectedSection is not { } section) return;   // premier choix posé par la liaison pendant le chargement du XAML
+        if (_vm.IsSearching) ScrollToSection(section.Id); else Scroller.ScrollToTop();
+    }
+
+    /// <summary>Montre une section (ouverture depuis le deck : mise à jour, intégration à régler, diagnostic) ; une recherche en cours est effacée.</summary>
+    internal void ShowSection(string id)
+    {
+        if (_vm.Sections.FirstOrDefault(s => s.Id == id && s.Available) is not { } section) return;
+        _vm.SettingsSearch = "";
+        _vm.SelectedSection = section;
+    }
+
+    /// <summary>Ctrl + F : recherche d'un réglage.</summary>
+    protected override void OnPreviewKeyDown(System.Windows.Input.KeyEventArgs e)
+    {
+        if (e.Key == System.Windows.Input.Key.F && System.Windows.Input.Keyboard.Modifiers == System.Windows.Input.ModifierKeys.Control && !_vm.HasDialog)
+        {
+            SearchBox.Focus();
+            SearchBox.SelectAll();
+            e.Handled = true;
+        }
+        base.OnPreviewKeyDown(e);
     }
 
     /// <summary>Fait défiler jusqu'à la carte d'une section ; false si elle est masquée ou introuvable.</summary>

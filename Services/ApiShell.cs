@@ -28,7 +28,7 @@ public sealed class ApiShell : IApiShell
     public void OpenEditor() => OnUi(() => _windows.OpenEditor());
 
     /// <inheritdoc/>
-    public void OpenSettings() => OnUi(_windows.OpenSettings);
+    public void OpenSettings() => OnUi(() => _windows.OpenSettings());
 
     /// <inheritdoc/>
     public T Read<T>(Func<T> read)

@@ -178,7 +178,7 @@ public partial class App : Application
             if (ShouldNotify(e.Exception.GetType().FullName + e.Exception.Message, Environment.TickCount64))
             {
                 var windows = _services?.GetService<IAppWindows>();
-                Notifier.Post(new Notice(UnexpectedErrorMessage, NoticeKind.Error, windows == null ? null : "Diagnostic", windows == null ? null : windows.OpenSettings));
+                Notifier.Post(new Notice(UnexpectedErrorMessage, NoticeKind.Error, windows == null ? null : "Diagnostic", windows == null ? null : () => windows.OpenSettings("diagnostic")));
             }
         }
         catch (Exception ex)

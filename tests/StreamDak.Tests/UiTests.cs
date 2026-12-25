@@ -107,7 +107,7 @@ public class UiTests
     public void SettingsWindowRenders()
     {
         _host.Reset();
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         try
         {
             _host.Settle();

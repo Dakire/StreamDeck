@@ -736,12 +736,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         if (errors.Count > 0)
         {
             // L'action doit être complétée (raccourci, chemin…) : on amène l'utilisateur sur le champ à remplir
-            Notifier.Info($"« {action.Name} » ajouté : complète ses réglages à droite");
+            Notifier.Info($"« {action.Name} » ajouté : complète ses réglages sous la grille");
             _shell.FocusProperties();
         }
         else if (_integrations.CatalogStatus(action.Actions) is { } status)
             // Intégration pas prête : le bouton est posé, et le bandeau mène à son réglage en un geste (AUDIT-3 2.5)
-            Notifier.Info($"« {action.Name} » ajouté. Son intégration est {status.ToLowerInvariant()} : il marchera une fois réglée", "Paramètres", _windows.OpenSettings);
+            Notifier.Info($"« {action.Name} » ajouté. Son intégration est {status.ToLowerInvariant()} : il marchera une fois réglée", "Paramètres", () => _windows.OpenSettings("integrations"));
         else Notifier.Success($"« {action.Name} » ajouté", replacing ? "Annuler" : null, replacing ? () => _doc.Undo() : null);
     }
 

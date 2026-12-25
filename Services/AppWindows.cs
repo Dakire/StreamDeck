@@ -15,7 +15,8 @@ public interface IAppWindows
     void OpenEditor(Place? place = null, int index = -1);
 
     /// <summary>Ouvre les paramètres (ou les ramène devant).</summary>
-    void OpenSettings();
+    /// <param name="section">Section à montrer (« updates », « integrations »…), ou null pour garder celle qui est affichée.</param>
+    void OpenSettings(string? section = null);
 }
 
 /// <summary>Fenêtres WPF construites par le conteneur : les paramètres reçoivent leur ViewModel et leurs services par injection.</summary>
@@ -37,7 +38,7 @@ public sealed class AppWindows : IAppWindows
     }
 
     /// <inheritdoc/>
-    public void OpenSettings()
+    public void OpenSettings(string? section = null)
     {
         if (_settings == null)
         {
@@ -47,6 +48,7 @@ public sealed class AppWindows : IAppWindows
             _settings.Show();
         }
         if (_settings.WindowState == WindowState.Minimized) _settings.WindowState = WindowState.Normal;
+        if (section != null) _settings.ShowSection(section);
         _settings.Activate();
     }
 }

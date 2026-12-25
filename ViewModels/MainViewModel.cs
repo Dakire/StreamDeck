@@ -965,8 +965,8 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         Add(SymbolRegular.Edit24, IsEdit ? "Terminer la modification" : "Modifier le deck", () => IsEdit = !IsEdit, rebuild: true);
         if (ProfileCount > 1)
             Add(SymbolRegular.PersonSwap24, "Changer de profil", () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
-        if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, $"Version {_updates.NewVersionText} disponible", _windows.OpenSettings);
-        Add(SymbolRegular.Settings24, "Paramètres", _windows.OpenSettings);
+        if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, $"Version {_updates.NewVersionText} disponible", () => _windows.OpenSettings("updates"));
+        Add(SymbolRegular.Settings24, "Paramètres", () => _windows.OpenSettings());
         Add(SymbolRegular.DarkTheme24, "Thème", CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
         Add(SymbolRegular.Desktop24, "Changer d'écran", _shell.NextScreen);
         Add(_shell.IsFullscreen ? SymbolRegular.FullScreenMinimize24 : SymbolRegular.FullScreenMaximize24, _shell.IsFullscreen ? "Passer en fenêtre" : "Passer en plein écran", _shell.ToggleFullscreen);

@@ -92,7 +92,7 @@ public class AccessibilityTests
     public void EveryInteractiveControlOfTheSettingsHasAName()
     {
         _host.Reset(ConfigStore.DefaultConfig());
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         try
         {
             _host.Render(win, "a11y-parametres", 1100, 800);
@@ -106,7 +106,7 @@ public class AccessibilityTests
     public void IntegrationReorderGripIsANamedFocusableButton()
     {
         _host.Reset(ConfigStore.DefaultConfig());
-        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        var win = _host.Run(() => SettingsNavigationTests.WithEverySection(new SettingsWindow(_host.Services)));
         try
         {
             _host.Render(win, "a11y-poignees", 1100, 1400);

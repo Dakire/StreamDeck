@@ -17,7 +17,8 @@ sealed class FakeAppWindows : IAppWindows
 {
     public List<(Place? Place, int Index)> Opened { get; } = new();
     public void OpenEditor(Place? place = null, int index = -1) => Opened.Add((place, index));
-    public void OpenSettings() { }
+    public List<string?> Settings { get; } = new();
+    public void OpenSettings(string? section = null) => Settings.Add(section);
 }
 
 /// <summary>Appui long, seuil de déplacement et reconnaissance du doigt suivi.</summary>
