@@ -4,6 +4,8 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.4] — 2026-12-25
+
 ### Corrigé
 - **Démarrage** : un `config.json` tenu un instant par un autre programme (antivirus, synchronisation) est attendu au lieu d'être pris pour un fichier invalide,
   ce qui ramenait une sauvegarde plus ancienne. S'il reste illisible, il est copié avant tout enregistrement.
