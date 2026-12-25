@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading;
 using System.Linq;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -60,7 +61,11 @@ public class CompositionTests
         Log.Warn(core);
         _host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Test").LogError(new InvalidOperationException("boum"), "{Texte}", injected);
 
-        var text = ReadLogs();
+        // Le journal est écrit en arrière-plan : la dernière ligne attendue (l'exception du second message) peut arriver un peu après l'appel
+        var limit = DateTime.UtcNow.AddSeconds(10);
+        string text;
+        while (!((text = ReadLogs()).IndexOf(injected, StringComparison.Ordinal) is >= 0 and var at && text.IndexOf("InvalidOperationException: boum", at, StringComparison.Ordinal) >= 0)
+               && DateTime.UtcNow < limit) Thread.Sleep(20);
         Assert.Contains("WRN " + core, text);
         Assert.Contains("ERR " + injected, text);
         Assert.Contains("InvalidOperationException: boum", text);
