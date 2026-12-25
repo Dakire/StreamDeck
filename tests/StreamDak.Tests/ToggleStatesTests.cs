@@ -79,7 +79,7 @@ public class ToggleStatesTests
     }
 
     [Fact]
-    public void TheStoreKeepsOnlyAlternateStatesInStateJsonAndSurvivesACorruptFile()
+    public async Task TheStoreKeepsOnlyAlternateStatesInStateJsonAndSurvivesACorruptFile()
     {
         var dir = Path.Combine(Path.GetTempPath(), "sd-toggles-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(dir);
@@ -92,6 +92,12 @@ public class ToggleStatesTests
             Assert.Equal("{\"mic1\":true}", File.ReadAllText(Path.Combine(dir, ToggleStateStore.FileName)));
             store.Set("mic1", false);
             Assert.False(new ToggleStateStore(dir).Get("mic1"));
+            store.Set("mic1", true);
+            var held = new FileStream(Path.Combine(dir, ToggleStateStore.FileName), FileMode.Open, FileAccess.Read, FileShare.None);
+            var reader = Task.Run(() => new ToggleStateStore(dir));                      // fichier tenu un instant au démarrage (antivirus)
+            await Task.Delay(60);
+            await held.DisposeAsync();
+            Assert.True((await reader).Get("mic1"));
             File.WriteAllText(Path.Combine(dir, ToggleStateStore.FileName), "{ pas du json");
             Assert.False(new ToggleStateStore(dir).Get("mic1"));
         }

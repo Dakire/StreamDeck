@@ -71,7 +71,7 @@ public sealed class ToggleStateStore
         try
         {
             if (!File.Exists(path)) return new();
-            return JsonSerializer.Deserialize<Dictionary<string, bool>>(File.ReadAllText(path)) ?? new();
+            return JsonSerializer.Deserialize<Dictionary<string, bool>>(AtomicFile.ReadAllText(path)) ?? new();
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or JsonException)
         {
@@ -91,9 +91,7 @@ public sealed class ToggleStateStore
             if (alternate) _states[id] = true; else if (!_states.Remove(id)) return;
             try
             {
-                var tmp = _path + ".tmp";
-                File.WriteAllText(tmp, JsonSerializer.Serialize(_states));
-                File.Move(tmp, _path, overwrite: true);
+                AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_states));
             }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
