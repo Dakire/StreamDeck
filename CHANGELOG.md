@@ -4,12 +4,14 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.0.5] — 2026-12-25
+
 ### Modifié
 - **Paramètres : une section à la fois**. La liste de gauche ouvre la section choisie au lieu de faire défiler une longue page ; la recherche (Ctrl + F) montre toutes les
   sections qui correspondent. Sections regroupées et renommées (« Écran et grille », « Démarrage et économie »), textes raccourcis, couleurs du thème repliées.
 - **Paramètres › Intégrations** : chaque intégration est repliée et s'ouvre par son chevron ou à l'activation ; son état est en vert ou en rouge.
 - **Accès directs** : « Version … disponible » dans le menu du deck ouvre Mises à jour, le bouton « Paramètres » d'une action d'intégration ouvre Intégrations.
-- **Mode édition** : « Enregistrer » et « Annuler » n'apparaissent que lorsqu'un bouton est choisi, et la liste d'étapes s'intitule « Ce que fait ce bouton ».
+- **Mode édition** : « Enregistrer » et « Annuler » n'apparaissent que lorsqu'un bouton est choisi, et la section de l'action s'intitule « Ce que fait ce bouton ».
 
 ### Corrigé
 - **Dossiers en thème clair** : l'icône était blanche sur fond clair, donc presque invisible.
