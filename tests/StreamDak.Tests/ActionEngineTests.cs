@@ -112,8 +112,9 @@ public class ActionEngineTests
     [Fact]
     public async Task FocusLaunchesTheProgramWhenTheWindowIsMissing()
     {
+        _sim.Performed += what => { if (what == "open chrome.exe") _sim.OpenWindows.Add("chrome"); };
         Assert.True((await Engine().RunAsync(Button(("focus", "chrome", "chrome.exe")), _nav)).Ok);
-        Assert.Equal(new[] { "focus-missing chrome", "open chrome.exe", "focus-missing chrome" }, _sim.Log);
+        Assert.Equal(new[] { "focus-missing chrome", "open chrome.exe", "focus chrome" }, _sim.Log);
 
         _sim.Log.Clear();
         _sim.OpenWindows.Add("notepad");
@@ -122,6 +123,25 @@ public class ActionEngineTests
 
         var missing = await Engine().RunAsync(Button(("focus", "absent", null)), _nav);
         Assert.Equal(ActionOutcome.Failed, missing.Outcome);
+    }
+
+    [Fact]
+    public async Task FocusWaitsForASlowProgramBeforeTheNextStep()
+    {
+        int missing = 0;
+        _sim.Performed += what => { if (what == "focus-missing word" && ++missing == 4) _sim.OpenWindows.Add("word"); };
+        Assert.True((await Engine().RunAsync(Button(("focus", "word", "winword.exe"), ("text", "Bonjour", null)), _nav)).Ok);
+        Assert.Equal(new[] { "focus word", "text Bonjour" }, _sim.Log.TakeLast(2));
+    }
+
+    [Fact]
+    public async Task FocusStopsTheSequenceWhenTheWindowNeverShows()
+    {
+        var r = await Engine().RunAsync(Button(("focus", "word", "winword.exe"), ("text", "secret", null)), _nav);
+        Assert.Equal(ActionOutcome.Failed, r.Outcome);
+        Assert.Equal(0, r.Step);
+        Assert.DoesNotContain("text secret", _sim.Log);                           // sinon le texte partirait dans la fenêtre restée devant
+        Assert.True(_delays.Aggregate(TimeSpan.Zero, (a, b) => a + b) < ActionTimeouts.Focus);
     }
 
     sealed class SlowHandler : IActionHandler
