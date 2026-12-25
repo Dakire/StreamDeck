@@ -46,6 +46,39 @@ public class WindowChromeFixTests
         finally { _host.Run(win.Close); }
     }
 
+    [Theory]
+    [InlineData(1600, 900)]
+    [InlineData(1080, 1600)]
+    [InlineData(800, 480)]
+    [InlineData(480, 800)]
+    public void TheGripOfTheTopBarNeverCoversTheProfileOrTheMode(double width, double height)
+    {
+        var cfg = ConfigStore.DefaultConfig();
+        cfg.Profiles[0].Name = width >= 1600 ? "Jeux" : "Montage et diffusion";       // un nom long pousse les pastilles vers le milieu
+        _host.Reset(cfg);
+        var win = _host.Run(() => new MainWindow(_host.Services));
+        try
+        {
+            _host.Render(win, $"barre-du-haut-{width}", width, height);
+            _host.Run(() =>
+            {
+                Rect Bounds(FrameworkElement e) => e.TransformToAncestor(win.DragBar).TransformBounds(new Rect(e.RenderSize));
+                var grip = Bounds(win.BarGrip);
+                var minimize = Bounds(WpfHost.Descendants<Button>(win.DragBar).First(b => (string)b.GetValue(System.Windows.Automation.AutomationProperties.NameProperty) == "Réduire"));
+                var close = Bounds(WpfHost.Descendants<Button>(win.DragBar).First(b => (string)b.GetValue(System.Windows.Automation.AutomationProperties.NameProperty) == "Fermer StreamDak"));
+                Assert.True(close.Right <= width + 0.5, $"Fermer sort de la fenêtre : {close.Right:0}");
+                if (width == 1600) Assert.Equal(width / 2, grip.Left + grip.Width / 2, 8.0);           // assez de place : centrée (aux marges de la barre près)
+                if (width >= 1080)
+                {
+                    var last = WpfHost.Descendants<Border>(win.BarStart).Where(b => b.Style == win.FindResource("TopPill") && b.ActualWidth > 0).Select(Bounds).Max(r => r.Right);
+                    Assert.True(grip.Width > 0 && last <= grip.Left, $"pastille jusqu'à {last:0}, poignée à {grip.Left:0}");
+                }
+                if (grip.Width > 0) Assert.True(grip.Right <= minimize.Left, $"poignée jusqu'à {grip.Right:0}, Réduire à {minimize.Left:0}");
+            });
+        }
+        finally { _host.Run(win.Close); }
+    }
+
     [Fact]
     public void APressOnATopBarButtonNeverMovesTheWindowAndButtonsShowAHand()
     {

@@ -19,6 +19,9 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - **Action « Script »** : un programme laissé ouvert par le script n'est plus attendu jusqu'à la fin du délai. Les sorties sont lues dans la page de codes de la console.
 - **Boutons à deux états** : `state.json` est écrit en entier ou pas du tout, et un fichier tenu un instant par un autre programme est attendu.
 - **Minuteurs** : l'API locale et le deck peuvent les utiliser en même temps sans erreur.
+- **Minuteur lancé par l'API locale** : il sonne même si aucune horloge n'est affichée sur le deck. Avant, il pouvait ne jamais se terminer.
+- **Barre du haut étroite** (écran en portrait, nom de profil long) : la poignée de déplacement ne coupe plus « Mode édition » ni « Simulation ».
+- **API locale saturée** : le journal reçoit une ligne au lieu de quatre par seconde.
 
 ## [2.0.4] — 2026-12-25
 

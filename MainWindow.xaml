@@ -385,13 +385,8 @@
     <!-- ===== Barre du haut : marque, profil, mode ; poignée de déplacement ; commandes de fenêtre ===== -->
     <Border x:Name="DragBar" Grid.Row="0" Background="{DynamicResource DeckTopBar}" Cursor="SizeAll" MouseLeftButtonDown="OnDragBarDown"
             BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,0,0,1" AutomationProperties.HelpText="Glisser cette barre pour déplacer la fenêtre ; double-toucher pour le plein écran">
-      <Grid Margin="{Binding L.TopMargin}">
-        <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*"/>
-          <ColumnDefinition Width="Auto"/>
-          <ColumnDefinition Width="*"/>
-        </Grid.ColumnDefinitions>
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+      <controls:TopBarPanel Margin="{Binding L.TopMargin}">
+        <StackPanel x:Name="BarStart" Orientation="Horizontal" VerticalAlignment="Center">
           <Image Source="{StaticResource StreamDakLogo}" Width="{Binding L.LogoSize}" Height="{Binding L.LogoSize}"/>
           <TextBlock Text="StreamDak" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource DeckText}"
                      FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="{Binding L.TopFont}" Margin="{Binding L.BrandTextMargin}"/>
@@ -440,7 +435,7 @@
         </StackPanel>
 
         <!-- Poignée de déplacement : capsule avec six points, qui s'éclaire au survol ; toute la barre se glisse, la capsule le montre -->
-        <Border x:Name="BarGrip" Grid.Column="1" CornerRadius="16" VerticalAlignment="Center" MinWidth="120" Height="32" Padding="14,0"
+        <Border x:Name="BarGrip" CornerRadius="16" VerticalAlignment="Center" MinWidth="120" Height="32" Padding="14,0"
                 BorderThickness="1" BorderBrush="{DynamicResource DeckLine}" Cursor="SizeAll"
                 ToolTip="Glisser pour déplacer · double-toucher : plein écran">
           <Border.Style>
@@ -452,7 +447,7 @@
           <ui:SymbolIcon Symbol="ReOrderDotsHorizontal24" FontSize="22" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
 
-        <StackPanel Grid.Column="2" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
           <Button Style="{StaticResource TopButton}" Command="{Binding MinimizeCommand}" ToolTip="Réduire" AutomationProperties.Name="Réduire">
             <ui:SymbolIcon Symbol="Subtract24" FontSize="{Binding L.MinFont}"/>
           </Button>
@@ -474,7 +469,7 @@
             <ui:SymbolIcon Symbol="Dismiss24" FontSize="{Binding L.MinFont}"/>
           </Button>
         </StackPanel>
-      </Grid>
+      </controls:TopBarPanel>
     </Border>
 
     <!-- ===== Grille : centrée, à la taille exacte des touches (aucune touche étirée) ===== -->
