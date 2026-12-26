@@ -55,6 +55,16 @@ public class ArchitectureTests
         Assert.Equal(new[] { "AutoStart", "DpapiSecretStore", "WindowsPlatform" }, exported);   // le reste (SendInput, COM, fenêtres) est interne
     }
 
+    /// <summary>Une cible « windows10.0.x » ajouterait la projection WinRT de .NET, 55 Mo de plus à l'installation (ADR 0053).</summary>
+    [Fact]
+    public void NothingBringsBackTheWindowsSdkProjection()
+    {
+        var files = Directory.GetFiles(AppContext.BaseDirectory).Select(Path.GetFileName).ToArray();
+        Assert.Contains("StreamDak.dll", files);
+        Assert.DoesNotContain("Microsoft.Windows.SDK.NET.dll", files);
+        Assert.DoesNotContain("WinRT.Runtime.dll", files);
+    }
+
     [Fact]
     public void TheApplicationCallsWin32OnlyFromTheDeckWindow()
     {

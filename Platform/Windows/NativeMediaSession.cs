@@ -132,11 +132,11 @@ internal sealed class NativeMediaSession : IDisposable
             if (Environment.TickCount64 - started > Timeout.TotalMilliseconds)
             {
                 info.TryCall(InfoCancel);
-                throw new TimeoutException("La session média de Windows ne répond pas");
+                throw new TimeoutException($"WinRT : aucune fin en {Timeout.TotalSeconds:0} s");
             }
             await Task.Delay(1);
         }
         if (status == AsyncCompleted) return;
-        throw new InvalidOperationException(status == AsyncCanceled ? "Demande annulée par Windows" : $"La session média de Windows a échoué (0x{info.Int(InfoGetErrorCode):X8})");
+        throw new InvalidOperationException($"WinRT : 0x{(status == AsyncCanceled ? unchecked((int)0x800704C7) : info.Int(InfoGetErrorCode)):X8}");
     }
 }

@@ -7,7 +7,7 @@ namespace StreamDak.Platform.Windows;
 /// <summary>
 /// Référence vers un objet WinRT, appelé par le rang de ses méthodes. La référence est comptée (<see cref="SafeHandle"/>) : <c>Release</c> n'a lieu qu'une
 /// fois, quand plus aucun appel ne s'en sert, même en cas d'erreur, d'oubli ou de libération pendant un appel. Un code d'échec (HRESULT) lève
-/// <see cref="InvalidOperationException"/>. À n'utiliser qu'avec des objets agiles (utilisables depuis tout thread), comme ceux des sessions média.
+/// <see cref="InvalidOperationException"/> avec ce code (texte pour le journal : l'intégration affiche le sien). À n'utiliser qu'avec des objets agiles (utilisables depuis tout thread), comme ceux des sessions média.
 /// </summary>
 internal sealed unsafe class WinRtObject : SafeHandleZeroOrMinusOneIsInvalid
 {
@@ -61,7 +61,7 @@ internal sealed unsafe class WinRtObject : SafeHandleZeroOrMinusOneIsInvalid
     }
 
     /// <summary>Objet renvoyé par une méthode.</summary>
-    public WinRtObject Object(int slot) => OptionalObject(slot) ?? throw new InvalidOperationException("Windows n'a pas renvoyé l'objet demandé");
+    public WinRtObject Object(int slot) => OptionalObject(slot) ?? throw new InvalidOperationException("WinRT : objet nul");
 
     /// <summary>Entier (ou énumération) renvoyé par une méthode.</summary>
     public int Int(int slot)
@@ -108,7 +108,7 @@ internal sealed unsafe class WinRtObject : SafeHandleZeroOrMinusOneIsInvalid
     static void Check(int hr)
     {
         // IErrorInfo du thread ignoré (-1) : il peut dater d'un autre appel
-        if (hr < 0) throw new InvalidOperationException($"Appel WinRT en échec (0x{hr:X8})", Marshal.GetExceptionForHR(hr, new IntPtr(-1)));
+        if (hr < 0) throw new InvalidOperationException($"WinRT : 0x{hr:X8}", Marshal.GetExceptionForHR(hr, new IntPtr(-1)));
     }
 
     [DllImport("combase.dll", ExactSpelling = true)]

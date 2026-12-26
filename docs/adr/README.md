@@ -5,6 +5,7 @@ effacée : elle passe au statut « Remplacée par … ».
 
 | N° | Décision | Statut |
 |---|---|---|
+| [0053](0053-media-en-cours-sans-projection-winrt.md) | Média en cours par les interfaces WinRT directes : 55 Mo de moins | Acceptée |
 | [0001](0001-wpf-conserve.md) | Garder WPF plutôt que migrer vers Avalonia ou WinUI 3 | Acceptée |
 | [0002](0002-document-unique.md) | Un seul document, modifié par des opérations annulables | Acceptée |
 | [0003](0003-plateforme-abstraite.md) | Appels système derrière des interfaces, plateforme simulée | Acceptée |
