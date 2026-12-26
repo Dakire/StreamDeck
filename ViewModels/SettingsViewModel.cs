@@ -64,6 +64,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     readonly ISettingsShell _shell;
     readonly IntegrationManager _integrationManager;
     readonly IPcInspector _pc;
+    readonly IAppWindows _windows;
     bool _loading;
 
     [ObservableProperty] bool _fullscreen;
@@ -114,7 +115,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         new("updates", Loc.T("Mises à jour"), SymbolRegular.ArrowSync24, Loc.T("version nouvelle bêta installer rechercher automatique")),
         new("shortcuts", Loc.T("Raccourcis clavier"), SymbolRegular.Keyboard24, Loc.T("clavier éditeur touches ctrl")),
         new("diagnostic", Loc.T("Diagnostic"), SymbolRegular.Stethoscope24, Loc.T("journal log niveau débogage mémoire pauses copier")),
-        new("about", Loc.T("À propos"), SymbolRegular.Info24, Loc.T("version dossier configuration")),
+        new("about", Loc.T("À propos"), SymbolRegular.Info24, Loc.T("version dossier configuration accueil bienvenue")),
     };
 
     /// <summary>Section par identifiant (liaison XAML : <c>{Binding [deck].IsVisible}</c>).</summary>
@@ -259,9 +260,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     /// <summary>Paramètres sur le document partagé ; suit ses modifications et les changements d'écran.</summary>
     public SettingsViewModel(ISettingsShell shell, DeckDocument doc, DisplayService displays, ConfigPersistence persistence,
-        IntegrationManager integrations, ISecretStore secrets, UpdateService updates, RemoteService remote, IPcInspector pc, PluginLoadReport plugins)
+        IntegrationManager integrations, ISecretStore secrets, UpdateService updates, RemoteService remote, IPcInspector pc, PluginLoadReport plugins, IAppWindows windows)
     {
         _pc = pc;
+        _windows = windows;
         Remote = new RemoteSettingsViewModel(doc, remote, shell, pc);
         Plugins = new PluginsSettingsViewModel(shell, plugins, System.IO.Path.Combine(ConfigStore.Dir, PluginLoader.FolderName));
         Updates = updates;
@@ -653,6 +655,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         }
         catch (Exception ex) { Notifier.Error(Loc.T("Impossible d'ouvrir le fichier : ") + ex.Message); }
     }
+
+    /// <summary>Accueil du premier lancement, dans le deck : rien n'est effacé (ADR 0054).</summary>
+    [RelayCommand] void ReviewWelcome() => _windows.ShowWelcome();
 
     [RelayCommand] void Reload() => _persistence.ReloadFromDisk();
 }

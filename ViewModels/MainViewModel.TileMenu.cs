@@ -36,13 +36,17 @@ public partial class MainViewModel
         {
             var target = d;
             return new MenuItemSpec(target.ToString(), () =>
-                _doc.UpdateSettings(cfg => { cfg.Monitor = target.Index; cfg.MonitorDevice = target.Device; }, Loc.T("Écran du deck")),
-                target.Primary ? SymbolRegular.Desktop24 : SymbolRegular.DesktopArrowRight24);
+                UseScreen(target), ScreenIcon(target));
         }).ToList();
         items.Add(new MenuItemSpec(Loc.T("Garder cet écran (modifiable dans les paramètres)"), () => { }, SymbolRegular.Checkmark24));
         OpenSpecMenu(Loc.T("Sur quel écran afficher le deck ?"), items);
         return true;
     }
+
+    void UseScreen(DisplayInfo target) =>
+        _doc.UpdateSettings(cfg => { cfg.Monitor = target.Index; cfg.MonitorDevice = target.Device; }, Loc.T("Écran du deck"));
+
+    static SymbolRegular ScreenIcon(DisplayInfo target) => target.Primary ? SymbolRegular.Desktop24 : SymbolRegular.DesktopArrowRight24;
 
     partial void OnMenuOpenChanged(bool value)
     {

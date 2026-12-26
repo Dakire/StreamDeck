@@ -340,7 +340,7 @@ public class DeckEditModeTests
             _host.Render(win, "deck-dialogue", 1600, 900);
             _host.Run(() =>
             {
-                var buttons = WpfHost.Descendants<Wpf.Ui.Controls.Button>(win.DialogCard).Where(b => b.Content is string).ToList();   // hors bouton d'effacement du champ
+                var buttons = WpfHost.Descendants<Wpf.Ui.Controls.Button>(win.DialogCard).Where(b => b.Content is string && b.Visibility == Visibility.Visible).ToList();   // hors bouton d'effacement du champ et « Retour » de l'accueil
                 Assert.NotEmpty(buttons);
                 Assert.All(buttons, b => Assert.True(b.ActualHeight >= 48, $"{b.Content}: {b.ActualHeight} px"));
                 Assert.True(win.DialogInput.ActualHeight >= 48, $"champ : {win.DialogInput.ActualHeight} px");

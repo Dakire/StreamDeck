@@ -17,6 +17,9 @@ public interface IAppWindows
     /// <summary>Ouvre les paramètres (ou les ramène devant).</summary>
     /// <param name="section">Section à montrer (« updates », « integrations »…), ou null pour garder celle qui est affichée.</param>
     void OpenSettings(string? section = null);
+
+    /// <summary>Montre de nouveau l'accueil dans le deck (ADR 0054) ; les paramètres se ferment, ils le cacheraient.</summary>
+    void ShowWelcome();
 }
 
 /// <summary>Fenêtres WPF construites par le conteneur : les paramètres reçoivent leur ViewModel et leurs services par injection.</summary>
@@ -31,11 +34,24 @@ public sealed class AppWindows : IAppWindows
     /// <inheritdoc/>
     public void OpenEditor(Place? place = null, int index = -1)
     {
-        if (Application.Current.MainWindow is not MainWindow deck) return;
+        if (ShownDeck() is { } deck) deck.EditCell(place, index);
+    }
+
+    /// <inheritdoc/>
+    public void ShowWelcome()
+    {
+        _settings?.Close();
+        ShownDeck()?.ShowWelcome();
+    }
+
+    /// <summary>Le deck, affiché et ramené devant ; null s'il n'existe pas.</summary>
+    static MainWindow? ShownDeck()
+    {
+        if (Application.Current.MainWindow is not MainWindow deck) return null;
         if (!deck.IsVisible) deck.Show();
         if (deck.WindowState == WindowState.Minimized) deck.WindowState = WindowState.Normal;
         deck.BringInFront();
-        deck.EditCell(place, index);
+        return deck;
     }
 
     /// <inheritdoc/>

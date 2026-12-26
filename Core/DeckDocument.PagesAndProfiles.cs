@@ -22,6 +22,18 @@ public sealed partial class DeckDocument
         });
     }
 
+    /// <summary>Ajoute une page déjà garnie (copie, nom rendu unique) à la fin du profil ; l'index de la page est dans le résultat.</summary>
+    public OpResult AddPage(string profile, DeckPage page) =>
+        Edit(Loc.T("Ajouter une page"), _ =>
+        {
+            var p = FindProfile(profile);
+            if (p == null) return OpResult.Fail(Loc.T("Profil introuvable"));
+            var copy = ConfigStore.Clone(page);
+            copy.Name = ConfigNormalizer.Unique(page.Name, new HashSet<string>(p.Pages.Select(x => x.Name), StringComparer.OrdinalIgnoreCase));
+            p.Pages.Add(copy);
+            return OpResult.Success(p.Pages.Count - 1);
+        });
+
     /// <summary>Duplique une page, boutons compris, juste après l'originale.</summary>
     public OpResult DuplicatePage(string profile, int page)
     {

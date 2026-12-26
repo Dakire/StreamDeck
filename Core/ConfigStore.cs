@@ -99,6 +99,14 @@ public static class ConfigStore
     /// <param name="LockedActions">Requêtes web chiffrées pour un autre compte ou un autre PC, à ressaisir (expliqué par le premier avertissement).</param>
     public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings, bool Created = false, int LockedActions = 0);
 
+    /// <summary>
+    /// true si ce dossier a déjà servi (sauvegarde, copie d'un ancien fichier) : config.json absent n'est alors pas un premier lancement.
+    /// À lire avant la sauvegarde du démarrage.
+    /// </summary>
+    public static bool WasUsedBefore() =>
+        ListBackups().Count > 0 || File.Exists(LegacyBackupPath) || File.Exists(PlainCopyPath)
+        || (Directory.Exists(Dir) && Directory.EnumerateFiles(Dir, "config.invalide-*.json").Any());
+
     static string? _lastWrittenHash;
 
     /// <summary>true si le dernier config.json lu contenait un secret de requête web en clair : il est à réécrire, même si rien d'autre ne change.</summary>
