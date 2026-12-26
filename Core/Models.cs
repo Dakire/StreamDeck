@@ -317,4 +317,29 @@ public class DeckAction
     /// <summary>Requête web : méthode (GET, POST, PUT, PATCH, DELETE). Absent = GET sans corps, POST avec un corps.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? Method { get; set; }
+    /// <summary>Nombre d'exécutions de l'étape, de 2 à 100 ; 0 ou absent = une fois (ADR 0049, <see cref="StreamDak.Actions.StepRepeat"/>).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int Repeat { get; set; }
+    /// <summary>Pause entre deux exécutions (ms), jusqu'à 10 000 ; 0 ou absent = 50 ms. Sans effet si l'étape n'est pas répétée.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public int RepeatDelay { get; set; }
+    /// <summary>Condition d'exécution, évaluée quand vient le tour de l'étape ; absente = toujours exécutée.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public DeckCondition? Condition { get; set; }
+}
+
+/// <summary>Condition d'une étape (ADR 0049) : une seule, dans la liste fermée <see cref="StreamDak.Actions.ConditionTypes"/>. Aucune expression, aucun code.</summary>
+public class DeckCondition
+{
+    /// <summary>foreground | running | data | toggle</summary>
+    public string Type { get; set; } = "";
+    /// <summary>Programme, donnée d'intégration (« discord.mute ») ou identifiant de bascule ; vide pour la bascule de la touche elle-même.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Value { get; set; }
+    /// <summary>Valeur attendue d'une donnée (absente : « true », « 1 » ou « on »).</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? Expected { get; set; }
+    /// <summary>true : l'étape s'exécute quand la condition n'est pas remplie.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Not { get; set; }
 }

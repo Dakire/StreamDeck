@@ -141,6 +141,13 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
     /// <inheritdoc/>
     public IReadOnlyList<string> OpenProcessNames() => WindowFocus.OpenProcessNames();
     /// <inheritdoc/>
+    public bool IsRunning(string process)
+    {
+        var found = Process.GetProcessesByName(process);
+        foreach (var p in found) p.Dispose();
+        return found.Length > 0;
+    }
+    /// <inheritdoc/>
     public event Action<string?>? ForegroundChanged
     {
         add => ForegroundWatcher.Changed += value;

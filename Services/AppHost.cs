@@ -143,11 +143,19 @@ public static class AppHost
         // Un gestionnaire par type d'action ; les intégrations en ajoutent d'autres de la même façon
         foreach (var handler in BuiltInActions.All) services.AddSingleton(handler);
         services.AddSingleton(sp => new ActionRegistry(sp.GetServices<IActionHandler>()));
-        services.AddSingleton(sp => new ActionEngine(new ActionContext
+        services.AddSingleton(sp =>
         {
-            Platform = sp.GetRequiredService<PlatformServices>(),
-            Http = sp.GetRequiredService<HttpClient>(),
-        }, sp.GetRequiredService<ActionRegistry>()));
+            // Conditions des étapes (ADR 0049) : données d'intégration et bascules, lues au moment de l'appui
+            var (doc, toggles) = (sp.GetRequiredService<DeckDocument>(), sp.GetRequiredService<ToggleStateStore>());
+            string? Data(string key) => sp.GetRequiredService<IntegrationManager>().GetValue(key);
+            return new ActionEngine(new ActionContext
+            {
+                Platform = sp.GetRequiredService<PlatformServices>(),
+                Http = sp.GetRequiredService<HttpClient>(),
+                ReadData = Data,
+                ReadToggle = id => StepConditions.ToggleState(doc.Config, id, Data, toggles),
+            }, sp.GetRequiredService<ActionRegistry>());
+        });
 
         // Intégrations : chaque connecteur est un IIntegration du conteneur et fournit son type d'action
         services.AddSingleton<ISecretStore>(_ => new DpapiSecretStore(ConfigStore.Dir));

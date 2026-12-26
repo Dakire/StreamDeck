@@ -19,6 +19,8 @@ public sealed class SimulatedPlatform : IKeyboardService, IAppLauncher, IWindowS
 
     /// <summary>Programmes « ouverts » : Activate réussit pour eux.</summary>
     public HashSet<string> OpenWindows { get; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Programmes « lancés » sans fenêtre (condition d'une étape).</summary>
+    public HashSet<string> BackgroundPrograms { get; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>Programme supposé au premier plan (profil automatique par application).</summary>
     public string? Foreground
     {
@@ -79,6 +81,9 @@ public sealed class SimulatedPlatform : IKeyboardService, IAppLauncher, IWindowS
 
     /// <inheritdoc/>
     public IReadOnlyList<string> OpenProcessNames() => OpenWindows.OrderBy(n => n, StringComparer.OrdinalIgnoreCase).ToList();
+
+    /// <inheritdoc/>
+    public bool IsRunning(string process) => OpenWindows.Contains(process) || BackgroundPrograms.Contains(process);
 
     /// <inheritdoc/>
     public bool IsMuted(AudioDevice device) => _muted[device];
