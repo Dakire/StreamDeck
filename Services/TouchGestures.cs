@@ -174,6 +174,12 @@ internal sealed class TouchGestures(ITouchSurface surface)
     {
         // Un doigt suivi qui ne touche plus l'écran (relâchement jamais reçu) ne doit pas bloquer les appuis suivants
         if (Tapping.TrackedId is { } old && (old == id || !surface.InContact(old))) Reset();
+        // La page suit déjà un doigt : un autre ne la reprend pas, et ne la laisse pas décalée
+        if (Swiping)
+        {
+            if (id != _swipeId && surface.InContact(_swipeId)) return;
+            EndSwipe(0);
+        }
         var hit = surface.HitAt(x, y);
         // Un toucher sur le cadre web actif lui a déjà été transmis : celui-ci est ailleurs. Hors de la tuile web, la page redevient passive
         if (!hit.WebTile) surface.LeaveWebPage();
@@ -181,18 +187,19 @@ internal sealed class TouchGestures(ITouchSurface surface)
         BeginSwipe(id, x, y, now, hit, tracked);
         Tapping.Slop = surface.Slop;
         Tapping.Down(id, x, y, now);
+        if (tracked) { DropLongPress(); _liftCandidate = null; return; }   // ce que tient le premier doigt reste tenu
         _onBar = hit.Bar;
-        if (!tracked) surface.ShowPressed(hit.Button);   // retour visuel immédiat, avant l'action qui part au relâchement
+        surface.ShowPressed(hit.Button);   // retour visuel immédiat, avant l'action qui part au relâchement
         // Onglets qui débordent, hors édition (en édition, glisser un onglet le déplace) : le doigt les fait défiler
-        _tabsFrom = !tracked && !surface.IsEdit && hit.ScrollableTabs ? surface.TabsOffset : null;
+        _tabsFrom = !surface.IsEdit && hit.ScrollableTabs ? surface.TabsOffset : null;
         _barDragging = false;
         _dragging = _draggingTab = false;
-        _dragTile = surface.IsEdit && !tracked ? hit.Cell as DeckTileViewModel : null;   // glisser une touche pour la déplacer
-        _dragTab = surface.IsEdit && !tracked && _dragTile == null ? hit.Tab : null;
-        // Appui long : seulement pour le doigt suivi, sur une case qui s'édite
-        _pressEdit = tracked ? null : hit.Cell?.Edit ?? hit.Tab?.Edit;
+        _dragTile = surface.IsEdit ? hit.Cell as DeckTileViewModel : null;   // glisser une touche pour la déplacer
+        _dragTab = surface.IsEdit && _dragTile == null ? hit.Tab : null;
+        // Appui long : sur une case qui s'édite
+        _pressEdit = hit.Cell?.Edit ?? hit.Tab?.Edit;
         // Hors édition, appui long sur un bouton : il se soulève (seuil réglable) au lieu d'ouvrir l'éditeur tout de suite
-        _liftCandidate = tracked ? null : hit.Cell as DeckTileViewModel;
+        _liftCandidate = hit.Cell as DeckTileViewModel;
         if (_liftCandidate != null && surface.CanLift(_liftCandidate)) Tapping.LongPressThresholdMs = surface.LiftDelayMs; else _liftCandidate = null;
         surface.WatchLongPress(_pressEdit != null || _liftCandidate != null);
     }
@@ -226,6 +233,7 @@ internal sealed class TouchGestures(ITouchSurface surface)
     public void Up(uint id, int x, int y, long now)
     {
         if (UpSwipe(id, x, y, now)) return;
+        if (Tapping.TrackedId is { } held && held != id) return;   // un second doigt se relève : ce que tient le premier n'est pas déposé
         surface.WatchLongPress(false);
         if (Tapping.TrackedId == id) { surface.ShowPressed(null); _tabsFrom = null; }
         if (_draggingTab && _dragTab is { } movedTab)
@@ -319,6 +327,7 @@ internal sealed class TouchGestures(ITouchSurface surface)
         surface.WatchEdge(false);
         _edgeSince = 0;
         _edgeSide = 0;
+        _edgeFlipped = false;
     }
 
     // ---------- balayage des pages ----------

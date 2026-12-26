@@ -139,6 +139,49 @@ public class TouchGesturesTests
     }
 
     [Fact]
+    public void TheFirstDelayAtTheEdgeIsTheSameForEveryKeyMoved()
+    {
+        for (long start = 0; start <= 10_000; start += 10_000)
+        {
+            _touch.Down(1, 100, 100, start);
+            _touch.LongPressTick(start + 400);
+            _touch.Move(1, 980, 100, start + 500);
+            _deck.Log.Clear();
+            _touch.EdgeTick(start + 1000);
+            _touch.EdgeTick(start + 1500);
+            Expect("page +1");
+            _touch.Up(1, 700, 300, start + 1600);
+            _deck.Log.Clear();
+        }
+    }
+
+    [Fact]
+    public void ASecondFingerNeverDropsTheKeyHeldByTheFirst()
+    {
+        _touch.Down(1, 100, 100, 0);
+        _touch.LongPressTick(400);
+        _touch.Move(1, 300, 100, 500);
+        _touch.Down(2, 700, 300, 550);
+        _touch.Up(2, 700, 300, 600);
+        Assert.True(_touch.HoldsTile);
+        _deck.Log.Clear();
+        _touch.Move(1, 300, 110, 650);
+        _touch.Up(1, 300, 110, 700);
+        Expect("sur B", "pose A sur B");
+    }
+
+    [Fact]
+    public void ASecondFingerLeavesThePageUnderTheSwipingFinger()
+    {
+        _touch.Down(1, 390, 200, 0);
+        _touch.Move(1, 300, 205, 60);
+        _touch.Down(2, 100, 300, 70);
+        _touch.Up(2, 100, 300, 90);
+        _touch.Up(1, 200, 205, 120);
+        Expect("suit -90", "balayage +1");     // la page va au bout, la touche sous le second doigt ne fait rien
+    }
+
+    [Fact]
     public void AHorizontalSwipeChangesPageAndNeverActivatesTheKey()
     {
         _touch.Down(1, 390, 200, 0);
