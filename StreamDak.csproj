@@ -1,8 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <!-- Sans version de Windows : « windows10.0.x » ajouterait Microsoft.Windows.SDK.NET.dll, 55 Mo (ADR 0053) -->
-    <TargetFramework>net10.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <UseWPF>true</UseWPF>
@@ -74,4 +73,6 @@
     <PackageReference Include="WPF-UI" Version="4.3.0" />
     <PackageReference Include="QRCoder" Version="1.10.0" />
   </ItemGroup>
+  <!-- Réduit Microsoft.Windows.SDK.NET.dll aux types utilisés par WebView2 : 55 Mo de moins (ADR 0053) -->
+  <Import Project="installer\TrimWindowsProjection.targets" />
 </Project>

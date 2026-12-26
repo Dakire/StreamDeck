@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <!-- Système Windows : charge processeur et mémoire, média en cours (SMTC, lu par la plateforme Windows : ADR 0053). -->
-  <!-- Pas de version de Windows dans la cible : elle ajouterait Microsoft.Windows.SDK.NET.dll (55 Mo) à l'application. -->
+  <!-- Pas de version de Windows dans la cible : la projection WinRT livrée est réduite à WebView2, un autre type y manquerait à l'exécution. -->
   <PropertyGroup>
     <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
