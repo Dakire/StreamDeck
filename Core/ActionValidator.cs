@@ -122,6 +122,7 @@ public static class ActionValidator
                 if (string.IsNullOrWhiteSpace(value)) Err(Loc.T("Indique le programme ou le titre de la fenêtre"));
                 break;
             case ActionTypes.Http:
+                if (ConfigSecrets.IsLocked(a)) { Err(ConfigSecrets.LockedMessage); break; }
                 if (ExportRedactor.HasMarker(a)) Err(Loc.T("Adresse ou jeton masqué à l'export : ressaisis-le (A_RESSAISIR)"));
                 else if (string.IsNullOrWhiteSpace(value) || value.Trim() is "https://" or "http://") Err(Loc.T("Indique l'adresse à appeler"));
                 else if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var target) || target.Scheme is not ("http" or "https"))

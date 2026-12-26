@@ -5,8 +5,14 @@ using StreamDak.Actions;
 
 namespace StreamDak;
 
-/// <summary>Résultat d'une normalisation : la configuration a-t-elle été migrée, et ce qui a été corrigé.</summary>
-public sealed record NormalizeResult(bool Migrated, IReadOnlyList<string> Warnings);
+/// <summary>Résultat d'une normalisation : la configuration a-t-elle été migrée, et ce qui a été corrigé. </summary>
+public sealed record NormalizeResult(bool Migrated, IReadOnlyList<string> Warnings)
+{
+    /// <summary>Requêtes web indéchiffrables sur ce compte (<see cref="ConfigSecrets"/>).</summary>
+    public int LockedActions { get; init; }
+    /// <summary>true si le texte lu contenait un secret de requête web en clair.</summary>
+    public bool PlainSecrets { get; init; }
+}
 
 /// <summary>
 /// Migre l'ancien format (version 1, <c>Pages</c> à la racine) vers les profils, puis répare ce qui pourrait corrompre
