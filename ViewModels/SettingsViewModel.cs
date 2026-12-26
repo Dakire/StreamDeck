@@ -63,6 +63,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     readonly ConfigPersistence _persistence;
     readonly ISettingsShell _shell;
     readonly IntegrationManager _integrationManager;
+    readonly IPcInspector _pc;
     bool _loading;
 
     [ObservableProperty] bool _fullscreen;
@@ -107,6 +108,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         new("touch", Loc.T("Toucher"), SymbolRegular.HandLeft24, Loc.T("appui long glisser déplacer balayer balayage pages délai web")),
         new("phone", Loc.T("Téléphone"), SymbolRegular.Phone24, Loc.T("télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat")),
         new("integrations", Loc.T("Intégrations"), SymbolRegular.PlugConnected24, Loc.T("obs twitch discord hue elgato sonar notion google teams connecteur jeton compte")),
+        new("plugins", Loc.T("Plugins"), SymbolRegular.PuzzlePiece24, Loc.T("extension module greffon autoriser empreinte sha-256 dossier confiance")),
         new("startup", Loc.T("Démarrage et économie"), SymbolRegular.Power24, Loc.T("lancer avec windows ouverture de session mode économie batterie performance")),
         new("backups", Loc.T("Sauvegardes"), SymbolRegular.History24, Loc.T("restaurer exporter importer copie nombre dossier de configuration config.json recharger")),
         new("updates", Loc.T("Mises à jour"), SymbolRegular.ArrowSync24, Loc.T("version nouvelle bêta installer rechercher automatique")),
@@ -139,7 +141,35 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     void RefreshShownSections()
     {
-        foreach (var section in Sections) section.IsShown = section.IsVisible && (IsSearching || section == _lastSection);
+        foreach (var section in Sections)
+        {
+            bool shown = section.IsVisible && (IsSearching || section == _lastSection);
+            if (shown && !section.IsShown) Refresh(section.Id);
+            section.IsShown = shown;
+        }
+    }
+
+    /// <summary>Ce qu'une section lit du PC (processus, fichiers, pare-feu) est relevé quand elle s'affiche, jamais à l'ouverture de la fenêtre.</summary>
+    void Refresh(string section)
+    {
+        switch (section)
+        {
+            case "diagnostic" when !IsSearching || DiagnosticText.Length == 0: RefreshDiagnostic(); break;   // environ 80 ms à froid : une seule fois pendant une recherche
+            case "phone": FireAndForget.Run(Remote.CheckFirewallAsync(), Loc.T("État du pare-feu")); break;
+            case "plugins": FireAndForget.Run(Plugins.RefreshAsync(), Loc.T("Liste des plugins")); break;
+            case "integrations":
+                GroupIntegrations();
+                FireAndForget.Run(DetectSoftwareAsync(), Loc.T("Logiciels présents"));
+                break;
+        }
+    }
+
+    /// <summary>Retour dans la fenêtre : un plugin a pu être copié, ou le pare-feu réglé, entre-temps.</summary>
+    internal void OnWindowActivated()
+    {
+        if (HasDialog) return;
+        if (this["phone"].IsShown) Refresh("phone");
+        if (this["plugins"].IsShown) Refresh("plugins");
     }
 
     /// <summary>true si la recherche ne trouve aucune section.</summary>
@@ -187,20 +217,11 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Télécommande du téléphone : activation, QR code, téléphones associés.</summary>
     public RemoteSettingsViewModel Remote { get; }
 
+    /// <summary>Plugins trouvés, accord et état.</summary>
+    public PluginsSettingsViewModel Plugins { get; }
+
     /// <summary>Une carte par intégration (OBS, Hue…).</summary>
     public ObservableCollection<IntegrationCardViewModel> Integrations { get; } = new();
-    /// <summary>
-    /// Glisser-déposer (ou Alt+flèches) d'une carte d'intégration : elle prend le rang de la carte visée ; l'ordre est enregistré (réglage, hors historique)
-    /// et suit au catalogue au prochain démarrage.
-    /// </summary>
-    public void MoveIntegration(int from, int to)
-    {
-        if (from == to || from < 0 || to < 0 || from >= Integrations.Count || to >= Integrations.Count) return;
-        Integrations.Move(from, to);
-        var order = Integrations.Select(c => c.Id).ToList();
-        _doc.UpdateSettings(c => c.IntegrationOrder = order, Loc.T("Ordre des intégrations"));
-    }
-
     /// <summary>Choix du thème : système, sombre, clair.</summary>
     public ObservableCollection<ChoiceViewModel> ThemeChoices { get; } = new();
     /// <summary>Écrans proposés pour le deck.</summary>
@@ -238,12 +259,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     /// <summary>Paramètres sur le document partagé ; suit ses modifications et les changements d'écran.</summary>
     public SettingsViewModel(ISettingsShell shell, DeckDocument doc, DisplayService displays, ConfigPersistence persistence,
-        IntegrationManager integrations, ISecretStore secrets, UpdateService updates, RemoteService remote)
+        IntegrationManager integrations, ISecretStore secrets, UpdateService updates, RemoteService remote, IPcInspector pc, PluginLoadReport plugins)
     {
-        Remote = new RemoteSettingsViewModel(doc, remote, shell);
+        _pc = pc;
+        Remote = new RemoteSettingsViewModel(doc, remote, shell, pc);
+        Plugins = new PluginsSettingsViewModel(shell, plugins, System.IO.Path.Combine(ConfigStore.Dir, PluginLoader.FolderName));
         Updates = updates;
         _integrationManager = integrations;
         foreach (var integration in IntegrationOrder.Sort(integrations.Integrations, doc.Config.IntegrationOrder, i => i.Id)) Integrations.Add(new IntegrationCardViewModel(integration, integrations, doc, secrets));
+        _integrationOrder.AddRange(Integrations.Select(c => c.Id));
+        GroupIntegrations();
         _shell = shell;
         _doc = doc;
         _displays = displays;
@@ -258,7 +283,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OnSettingsSearchChanged("");
         SelectedSection = Sections[0];
         Load();
-        RefreshDiagnostic();
         _doc.Changed += OnChanged;
         _displays.Changed += RefreshDevices;
     }

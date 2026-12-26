@@ -269,4 +269,48 @@ public class RemoteDeckTests
             _host.Reset();
         }
     }
+
+    /// <summary>TODO 3.8 : quand Windows bloque le port, la section le dit et ouvre l'aide ; rien n'est lu tant que la section n'est pas affichée.</summary>
+    [Theory]
+    [InlineData(FirewallVerdict.Blocked, false, "bloque StreamDak", true)]
+    [InlineData(FirewallVerdict.NotAllowed, true, "comme public", true)]
+    [InlineData(FirewallVerdict.NotAllowed, false, "n'autorise pas encore", true)]
+    [InlineData(FirewallVerdict.Open, false, "laisse passer", false)]
+    [InlineData(FirewallVerdict.Unknown, false, "", false)]
+    public void TheSettingsExplainWhatToDoWhenTheFirewallBlocksThePhone(FirewallVerdict verdict, bool isPublic, string expected, bool opened)
+    {
+        _host.Reset();
+        int port = FreePort();
+        var pc = (SimulatedPcInspector)_host.Services.GetRequiredService<IPcInspector>();
+        pc.Report = new FirewallReport(verdict, isPublic);
+        var remote = _host.Run(() => _host.Services.GetRequiredService<RemoteService>());
+        var win = _host.Run(() =>
+        {
+            _host.Document.UpdateSettings(c => (c.RemoteEnabled, c.RemotePort) = (true, port));
+            remote.Start();
+            return new SettingsWindow(_host.Services);
+        });
+        try
+        {
+            var vm = _host.Run(() => ((SettingsViewModel)win.DataContext).Remote);
+            Assert.Equal("", _host.Run(() => vm.FirewallText));
+            _host.Run(() => win.ShowSection("phone"));
+            if (expected.Length > 0) Assert.True(System.Threading.SpinWait.SpinUntil(() => { _host.Settle(); return _host.Run(() => vm.FirewallText.Length > 0); }, TimeSpan.FromSeconds(5)));
+            if (opened) System.Threading.SpinWait.SpinUntil(() => { _host.Render(win, "parametres-telephone-aide", 1000, 1000); return false; }, TimeSpan.FromMilliseconds(900));   // fin de l'ouverture animée, pour la capture
+            _host.Render(win, $"parametres-telephone-pare-feu-{verdict}-{isPublic}", 1000, 1000);
+            if (Loc.Current == Loc.Source) Assert.Contains(expected, _host.Run(() => vm.FirewallText));
+            Assert.Equal((opened, opened), _host.Run(() => (vm.FirewallBlocks, vm.HelpIsOpen)));
+            Assert.Contains(port.ToString(System.Globalization.CultureInfo.InvariantCulture), _host.Run(() => vm.OtherFirewallText));
+            Assert.Empty(_host.Bindings.Messages);
+
+            _host.Run(() => vm.IsEnabled = false);
+            Assert.True(System.Threading.SpinWait.SpinUntil(() => { _host.Settle(); return _host.Run(() => vm.FirewallText.Length == 0 && !vm.FirewallBlocks); }, TimeSpan.FromSeconds(5)));   // éteinte : plus rien à dire
+        }
+        finally
+        {
+            pc.Report = FirewallReport.Unknown;
+            _host.Run(() => { win.Close(); _host.Document.UpdateSettings(c => (c.RemoteEnabled, c.RemotePort) = (false, 0)); });
+            _host.Reset();
+        }
+    }
 }

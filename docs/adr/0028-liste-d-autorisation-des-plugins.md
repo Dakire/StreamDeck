@@ -1,6 +1,6 @@
 # 0028 — Liste d'autorisation des plugins par empreinte
 
-- **Statut** : acceptée.
+- **Statut** : acceptée ; règle « Compatibilité » remplacée par l'ADR 0051.
 - **Date** : 2 novembre 2026.
 
 ## Contexte

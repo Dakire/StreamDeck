@@ -1,0 +1,17 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.StartupSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel>
+    <TextBlock Text="{l:Tr 'Démarrage et économie'}" Style="{StaticResource SectionTitle}"/>
+    <controls:SettingRow Symbol="Power24" Title="{l:Tr 'Lancer StreamDak avec Windows'}" Description="{l:Tr 'À l\'ouverture de ta session.'}">
+      <ui:ToggleSwitch IsChecked="{Binding StartWithWindows, Mode=TwoWay}" AutomationProperties.Name="{l:Tr 'Lancer StreamDak à l\'ouverture de session Windows'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="LeafOne24" Title="{l:Tr 'Mode économie'}" Description="{l:Tr 'Animations coupées, relevés des intégrations et des widgets ralentis, pages web en mémoire basse. Pour un deck allumé toute la journée sur une petite machine.'}">
+      <ui:ToggleSwitch IsChecked="{Binding EconomyMode, Mode=TwoWay}"/>
+    </controls:SettingRow>
+  </StackPanel>
+</local:SettingsSectionView>

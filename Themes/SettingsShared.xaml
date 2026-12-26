@@ -1,0 +1,93 @@
+<!-- Styles communs à la fenêtre des paramètres et à ses sections (SettingsSectionView) -->
+<ResourceDictionary xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+                    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                    xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+                    xmlns:controls="clr-namespace:StreamDak.Controls">
+  <!-- Section : titre de page, puis des lignes et des cartes ; elle n'a pas de fond, pour ne pas empiler les cadres (ADR 0046) -->
+  <Style x:Key="SettingsSection" TargetType="Border">
+    <Setter Property="Margin" Value="0,0,0,28"/>
+  </Style>
+  <Style x:Key="SettingsCard" TargetType="Border">
+    <Setter Property="Background" Value="{DynamicResource DeckCard}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
+    <Setter Property="BorderThickness" Value="1"/>
+    <Setter Property="CornerRadius" Value="10"/>
+    <Setter Property="Padding" Value="16,14"/>
+    <Setter Property="Margin" Value="0,0,0,4"/>
+  </Style>
+  <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource TextDisplay}">
+    <Setter Property="Margin" Value="0,0,0,12"/>
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
+  </Style>
+  <Style x:Key="SectionIntro" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
+    <Setter Property="TextWrapping" Value="Wrap"/>
+    <Setter Property="Margin" Value="0,-6,0,14"/>
+  </Style>
+  <!-- Groupe de réglages dans une section -->
+  <Style x:Key="GroupTitle" TargetType="TextBlock" BasedOn="{StaticResource TextSubtitle}">
+    <Setter Property="Margin" Value="0,16,0,8"/>
+    <Setter Property="AutomationProperties.HeadingLevel" Value="Level2"/>
+  </Style>
+  <Style x:Key="RowButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="MinWidth" Value="120"/>
+    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
+  </Style>
+  <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
+    <Setter Property="Background" Value="{DynamicResource DeckCard}"/>
+    <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
+  </Style>
+  <!-- Ligne de réglage : icône, titre et explication, commande à droite -->
+  <Style TargetType="controls:SettingRow">
+    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="Template">
+      <Setter.Value>
+        <ControlTemplate TargetType="controls:SettingRow">
+          <Border x:Name="Body" Background="{DynamicResource DeckCard}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1" CornerRadius="10" MinHeight="60" Padding="16,9,14,9">
+            <Grid>
+              <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+              <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
+              <ui:SymbolIcon x:Name="Glyph" Symbol="{TemplateBinding Symbol}" FontSize="20" Width="20" Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
+              <StackPanel x:Name="Words" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
+                <TextBlock Text="{TemplateBinding Title}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"/>
+                <TextBlock x:Name="Help" Text="{TemplateBinding Description}" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource DeckDim}" TextWrapping="Wrap" Margin="0,2,0,0"/>
+              </StackPanel>
+              <ContentPresenter x:Name="Control" Grid.Column="2" VerticalAlignment="Center"/>
+            </Grid>
+          </Border>
+          <ControlTemplate.Triggers>
+            <Trigger Property="Description" Value=""><Setter TargetName="Help" Property="Visibility" Value="Collapsed"/></Trigger>
+            <Trigger Property="Symbol" Value="Empty"><Setter TargetName="Glyph" Property="Visibility" Value="Collapsed"/></Trigger>
+            <!-- Fenêtre étroite : une commande large passe sous le texte au lieu de l'écraser -->
+            <Trigger Property="IsStacked" Value="True">
+              <Setter TargetName="Words" Property="Grid.ColumnSpan" Value="2"/>
+              <Setter TargetName="Control" Property="Grid.Row" Value="1"/>
+              <Setter TargetName="Control" Property="Grid.Column" Value="1"/>
+              <Setter TargetName="Control" Property="HorizontalAlignment" Value="Left"/>
+              <Setter TargetName="Control" Property="Margin" Value="0,10,0,4"/>
+            </Trigger>
+            <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Body" Property="Background" Value="{DynamicResource DeckSurface}"/></Trigger>
+          </ControlTemplate.Triggers>
+        </ControlTemplate>
+      </Setter.Value>
+    </Setter>
+  </Style>
+  <!-- Aide sous un réglage : 12 px (11 px dans l'inspecteur, plus dense) -->
+  <Style x:Key="SettingsHint" TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
+    <Setter Property="FontSize" Value="{StaticResource FontSizeCaption}"/>
+    <Setter Property="Margin" Value="2,2,0,4"/>
+  </Style>
+  <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
+  </Style>
+  <Style TargetType="ui:ToggleSwitch" BasedOn="{StaticResource {x:Type ui:ToggleSwitch}}">
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
+  </Style>
+  <Style TargetType="ui:NumberBox" BasedOn="{StaticResource {x:Type ui:NumberBox}}">
+    <Setter Property="MinHeight" Value="36"/>
+    <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
+  </Style>
+</ResourceDictionary>

@@ -1,6 +1,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Exemple de plugin StreamDak : une intégration « hello ». Après compilation, copier le contenu de bin\Release\net9.0\
-       dans %APPDATA%\StreamDak\plugins\HelloPlugin\ (le dossier et la bibliothèque portent le même nom). -->
+  <!-- Exemple de plugin StreamDak : une intégration « hello ». Après compilation, copier le contenu de bin\Release\net10.0\
+       dans %APPDATA%\StreamDak\plugins\HelloPlugin\ (le dossier et la bibliothèque portent le même nom), puis l'autoriser dans Paramètres › Plugins. -->
   <PropertyGroup>
     <TargetFramework>net10.0</TargetFramework>
     <Nullable>enable</Nullable>
@@ -15,5 +15,7 @@
       <Private>false</Private>
       <ExcludeAssets>runtime</ExcludeAssets>
     </ProjectReference>
+    <!-- Présentation facultative, montrée dans Paramètres › Plugins avant l'accord -->
+    <None Update="plugin.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 </Project>

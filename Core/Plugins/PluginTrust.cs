@@ -11,8 +11,7 @@ namespace StreamDak;
 /// <summary>
 /// Liste d'autorisation des plugins : <c>plugins\trusted.json</c> associe le nom d'un dossier de plugin à l'empreinte SHA-256 de son contenu (toutes ses
 /// bibliothèques). Un plugin dont l'empreinte n'est pas listée, ou a changé, n'est pas chargé : son code ne s'exécute jamais sans l'accord de l'utilisateur.
-/// Au premier démarrage après l'arrivée de cette protection, les plugins déjà posés sont autorisés (ils l'étaient jusque-là) ; tout ajout ou
-/// toute modification ensuite demande d'ajouter l'empreinte affichée dans le journal.
+/// L'accord se donne et se retire dans Paramètres › Plugins (ADR 0051) ; rien n'est jamais autorisé d'office.
 /// </summary>
 public sealed class PluginTrust
 {
@@ -43,9 +42,9 @@ public sealed class PluginTrust
         if (!File.Exists(path)) return new PluginTrust(path, exists: false, valid: true);
         try
         {
-            var entries = JsonSerializer.Deserialize<Dictionary<string, string>>(File.ReadAllText(path)) ?? new();
+            var entries = JsonSerializer.Deserialize<Dictionary<string, string?>>(File.ReadAllText(path)) ?? new();
             var trust = new PluginTrust(path, exists: true, valid: true);
-            foreach (var (name, hash) in entries) trust._trusted[name] = hash.Trim().ToUpperInvariant();
+            foreach (var (name, hash) in entries) trust._trusted[name] = (hash ?? "").Trim().ToUpperInvariant();
             return trust;
         }
         catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
@@ -59,10 +58,59 @@ public sealed class PluginTrust
     public bool IsTrusted(string name, string folderHash) =>
         IsValid && _trusted.TryGetValue(name, out var hash) && string.Equals(hash, folderHash, StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>Accord enregistré pour ce contenu (lecture seule : aucune migration n'est écrite).</summary>
+    public PluginConsent ConsentFor(string name, PluginSnapshot snapshot) =>
+        !IsValid || !_trusted.TryGetValue(name, out var stored) ? PluginConsent.None
+        : string.Equals(stored, snapshot.Hash, StringComparison.OrdinalIgnoreCase) || string.Equals(stored, snapshot.LegacyHash, StringComparison.OrdinalIgnoreCase) ? PluginConsent.Given
+        : PluginConsent.Changed;
+
+    /// <summary>
+    /// Autorise un plugin pour l'empreinte <paramref name="shownHash"/>, celle que l'utilisateur a vue et acceptée. Le contenu est relu ici : s'il a changé
+    /// pendant la confirmation, rien n'est autorisé et le résultat est false. Changé juste après, il ne correspond plus à l'accord et n'est pas chargé.
+    /// </summary>
+    /// <exception cref="InvalidDataException">La liste est illisible : l'écraser perdrait les accords qu'elle contient.</exception>
+    public static bool Authorize(string pluginsDir, string name, string shownHash)
+    {
+        lock (Writing)
+        {
+            var trust = OpenForChange(pluginsDir);
+            if (shownHash.Length == 0 || Path.GetFileName(name) != name || !string.Equals(FolderHash(Path.Combine(pluginsDir, name)), shownHash, StringComparison.OrdinalIgnoreCase)) return false;
+            trust.TrustAndSave([(name, shownHash)]);
+            Log.Info($"Plugins : « {name} » autorisé par l'utilisateur (empreinte {shownHash})");
+            return true;
+        }
+    }
+
+    /// <summary>Retire l'accord donné à un plugin : il ne sera plus chargé au prochain démarrage.</summary>
+    /// <exception cref="InvalidDataException">La liste est illisible.</exception>
+    public static void Revoke(string pluginsDir, string name)
+    {
+        lock (Writing)
+        {
+            var trust = OpenForChange(pluginsDir);
+            if (!trust._trusted.Remove(name)) return;
+            trust.Save();
+            Log.Info($"Plugins : autorisation de « {name} » retirée par l'utilisateur");
+        }
+    }
+
+    static readonly System.Threading.Lock Writing = new();
+
+    static PluginTrust OpenForChange(string pluginsDir)
+    {
+        var trust = Open(pluginsDir);
+        return trust.IsValid ? trust : throw new InvalidDataException(Loc.F($"{FileName} est illisible"));
+    }
+
     /// <summary>Autorise ces plugins et enregistre la liste.</summary>
     public void TrustAndSave(IEnumerable<(string Name, string Hash)> plugins)
     {
         foreach (var (name, hash) in plugins) _trusted[name] = hash.ToUpperInvariant();
+        Save();
+    }
+
+    void Save()
+    {
         Directory.CreateDirectory(Path.GetDirectoryName(_path)!);
         AtomicFile.WriteAllText(_path, JsonSerializer.Serialize(_trusted.OrderBy(p => p.Key, StringComparer.OrdinalIgnoreCase).ToDictionary(p => p.Key, p => p.Value), Json));
         FileExists = true;

@@ -21,6 +21,8 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
 
     /// <summary>Chiffrement des secrets de <c>config.json</c> pour l'utilisateur courant (DPAPI, ADR 0050).</summary>
     public static ISecretProtector CreateSecretProtector() => new DpapiSecretProtector();
+    /// <summary>Logiciels présents et état du pare-feu, pour les paramètres (lecture seule).</summary>
+    public static IPcInspector CreatePcInspector() => new PcInspector();
 
     /// <summary>État de la batterie (widget Batterie), ou null si Windows ne le donne pas.</summary>
     public static BatteryState? ReadBattery() => NativePower.Read();
