@@ -43,6 +43,7 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
 | [0054](0054-accueil-du-premier-lancement.md) | Accueil du premier lancement : écran, thème, modèle de page, téléphone, dans le deck | Acceptée |
 | [0055](0055-interface-en-aplat.md) | Interface en aplat : touches en couleur pleine, neutres chauds, dock flottant, aperçu en direct dans les paramètres | Acceptée |
+| [0056](0056-un-seul-panneau-d-edition.md) | Un seul panneau d'édition à droite (Action, Apparence, Options), menu posé à côté de sa case | Acceptée |
 | [0053](0053-media-en-cours-sans-projection-winrt.md) | Projection WinRT réduite à ce que WebView2 utilise, média en cours sans elle : 55 Mo de moins | Acceptée |
 | [0052](0052-deck-au-repos-et-gestes-sans-fenetre.md) | Deck au repos quand personne ne le regarde, démarrage, changement de page, gestes reconnus sans fenêtre | Acceptée |
 | [0051](0051-plugins-autorises-depuis-les-parametres.md) | Plugins autorisés depuis les paramètres, version vérifiée, manifeste facultatif | Acceptée |

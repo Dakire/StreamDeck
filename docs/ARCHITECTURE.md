@@ -120,7 +120,7 @@ locale sont décrits dans `docs/plugins.md` et `docs/local-api.md` (ADR 0012).
 | Moteur d'actions | `Core/Actions/ActionEngine.cs` | Séquence d'étapes, délai maximal par étape, annulation (`CancellationToken`, `CancelAll` à l'arrêt), résultat typé (`ActionResult`). |
 | Répétitions et conditions | `Core/Actions/StepMacros.cs` | `StepRepeat` (bornes, pause, types non répétables) et `StepConditions` (liste fermée, phrase, validation, évaluation), partagés par le moteur, la validation et l'interface (ADR 0049). |
 | Secrets de la configuration | `Core/ConfigSecrets.cs`, `Platform/Windows/DpapiSecretProtector.cs` | Valeurs des requêtes web chiffrées sur le disque, en clair en mémoire ; suspendu tant que `update.pending` existe (ADR 0050). |
-| Raccourcis globaux | `Core/Hotkeys/GlobalHotkeyRegistry` | Accorde les enregistrements du système (`IHotkeyService`) avec la configuration et garde la raison de chaque refus, affichée dans l'inspecteur. Le deck (`MainViewModel.Hotkeys.cs`) ne fait qu'exécuter le bouton pressé et annoncer les refus. |
+| Raccourcis globaux | `Core/Hotkeys/GlobalHotkeyRegistry` | Accorde les enregistrements du système (`IHotkeyService`) avec la configuration et garde la raison de chaque refus, affichée dans l'onglet *Options*. Le deck (`MainViewModel.Hotkeys.cs`) ne fait qu'exécuter le bouton pressé et annoncer les refus. |
 | Types d'action | `Core/Actions/Handlers/` | Une classe par type (`HotkeyAction`, `HttpAction`…) sur trois bases : synchrone, hors thread d'interface avec délai maximal, libre. L'identifiant est la clé stable de `config.json`. `ActionRegistry` refuse les doublons. |
 | Intégrations système | `Core/Actions/Platform.cs` → `Platform/Windows/` | `IKeyboardService`, `IAppLauncher`, `IWindowService`, `IAudioService`. Les ViewModels et le moteur n'appellent jamais Win32 : le compilateur l'interdit (types internes). |
 | Écrans | `Core/Displays.cs`, `Services/DisplayService.cs` | `DisplayResolver` (logique pure, testée) choisit l'écran ; `IDisplayService` fournit les écrans et signale les changements. Placement en pixels physiques dans `MainWindow.xaml.cs` (`SetWindowPos`). |
@@ -230,8 +230,8 @@ flowchart LR
 ```mermaid
 flowchart LR
     G["Clic droit · appui long<br/>sur une case"] --> M["Menu de la case<br/>(MenuItemSpec, feuille du deck)"]
-    M -- "modèle · catégorie" --> A["DeckDocument.AddButton<br/>(une écriture)"]
-    M -- "Nouveau bouton…" --> P["Mode édition du deck<br/>panneau d'actions à droite"]
+    M -- "recherche · suggestion · catégorie" --> A["DeckDocument.AddButton<br/>(une écriture)"]
+    M -- "Modifier l'action" --> P["Mode édition du deck<br/>panneau à droite"]
     P -- "toucher une action" --> A
     D["Glisser-déposer<br/>fichier · .lnk · adresse"] --> DP["DropPayload · DroppedItem"] --> B["DeckDocument.AddButtons<br/>(lot, une annulation)"]
     A --> N["Notifier : bandeau + Annuler"]
@@ -239,17 +239,18 @@ flowchart LR
 ```
 
 Le menu est décrit en `MenuItemSpec` par `MainViewModel.BuildTileMenu` ; `ViewModels/SheetMenu` en fait les entrées de la feuille du deck, un niveau à la fois (un `ContextMenu` WPF
-sortirait du traitement tactile du deck, ADR 0013). Un modèle qui demande un réglage ouvre l'éditeur rapide sur la case ;
+sortirait du traitement tactile du deck, ADR 0013). Le menu d'une case se pose à côté d'elle (`Controls/MenuHost`, `MenuPlacement.Near`, ADR 0056) ; ses blocs (titre et couleur, recherche, gros boutons)
+sont dans `TileMenuParts.cs`. Une action qui demande un réglage ouvre le mode édition sur la case ;
 sinon le bouton est créé tout de suite. Les suggestions viennent de `ActionCatalog` (actions natives, applications cibles,
 intégrations) classées par `QuickCreate.Rank`.
 
 ## Édition intégrée au deck
 
 En mode édition, `MainViewModel` crée un `EditorViewModel` (fabrique injectée `Func<IEditorShell, EditorViewModel>`) et le libère à la sortie.
-`MainWindow` sert de « shell » (dialogues, focus) et affiche `CatalogPanel` (droite) et `PropertiesPanel` (sous la grille) autour de la grille, séparés d'elle par des poignées (`MainWindow.Panels.cs`) ;
+`MainWindow` sert de « shell » (dialogues, focus) et affiche à droite `CatalogPanel` ou `PropertiesPanel`, un seul à la fois (ADR 0056), séparé de la grille par une poignée (`MainWindow.Panels.cs`) ;
 les ressources des panneaux sont dans `Themes/EditorShared.xaml`, partagées avec l'éditeur séparé. La grille garde ses colonnes et lignes
 (`LayoutMetrics.GridSize` sur la taille complète) et rétrécit. `MainWindow.SetEditing` retire `WS_EX_NOACTIVATE` et suspend le filtre
-d'activation et du toucher pendant l'édition, puis les rétablit et rend le focus (ADR 0015).
+d'activation et du toucher pendant l'édition, puis les rétablit et rend le focus (ADR 0015) ; `TestAsync` fait de même le temps d'un essai.
 
 Les paramètres restent une fenêtre (`SettingsWindow`, ADR 0039 et 0043) : liste des sections, une seule affichée à la fois, et recherche (`SettingsSectionViewModel`), confirmations affichées
 dans la fenêtre par `DeckDialogViewModel` (plus de `PromptWindow`). Le choix de l'écran au premier lancement passe par la feuille de menu du deck

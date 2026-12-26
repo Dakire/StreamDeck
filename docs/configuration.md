@@ -122,9 +122,9 @@ classDiagram
 | `ReduceMotion` | booléen | `false` | Supprime les animations, en plus du réglage de Windows. |
 | `EconomyMode` | booléen | absent | Mode économie : animations coupées, relevés des intégrations et des widgets ralentis, pages web en mémoire basse. |
 | `BackupLimit` | entier 1 à 100 | absent (= 15) | Nombre de sauvegardes automatiques conservées ; les plus anciennes sont supprimées à la sauvegarde suivante. |
-| `CatalogWidth` | nombre | absent | Largeur du catalogue en mode édition (DIP), 200 à 1000 ; hors de cet intervalle la clé est ignorée (`ConfigNormalizer`). |
-| `InspectorHeight` | nombre | absent | Hauteur de l'inspecteur en mode édition (DIP), 160 à 900. |
-| `CatalogCollapsed`, `InspectorCollapsed` | booléen | absent | Panneau replié (seule sa poignée reste). |
+| `CatalogWidth` | nombre | absent | Largeur du panneau du mode édition (DIP), 200 à 1000 ; hors de cet intervalle la clé est ignorée (`ConfigNormalizer`). |
+| `InspectorHeight` | nombre | absent | Avant la 2.4.0, hauteur de l'inspecteur (160 à 900) ; conservée, sans effet. |
+| `CatalogCollapsed`, `InspectorCollapsed` | booléen | absent | Avant la 2.4.0, panneaux repliés ; conservés, sans effet. |
 | `SettingsWidth`, `SettingsHeight` | nombre | absent | Taille de la fenêtre des paramètres (DIP), 560 à 4000 sur la largeur, 520 à 4000 sur la hauteur. |
 | `RemoteEnabled` | booléen | absent | Télécommande du téléphone allumée (ADR 0045). Un import ou une restauration garde la valeur du PC. |
 | `RemotePort` | entier | absent (= 47800) | Port de la télécommande, 1024 à 65535 ; hors de cet intervalle la clé est ignorée. |

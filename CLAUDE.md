@@ -30,10 +30,10 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 - **Journal** : façade `Log` (Core) branchée sur Serilog (`streamdak.log`) ; `ILogger<T>` pour les services injectés.
 - Deck : `MainWindow.xaml` + `MainViewModel` (profil, page, dossier, sous-page, menu) + `LayoutMetrics`. `MainWindow.xaml.cs` ne garde que
   Win32 et le placement (NOACTIVATE, plein écran multi-écran) et implémente `IShell`.
-- Édition : plus de fenêtre d'édition (ADR 0016). Le mode édition du deck (`MainWindow.Edit.cs`, `MainViewModel.Editing.cs`) affiche `CatalogPanel` à droite et
-  `PropertiesPanel` sous la grille (ADR 0026) ; moteur : `EditorViewModel`, `PropertiesViewModel`, `CatalogViewModel`, `ActionStepViewModel`. Dialogues :
+- Édition : plus de fenêtre d'édition (ADR 0016). Le mode édition du deck (`MainWindow.Edit.cs`, `MainViewModel.Editing.cs`) affiche à droite un seul panneau : `CatalogPanel` ou
+  `PropertiesPanel` (onglets, ADR 0056) ; moteur : `EditorViewModel`, `PropertiesViewModel`, `CatalogViewModel`, `ActionStepViewModel`. Dialogues :
   `DeckDialogViewModel` (dans le deck, jamais de fenêtre modale). Les menus contextuels sont décrits en `MenuSpec` par les ViewModels
-  et affichés dans la feuille du deck. `Controls/TileFace` dessine un bouton partout (deck, grille, aperçu).
+  et affichés dans la feuille du deck, à côté de la case visée (`Controls/MenuHost`, blocs dans `TileMenuParts.cs`). `Controls/TileFace` dessine un bouton partout (deck, grille, aperçu).
   Sélection multiple : `EditorViewModel.MultiSelect.cs` (mode *Sélectionner*, Ctrl / Maj + clic), opérations groupées de `DeckDocument` en une annulation (ADR 0040).
 - Paramètres : `SettingsWindow` (fenêtre gardée, ADR 0039) avec liste des sections (une seule affichée à la fois, toutes les correspondances pendant une recherche, `OpenSettings("section")` : ADR 0043), recherche et confirmations dans la fenêtre (`DeckDialogViewModel`, plus de `PromptWindow`).
   Une vue par section dans `SettingsSections/` (`SettingsSectionView`), construite à son premier affichage ; styles communs dans `Themes/SettingsShared.xaml`.
