@@ -45,7 +45,7 @@ public class ExecutionFeedbackTests
         var vm = _host.Run(() => { var v = _host.Create<MainViewModel>(new FakeDeckShell(), windows); v.Resize(1600, 900); v.RunStatusActionCommand.Execute(null); return v; });
         var tile = _host.Run(() => vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == label));
         var run = _host.Run(() => vm.RunTileAsync(tile));
-        await Task.Delay(50);
+        await Eventually.True(() => run.IsCompleted || _host.Run(() => tile.RunState is not (TileRunState.Idle or TileRunState.Running)), 5);
         return (vm, windows, tile, run);
     }
 

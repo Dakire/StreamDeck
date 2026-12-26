@@ -94,7 +94,8 @@ public class ToggleStatesTests
             Assert.False(new ToggleStateStore(dir).Get("mic1"));
             store.Set("mic1", true);
             var held = new FileStream(Path.Combine(dir, ToggleStateStore.FileName), FileMode.Open, FileAccess.Read, FileShare.None);
-            var reader = Task.Run(() => new ToggleStateStore(dir));                      // fichier tenu un instant au démarrage (antivirus)
+            // Fichier tenu un instant au démarrage (antivirus) ; thread dédié : la lecture bloque, elle ne doit pas occuper le pool
+            var reader = Task.Factory.StartNew(() => new ToggleStateStore(dir), System.Threading.CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
             await Task.Delay(60);
             await held.DisposeAsync();
             Assert.True((await reader).Get("mic1"));

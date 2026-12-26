@@ -145,6 +145,12 @@ public sealed class WpfHost : IDisposable
         });
     }
 
+    /// <summary>
+    /// Bord gauche hors écran propre à ce processus, pour les tests qui demandent à Windows quelle fenêtre est sous un point : à −30000, celle d'une autre
+    /// suite de tests lancée au même moment sur la machine peut recouvrir la nôtre.
+    /// </summary>
+    public static double OwnOffScreenLeft { get; } = -30000 + 900 * (3 + Environment.ProcessId / 4 % 20);
+
     public void Dispose()
     {
         try { Dispatcher.Invoke(() => { _app?.Dispose(); Dispatcher.InvokeShutdown(); }); } catch { }

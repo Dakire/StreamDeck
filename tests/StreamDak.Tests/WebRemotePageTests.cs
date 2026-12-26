@@ -152,8 +152,10 @@ public sealed class WebRemotePageTests : IAsyncLifetime
         int port = _server.Port;
         _server.Dispose();
         await Shows(Message, Lost);
+        // Le message de l'appui peut être remplacé aussitôt par celui de l'essai suivant : la page note tous ceux qu'elle affiche
+        await Eval("window.vus = []; new MutationObserver(() => window.vus.push(document.getElementById('message').textContent)).observe(document.getElementById('message'), { childList: true, characterData: true, subtree: true })");
         await Press();
-        await Shows(Message, "Le PC ne répond pas.");
+        await Shows("window.vus.includes('Le PC ne répond pas.')", "True");
         await Shows(Message, Lost);                                         // le message de la coupure revient avec l'essai suivant
         Assert.Equal(0, Presses());
 

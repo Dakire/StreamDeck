@@ -54,9 +54,7 @@ public class WebFrameLinksTests
         {
             var view = _host.Run(() => { var v = new WebWidgetView { DataContext = vm }; window.Content = v; window.Show(); return v; });
             DeckWebView web = _host.Run(() => WpfHost.Descendants<DeckWebView>(view).Single());
-            var limit = DateTime.UtcNow.AddSeconds(20);
-            while (_host.Run(() => web.CoreWebView2 == null || !web.CoreWebView2.Source.StartsWith("http://localhost", StringComparison.Ordinal)) && DateTime.UtcNow < limit)
-                await Task.Delay(100);
+            await Eventually.PageReady(_host, web);
             async Task Script(string js) => await _host.Dispatcher.InvokeAsync(async () => await web.CoreWebView2.ExecuteScriptAsync(js)).Task.Unwrap();
             async Task<bool> Until(Func<bool> condition)
             {
@@ -134,12 +132,11 @@ public class WebFrameLinksTests
                 while (!_host.Run(condition) && DateTime.UtcNow < end) await Task.Delay(100);
             }
             string Source() => web.CoreWebView2?.Source ?? "";
-            await Until(() => Source().StartsWith("http://localhost", StringComparison.Ordinal));
-            await Task.Delay(500);
+            await Eventually.PageReady(_host, web);
             async Task Click(string id) => await _host.Dispatcher.InvokeAsync(async () => await web.CoreWebView2.ExecuteScriptAsync($"document.getElementById('{id}').click()")).Task.Unwrap();
 
             await Click("ext");                                                          // autre site, nouvel onglet : le navigateur, pas le cadre
-            await Task.Delay(1500);
+            await Until(() => !opened.IsEmpty);
             Assert.Equal(new[] { new Uri("https://docs.example.org/doc") }, opened.ToArray());
             Assert.Equal($"http://localhost:{port}/", _host.Run(Source));
 
@@ -148,6 +145,7 @@ public class WebFrameLinksTests
             _host.Run(() => vm.GoBackCommand.Execute(null));                             // Retour : on n'est jamais bloqué
             await Until(() => Source() == $"http://localhost:{port}/");
             Assert.Equal($"http://localhost:{port}/", _host.Run(Source));
+            Assert.Single(opened);                                                       // rien d'autre n'est parti dans le navigateur entre-temps
         }
         finally
         {
@@ -197,14 +195,11 @@ public class WebFrameLinksTests
         {
             var view = _host.Run(() => { var v = new WebWidgetView { DataContext = vm }; window.Content = v; window.Show(); return v; });
             DeckWebView web = _host.Run(() => WpfHost.Descendants<DeckWebView>(view).Single());
-            var limit = DateTime.UtcNow.AddSeconds(20);
-            while (_host.Run(() => web.CoreWebView2 == null || !web.CoreWebView2.Source.StartsWith("http://localhost", StringComparison.Ordinal)) && DateTime.UtcNow < limit)
-                await Task.Delay(100);
-            await Task.Delay(500);
+            await Eventually.PageReady(_host, web);
             await _host.Dispatcher.InvokeAsync(async () => await web.CoreWebView2.ExecuteScriptAsync("document.getElementById('l').click()")).Task.Unwrap();
 
             Assert.Same(second.Task, await Task.WhenAny(second.Task, Task.Delay(10000)));      // la page du lien a été demandée…
-            await Task.Delay(500);
+            await Eventually.True(() => _host.Run(() => web.CoreWebView2.Source.EndsWith("/seconde", StringComparison.Ordinal)));
             Assert.EndsWith("/seconde", _host.Run(() => web.CoreWebView2.Source), StringComparison.Ordinal);   // …et affichée dans le cadre
         }
         finally

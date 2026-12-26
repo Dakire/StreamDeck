@@ -1,5 +1,7 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
+using StreamDak.Controls;
 using Xunit;
 
 // ConfigStore.Dir est global au processus : une collection qui en change (TempConfigDir) ne doit jamais tourner pendant que
@@ -51,6 +53,42 @@ sealed class MemoryLogSink : ILogSink, IDisposable
 
     public void Dispose() => Log.Sink = _previous;
 }
+
+/// <summary>
+/// Attente d'une condition, au lieu d'une durée fixe : le test repart dès qu'elle est vraie et supporte une machine lente.
+/// Une durée fixe ne reste justifiée que pour vérifier que rien ne se passe, ou quand la durée est elle-même ce qui est testé.
+/// </summary>
+static class Eventually
+{
+    public static async Task<bool> True(Func<bool> condition, double seconds = 15)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(seconds);
+        while (!condition()) { if (DateTime.UtcNow > limit) return condition(); await Task.Delay(20); }
+        return true;
+    }
+
+    /// <summary>La même chose pour une valeur lue dans une page : rend la dernière valeur lue, à vérifier par l'appelant.</summary>
+    public static async Task<string> Value(Func<Task<string>> read, Func<string, bool> accepted, double seconds = 10)
+    {
+        var limit = DateTime.UtcNow.AddSeconds(seconds);
+        while (true)
+        {
+            var value = await read();
+            if (accepted(value) || DateTime.UtcNow > limit) return value;
+            await Task.Delay(30);
+        }
+    }
+
+    /// <summary>La page du test est affichée et son document complet (scripts exécutés).</summary>
+    public static async Task PageReady(WpfHost host, DeckWebView web, string startsWith = "http://")
+    {
+        Assert.True(await True(() => host.Run(() => web.CoreWebView2?.Source.StartsWith(startsWith, StringComparison.Ordinal) == true), 25), "la page n'a pas été ouverte");
+        var state = await Value(() => host.Dispatcher.InvokeAsync(() => web.CoreWebView2.ExecuteScriptAsync("location.href + '|' + document.readyState")).Task.Unwrap(),
+            s => s.StartsWith("\"" + startsWith, StringComparison.Ordinal) && s.EndsWith("|complete\"", StringComparison.Ordinal), 25);
+        Assert.EndsWith("|complete\"", state, StringComparison.Ordinal);
+    }
+}
+
 static class Samples
 {
     /// <summary>Ancien format (version 1) tel qu'écrit par les versions précédentes.</summary>

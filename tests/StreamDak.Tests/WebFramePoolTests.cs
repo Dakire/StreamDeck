@@ -108,13 +108,7 @@ public class WebFramePoolTests
     /// <summary>Le WebView2 d'une vue : le premier du cadre (posé par la vue au chargement).</summary>
     DeckWebView WebOf(WebWidgetView view) { _host.Settle(); return _host.Run(() => WpfHost.Descendants<DeckWebView>(view).Single()); }
 
-    async Task WaitLoaded(DeckWebView web, string startsWith = "http://")
-    {
-        var limit = DateTime.UtcNow.AddSeconds(20);
-        while (_host.Run(() => web.CoreWebView2 == null || !web.CoreWebView2.Source.StartsWith(startsWith, StringComparison.Ordinal)) && DateTime.UtcNow < limit)
-            await Task.Delay(100);
-        await Task.Delay(700);
-    }
+    Task WaitLoaded(DeckWebView web, string startsWith = "http://") => Eventually.PageReady(_host, web, startsWith);
 
     async Task<string> Eval(DeckWebView web, string js) =>
         await await _host.Dispatcher.InvokeAsync(async () => await web.CoreWebView2.ExecuteScriptAsync(js)).Task;
@@ -260,12 +254,12 @@ public class WebFramePoolTests
             Assert.Equal(1.5, _host.Run(() => web.ZoomFactor), 2);
 
             _host.Run(() => vm.ZoomOutCommand.Execute(null));                           // bouton −
-            await Task.Delay(300);
+            await Eventually.True(() => _host.Run(() => web.ZoomFactor) < 1.3, 5);
             Assert.Equal(1.25, _host.Run(() => web.ZoomFactor), 2);
 
             await Task.Delay(1500);                                                     // le cadre est prêt depuis un moment (le zoom enregistré est appliqué)
             _host.Run(() => web.ZoomFactor = 2.0);                                      // pincement dans la page
-            await Task.Delay(1000);
+            await Eventually.True(() => _host.Run(() => vm.ZoomPercent) == 200, 5);
             Assert.Equal(200, _host.Run(() => vm.ZoomPercent));
             Assert.Equal(new[] { 125, 200 }, saved.ToArray());                          // chaque changement a été enregistré, pas le zoom initial
         }
