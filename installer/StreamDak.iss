@@ -4,6 +4,7 @@
 ;   /DFlavor=self-contained|framework-dependent   (texte du nom du fichier)
 ;   /DFrameworkDependent=1        (variante sans runtime : le runtime .NET Desktop 10 doit être installé)
 ;   /DOutputDir=<dossier>         où écrire le Setup.exe
+;   /DLicenseFile=<fichier>       (facultatif) licence affichée avant l'installation (texte UTF-8 avec BOM, écrit par build.ps1) ; jamais en mode silencieux
 ;   /DRedistDir=<dossier>         (facultatif) contient MicrosoftEdgeWebview2Setup.exe, vérifié par build.ps1
 ;   /DSignTool=1                  (facultatif) signe l'installateur et le désinstallateur avec l'outil « signtool » défini par /S
 ; Les données de l'utilisateur (profils, réglages, secrets, profil WebView2, journal) vivent dans %AppData%\StreamDak : ce script n'y écrit jamais,
@@ -72,6 +73,10 @@ UninstallDisplayName={#AppName}
 WizardStyle=modern
 ; Langue de Windows ; la question n'est posée que si elle n'est pas proposée
 ShowLanguageDialog=auto
+#ifdef LicenseFile
+; Un seul fichier, français puis anglais. Inno Setup saute cette page avec /SILENT et /VERYSILENT : la mise à jour intégrée et winget ne sont pas arrêtés
+LicenseFile={#LicenseFile}
+#endif
 Compression=lzma2/ultra
 SolidCompression=yes
 #ifdef SignTool
@@ -96,8 +101,8 @@ french.InstallingWebView=Installation du composant Microsoft WebView2…
 english.InstallingWebView=Installing the Microsoft WebView2 component…
 french.LaunchApp=Lancer {#AppName}
 english.LaunchApp=Launch {#AppName}
-french.NeedRuntime=Cette variante de {#AppName} a besoin du runtime « .NET Desktop 10 » (x64), introuvable sur cet ordinateur.%n%nInstalle-le depuis https://dotnet.microsoft.com/download/dotnet/10.0 ou utilise l'installateur « self-contained », qui l'embarque.
-english.NeedRuntime=This variant of {#AppName} needs the “.NET Desktop 10” runtime (x64), which was not found on this computer.%n%nInstall it from https://dotnet.microsoft.com/download/dotnet/10.0 or use the “self-contained” installer, which includes it.
+french.NeedRuntime=Cette variante de {#AppName} a besoin du runtime « .NET Desktop 10 » (x64), introuvable sur cet ordinateur.%n%nOuvrir la page de téléchargement de Microsoft ? Prends « .NET Desktop Runtime », x64, installe-le, puis relance cette installation.%n%nL'installateur « self-contained » l'embarque : rien d'autre à installer.
+english.NeedRuntime=This variant of {#AppName} needs the “.NET Desktop 10” runtime (x64), which was not found on this computer.%n%nOpen the Microsoft download page? Get “.NET Desktop Runtime”, x64, install it, then run this setup again.%n%nThe “self-contained” installer includes it: nothing else to install.
 french.NeedWebView=Le composant Microsoft WebView2 est introuvable : les pages web et les badges de notifications ne s'afficheront pas.%nInstalle-le depuis https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 l'inclut).
 english.NeedWebView=The Microsoft WebView2 component was not found: web pages and notification badges will not be shown.%nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 includes it).
 french.DeleteData=Supprimer aussi tes profils, réglages et secrets enregistrés ?
@@ -136,6 +141,7 @@ Type: dirifempty; Name: "{app}"
 [Code]
 const
   WebView2Guid = '{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}';
+  DotNetDownloadPage = 'https://dotnet.microsoft.com/download/dotnet/10.0';
   DotNetDesktopKey = 'SOFTWARE\dotnet\Setup\InstalledVersions\x64\sharedfx\Microsoft.WindowsDesktop.App';
 
 function WebView2Installed(): Boolean;
@@ -167,13 +173,21 @@ begin
 end;
 
 function InitializeSetup(): Boolean;
+#ifdef FrameworkDependent
+var
+  ErrorCode: Integer;
+#endif
 begin
   Result := True;
 #ifdef FrameworkDependent
   // Variante sans le runtime : il doit déjà être là (aucun téléchargement n'est lancé sans que l'utilisateur le décide)
   if not DotNetDesktop10Installed() then
   begin
-    SuppressibleMsgBox(CustomMessage('NeedRuntime'), mbCriticalError, MB_OK, IDOK);
+    Log('Runtime .NET Desktop 10 (x64) introuvable : installation arrêtée. ' + DotNetDownloadPage);
+    // Mode silencieux (mise à jour, déploiement) : ni question ni navigateur, le code de retour dit l'échec
+    if not WizardSilent() then
+      if SuppressibleMsgBox(CustomMessage('NeedRuntime'), mbConfirmation, MB_YESNO, IDNO) = IDYES then
+        ShellExec('open', DotNetDownloadPage, '', '', SW_SHOWNORMAL, ewNoWait, ErrorCode);
     Result := False;
   end;
 #endif

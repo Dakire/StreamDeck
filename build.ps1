@@ -102,6 +102,25 @@ function Get-WebView2Redist {
     return $redistDir
 }
 
+# Licence et mentions des composants tiers, posées à côté du programme. Absentes : l'installateur est construit sans elles, avec un avertissement
+$legalFiles = 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt'
+
+function Copy-LegalFiles([string]$folder) {
+    foreach ($name in $legalFiles) {
+        $file = Join-Path $root $name
+        if (Test-Path $file) { Copy-Item $file $folder -Force } else { Write-Warning "$name est absent du dépôt : il ne sera pas livré." }
+    }
+}
+
+# Copie avec BOM pour la page de licence : sans lui, Inno Setup peut lire les accents dans la page de code de Windows
+function New-LicensePage {
+    $source = Join-Path $root 'LICENSE.txt'
+    if (-not (Test-Path $source)) { return $null }
+    $page = Join-Path $artifacts 'license-page.txt'
+    [IO.File]::WriteAllText($page, [IO.File]::ReadAllText($source), [Text.UTF8Encoding]::new($true))
+    return $page
+}
+
 function Invoke-Sign([string[]]$files) {
     if (-not $Sign) { return }
     Invoke-Native 'powershell.exe' (@('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $root 'installer\sign.ps1'), '-Files') + $files)
@@ -131,6 +150,8 @@ try {
     $redist = $null
     if (-not $NoWebView2Redist) { Write-Step 'Programme d''installation WebView2'; $redist = Get-WebView2Redist }
 
+    $licensePage = New-LicensePage
+
     foreach ($f in $flavors) {
         $selfContained = ($f -eq 'self-contained').ToString().ToLowerInvariant()
         $out = Join-Path $publishRoot $f
@@ -143,6 +164,8 @@ try {
         Get-ChildItem $out -Filter 'StreamDak*.xml' | Remove-Item -Force   # fichiers de documentation des API : inutiles à l'exécution
         Set-Content -Path (Join-Path $out 'flavor.txt') -Value $f -NoNewline -Encoding ascii   # lu par la mise à jour : elle reprend la même variante
 
+        Copy-LegalFiles $out
+
         if ($Sign) {
             Write-Step "Signature des programmes ($f)"
             Invoke-Sign (@(Get-ChildItem $out -File | Where-Object { $_.Name -like 'StreamDak*.exe' -or $_.Name -like 'StreamDak*.dll' } | ForEach-Object FullName))
@@ -151,6 +174,7 @@ try {
         Write-Step "Installateur ($f)"
         $isccArgs = @("/DAppVersion=$Version", "/DSourceDir=$out", "/DFlavor=$f", "/DOutputDir=$installerDir", '/Q')
         if ($f -eq 'framework-dependent') { $isccArgs += '/DFrameworkDependent=1' }
+        if ($licensePage) { $isccArgs += "/DLicenseFile=$licensePage" }
         if ($redist) { $isccArgs += "/DRedistDir=$redist" }
         if ($Sign) {
             $signScript = Join-Path $root 'installer\sign.ps1'
