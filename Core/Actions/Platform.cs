@@ -57,6 +57,8 @@ public interface IWindowService
     event Action<string?>? ForegroundChanged { add { } remove { } }
     /// <summary>Programmes qui ont une fenêtre ouverte (sans doublon, une quinzaine au plus), pour les proposer dans l'éditeur.</summary>
     IReadOnlyList<string> OpenProcessNames();
+    /// <summary>true si un programme de ce nom (sans .exe) est lancé, même sans fenêtre. Par défaut (plateforme sans cette notion) : parmi les programmes à fenêtre.</summary>
+    bool IsRunning(string process) => System.Linq.Enumerable.Contains(OpenProcessNames(), process, StringComparer.OrdinalIgnoreCase);
 }
 
 /// <summary>Périphérique audio par défaut visé par une commande.</summary>

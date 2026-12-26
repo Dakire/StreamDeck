@@ -19,6 +19,9 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
     /// <summary>Vérificateur de signature Authenticode (mise à jour : l'installateur téléchargé).</summary>
     public static ISignatureVerifier CreateSignatureVerifier() => new AuthenticodeVerifier();
 
+    /// <summary>Chiffrement des secrets de <c>config.json</c> pour l'utilisateur courant (DPAPI, ADR 0050).</summary>
+    public static ISecretProtector CreateSecretProtector() => new DpapiSecretProtector();
+
     /// <summary>État de la batterie (widget Batterie), ou null si Windows ne le donne pas.</summary>
     public static BatteryState? ReadBattery() => NativePower.Read();
 
@@ -140,6 +143,13 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
     public string? ForegroundProcessName() => WindowFocus.ForegroundProcessName();
     /// <inheritdoc/>
     public IReadOnlyList<string> OpenProcessNames() => WindowFocus.OpenProcessNames();
+    /// <inheritdoc/>
+    public bool IsRunning(string process)
+    {
+        var found = Process.GetProcessesByName(process);
+        foreach (var p in found) p.Dispose();
+        return found.Length > 0;
+    }
     /// <inheritdoc/>
     public event Action<string?>? ForegroundChanged
     {

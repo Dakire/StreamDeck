@@ -20,6 +20,7 @@ modification enregistrée est appliquée sans redémarrer (rechargement à chaud
 | `Backups\config-<date>-<n>.json` | Sauvegardes : au démarrage, avant un import ou une restauration, et à la demande (Paramètres). Une sauvegarde identique à la précédente n'est pas recréée. Les 15 dernières sont conservées. |
 | `config.v1.backup.json` | Copie intacte d'un fichier de l'ancien format, faite une seule fois avant la migration. |
 | `config.invalide-<date>.json` | Copie d'un `config.json` illisible au démarrage, conservée avant toute réécriture. |
+| `config.avant-chiffrement.json` | Copie en clair faite avant le premier chiffrement des requêtes web, supprimée au démarrage suivant si tout se relit (ADR 0050). |
 | `state.json` | État des bascules à deux états sans valeur suivie (`{ "identifiant": true }`), hors de `config.json` et de l'historique d'annulation (ADR 0042). |
 | `crashes\` | Rapports de plantage locaux, sans secret (5 au plus) ; rien n'est envoyé. |
 | `streamdak.log` | Journal de diagnostic (Serilog) : démarrage, erreurs, actions en échec, changements d'écran. Au-delà de 1 Mo, un nouveau fichier est ouvert (`streamdak_001.log`…) ; les 3 derniers sont conservés. |
@@ -81,11 +82,22 @@ classDiagram
         string Type
         string Value
         string? Args
+        string? Method
+        string? Headers
+        int Repeat
+        int RepeatDelay
+    }
+    class DeckCondition {
+        string Type
+        string? Value
+        string? Expected
+        bool Not
     }
     DeckConfig "1" *-- "1..*" DeckProfile : Profiles
     DeckProfile "1" *-- "1..*" DeckPage : Pages
     DeckPage "1" *-- "*" DeckButton : Buttons
     DeckButton "1" *-- "*" DeckAction : Actions
+    DeckAction "1" *-- "0..1" DeckCondition : Condition
     DeckButton "1" *-- "*" DeckButton : Children (dossier)
     DeckButton "1" *-- "0..1" DeckButtonStates : States (bascule)
 ```
@@ -173,8 +185,29 @@ fichier reste léger et lisible.
 
 `Type` est une clé stable : l'une des valeurs de `ActionTypes` (`Core/ActionTypes.cs`). Le tableau des types, avec le
 sens de `Value` et `Args`, est dans le [README](../README.md#types-dactions). Clés facultatives des requêtes web : `Method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) et `Headers` (un `Nom: valeur` par ligne, 20 au plus ; `Host`, `Content-Length` et consorts refusés).
+
+Répétition et condition (ADR 0049), pour tous les types :
+
+| Clé | Défaut | Rôle |
+|---|---|---|
+| `Repeat` | absent (une fois) | Nombre d'exécutions, 2 à 100. Sans effet sur `launch`, `script`, `url`, `focus`, `page`, `profile` et `timer`. |
+| `RepeatDelay` | absent (`50`) | Pause entre deux exécutions, en ms (10 000 au plus). Retirée si l'étape n'est pas répétée. |
+| `Condition` | absent (toujours) | `{ "Type", "Value", "Expected", "Not" }`. `Type` : `foreground` ou `running` (programme dans `Value`), `data` (donnée d'intégration, comparée à `Expected`, absente : `true`, `1` ou `on`), `toggle` (identifiant `States.Id` ; absent : la touche elle-même ; vraie dans l'état B). `Not` : `true` inverse. |
+
+```json
+{ "Type": "discord", "Value": "mute", "Condition": { "Type": "data", "Value": "discord.mute", "Not": true } }
+```
+
+Une condition inconnue ou incomplète fait échouer l'étape ; une donnée inconnue la fait sauter, même avec `Not`. Une version antérieure à la 2.2.0 ignore ces trois clés :
+elle exécute l'étape une fois, **sans condition**, et ne les réécrit pas.
+
+**Secrets des requêtes web** (ADR 0050) : dans une étape `http`, `Value`, `Headers` et `Args` sont chiffrés pour le compte Windows courant quand ils peuvent contenir un secret ;
+ils commencent alors par `$protected$1$`. Pour en changer un à la main, remplacer toute la valeur par le texte en clair : il est accepté, puis chiffré environ 2 s après le
+rechargement (un éditeur de texte resté ouvert signale que le fichier a changé). Sur un autre PC ou un autre compte, ces valeurs sont illisibles : elles sont conservées,
+l'étape est en erreur et il faut les ressaisir.
+
 À l'export (`.streamdak`), les URL de webhook Discord, Slack et Teams, les en-têtes `Authorization`, `X-Api-Key`, `Cookie` et les paramètres d'URL `token`, `key`,
-`secret`, `password`, `sig` sont remplacés par `A_RESSAISIR` ; une étape qui le contient est signalée en erreur et ne part pas tant qu'il n'est pas ressaisi.
+`secret`, `password`, `sig` ainsi que les jetons reconnus dans le corps sont remplacés par `A_RESSAISIR` ; une étape qui le contient est signalée en erreur et ne part pas tant qu'il n'est pas ressaisi.
 
 ## Cycle de vie
 
@@ -208,6 +241,7 @@ flowchart TD
 
 | De | Vers | Ce qui change |
 |---|---|---|
+| `2`, avant la 2.2.0 | `2` | Les secrets des requêtes web sont chiffrés sur place. Copie intacte dans `config.avant-chiffrement.json` jusqu'au démarrage suivant (ADR 0050). |
 | Sans `Version` ou `1` (`Pages` à la racine) | `2` | `Pages` devient le profil « Principal » dans `Profiles`. Aucune autre clé n'est renommée ni supprimée. Copie intacte dans `config.v1.backup.json`. |
 
 Réparations faites à chaque chargement, sans rien supprimer de valide :
@@ -216,6 +250,7 @@ Réparations faites à chaque chargement, sans rien supprimer de valide :
 - les noms en double sont rendus uniques ;
 - les grilles et l'espacement sont bornés ;
 - un thème inconnu devient `system` ;
+- les répétitions d'une étape et leur pause sont bornées ;
 - le profil actif est rattaché à un profil existant ;
 - une position de titre ou un ajustement d'image inconnu est retiré ;
 - un dossier plus profond que 8 niveaux est vidé dans le dernier dossier autorisé.

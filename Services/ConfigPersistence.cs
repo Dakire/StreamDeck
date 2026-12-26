@@ -20,6 +20,8 @@ public sealed class ConfigPersistence : IDisposable
     readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     readonly DispatcherTimer _saveTimer = new() { Interval = TimeSpan.FromMilliseconds(300) };
     readonly DispatcherTimer _reloadTimer = new() { Interval = TimeSpan.FromMilliseconds(400) };
+    /// <summary>Chiffrement des secrets encore en clair (première lecture, valeur saisie à la main) : tentée dès que <see cref="ConfigSecrets.MayEncrypt"/> l'accepte.</summary>
+    readonly DispatcherTimer _protectTimer = new() { Interval = TimeSpan.FromSeconds(2) };
     readonly object _gate = new();     // état de l'écrivain
     readonly object _ioGate = new();   // une écriture à la fois, et jamais un instantané plus ancien après un plus récent
     FileSystemWatcher? _watcher;
@@ -27,6 +29,7 @@ public sealed class ConfigPersistence : IDisposable
     string? _pendingJson;
     long _pendingVersion, _version, _writtenVersion;
     bool _writing;
+    Task _writer = Task.CompletedTask; // dernière écriture confiée au pool (thread d'interface seul)
     int _failures;                     // échecs d'écriture consécutifs (une panne : lecture seule, disque plein, fichier verrouillé)
 
     /// <summary>Délai de base entre deux écritures, et entre deux nouvelles tentatives après un échec (doublé à chaque échec).</summary>
@@ -53,7 +56,34 @@ public sealed class ConfigPersistence : IDisposable
         _doc.Changed += OnChanged;
         _saveTimer.Tick += (_, _) => { _saveTimer.Stop(); _saveTimer.Interval = SaveDelay; QueueWrite(); };
         _reloadTimer.Tick += async (_, _) => { _reloadTimer.Stop(); await ReloadIfExternalAsync(); };
+        _protectTimer.Tick += (_, _) => ProtectSecrets();
         StartWatcher();
+        WatchPlainSecrets();
+    }
+
+    /// <summary>Le fichier lu contient un secret de requête web en clair : il sera réécrit chiffré, une fois.</summary>
+    void WatchPlainSecrets()
+    {
+        if (ConfigSecrets.Protector != null && ConfigStore.HasPlainSecretsOnDisk) _protectTimer.Start();
+    }
+
+    /// <summary>Réécrit config.json pour chiffrer ce qui est en clair (sans effet si le contenu est déjà le bon). Un seul essai, réussi ou non : jamais de boucle d'écriture.</summary>
+    internal void ProtectSecrets()
+    {
+        if (_disposed) { _protectTimer.Stop(); return; }
+        if (!ConfigSecrets.MayEncrypt()) return;   // premier démarrage d'une mise à jour pas encore confirmé : nouvel essai dans 2 s
+        if (_reloadTimer.IsEnabled) return;        // le fichier vient encore de changer : relu d'abord, sinon cette écriture effacerait la modification
+        _protectTimer.Stop();
+        _dirty = true;
+        QueueWrite();
+    }
+
+    string Snapshot(DeckConfig config)
+    {
+        var json = ConfigStore.SerializeForDisk(config);
+        if (ConfigSecrets.TakeFailure()) Notifier.Error(ConfigSecrets.FailedMessage);
+        if (!ConfigSecrets.MayEncrypt() && ConfigSecrets.HasUnprotected(config)) _protectTimer.Start();   // saisi avant la confirmation du premier démarrage
+        return json;
     }
 
     void OnChanged(DocumentChange change)
@@ -71,7 +101,7 @@ public sealed class ConfigPersistence : IDisposable
         if (!_dirty) return;
         string json;
         long version;
-        lock (_gate) { json = ConfigStore.Serialize(_doc.Config); version = ++_version; _pendingJson = null; }
+        lock (_gate) { json = Snapshot(_doc.Config); version = ++_version; _pendingJson = null; }
         try
         {
             WriteSnapshot(json, version);
@@ -96,14 +126,15 @@ public sealed class ConfigPersistence : IDisposable
             try { WriteSnapshot(json, version); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _ = ReportFailure(ex); _dirty = true; return; }
         }
-        lock (_ioGate) { /* attend la fin de l'écriture éventuellement en cours */ }
+        _writer.Wait();   // un instantané déjà repris par l'écrivain, mais pas encore écrit, serait sinon manqué ; WriteLoop ne lève rien et n'attend jamais ce thread
+        lock (_gate) { if (_failures > 0) _dirty = true; }   // son échec n'est signalé que plus tard à ce thread : dernier essai tout de suite
     }
 
     /// <summary>Prend l'instantané sur le thread d'interface puis confie l'écriture à l'écrivain du pool.</summary>
     void QueueWrite()
     {
         if (!_dirty || _disposed) return;
-        string json = ConfigStore.Serialize(_doc.Config);
+        string json = Snapshot(_doc.Config);
         _dirty = false;
         lock (_gate)
         {
@@ -112,7 +143,7 @@ public sealed class ConfigPersistence : IDisposable
             if (_writing) return;     // l'écrivain en cours reprendra ce dernier instantané
             _writing = true;
         }
-        _ = Task.Run(WriteLoop);
+        _writer = Task.Run(WriteLoop);
     }
 
     void WriteLoop()
@@ -248,7 +279,9 @@ public sealed class ConfigPersistence : IDisposable
             _suppressSave = true;
             try { _doc.Reset(result.Config); }
             finally { _suppressSave = false; }
-            Notifier.Info(Loc.T("Configuration rechargée"));
+            WatchPlainSecrets();
+            if (result.LockedActions > 0) Notifier.Warning(result.Warnings[0]);
+            else Notifier.Info(Loc.T("Configuration rechargée"));
         }
         catch (Exception ex)
         {
@@ -262,6 +295,7 @@ public sealed class ConfigPersistence : IDisposable
     {
         _saveTimer.Stop();
         _reloadTimer.Stop();
+        _protectTimer.Stop();
         Flush();
         _disposed = true;
         _watcher?.Dispose();
