@@ -171,7 +171,7 @@ public sealed partial class TabViewModel : ObservableObject
     /// <summary>Nom accessible du badge seul (« 3 notifications non lues »), ou vide.</summary>
     public string BadgeAutomationName => Badge == null ? "" : NotificationBadge.Describe(Badge);
     /// <summary>Nom accessible de l'onglet.</summary>
-    public string AutomationName => (Badge == null ? $"Page {Text}" : $"Page {Text}, {NotificationBadge.Describe(Badge)}") + (IsActive ? ", page courante" : "");
+    public string AutomationName => (Badge == null ? Loc.F($"Page {Text}") : Loc.F($"Page {Text}, {NotificationBadge.Describe(Badge)}")) + (IsActive ? Loc.T(", page courante") : "");
 }
 
 /// <summary>Entrée du menu du deck.</summary>
@@ -184,7 +184,7 @@ public sealed class MenuEntryViewModel
     /// <summary>Texte à droite (état courant, coche), ou null.</summary>
     public string? Trailing { get; init; }
     /// <summary>Nom accessible : le texte, suivi de « , activé » quand la coche est affichée (interrupteur).</summary>
-    public string AutomationName => Trailing == "✓" ? Text + ", activé" : Text;
+    public string AutomationName => Trailing == "✓" ? Text + Loc.T(", activé") : Text;
     /// <summary>true pour une action destructrice (affichée en rouge).</summary>
     public bool IsDanger { get; init; }
     /// <summary>Action de l'entrée.</summary>

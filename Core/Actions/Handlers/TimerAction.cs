@@ -15,12 +15,12 @@ public sealed class TimerAction : SyncActionHandler
     protected override string? Run(DeckAction action, StepContext context)
     {
         if (!int.TryParse(action.Value, out var seconds) || seconds < 0)
-            throw new ArgumentException("La durée du minuteur doit être un nombre de secondes (0 : chronomètre)");
+            throw new ArgumentException(Loc.T("La durée du minuteur doit être un nombre de secondes (0 : chronomètre)"));
         var countdowns = context.Services.Countdowns;
         if (seconds == 0)
-            return countdowns.ToggleStopwatch(context.Button, out var elapsed) ? "Chronomètre lancé" : $"Chronomètre arrêté : {Countdowns.Format(elapsed)}";
+            return countdowns.ToggleStopwatch(context.Button, out var elapsed) ? Loc.T("Chronomètre lancé") : Loc.F($"Chronomètre arrêté : {Countdowns.Format(elapsed)}");
         return countdowns.Toggle(context.Button, TimeSpan.FromSeconds(seconds))
-            ? $"Minuteur lancé : {Countdowns.Format(TimeSpan.FromSeconds(seconds))}"
-            : "Minuteur arrêté";
+            ? Loc.F($"Minuteur lancé : {Countdowns.Format(TimeSpan.FromSeconds(seconds))}")
+            : Loc.T("Minuteur arrêté");
     }
 }

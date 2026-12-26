@@ -44,13 +44,13 @@ public static class HotkeySyntax
     {
         error = "";
         var parts = Split(combo);
-        if (parts.Length == 0) { error = "Le raccourci est vide"; return false; }
-        if (parts.All(Modifiers.Contains)) { error = "Ajoute une touche en plus des modificateurs"; return false; }
+        if (parts.Length == 0) { error = Loc.T("Le raccourci est vide"); return false; }
+        if (parts.All(Modifiers.Contains)) { error = Loc.T("Ajoute une touche en plus des modificateurs"); return false; }
         foreach (var p in parts)
         {
             bool known = KeyNames.Contains(p) || IsFunctionKey(p, out _)
                          || (p.Length == 1 && (canType?.Invoke(p[0]) ?? !char.IsControl(p[0])));
-            if (!known) { error = $"Touche inconnue : « {p} »"; return false; }
+            if (!known) { error = Loc.F($"Touche inconnue : « {p} »"); return false; }
         }
         return true;
     }

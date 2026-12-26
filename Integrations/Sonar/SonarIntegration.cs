@@ -48,10 +48,10 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     public override string Icon => "Speaker224";
     /// <inheritdoc/>
     public override string Help =>
-        "Pilote les canaux du mélangeur Sonar (jeu, discussion, média, aux, micro, principal) : volume et coupure. SteelSeries GG doit tourner sur ce PC " +
+        Loc.T("Pilote les canaux du mélangeur Sonar (jeu, discussion, média, aux, micro, principal) : volume et coupure. SteelSeries GG doit tourner sur ce PC " +
         "avec Sonar activé. L'adresse de Sonar est trouvée toute seule (coreProps.json). Cette API n'est pas documentée par SteelSeries et n'a pas été " +
         "vérifiée : si rien ne répond, lance la commande « Diagnostic » et lis le fichier sonar-diagnostic.txt du dossier de configuration. " +
-        "Le gain du micro d'une carte son (Scarlett…) ne se règle pas ici : il se règle dans Sonar.";
+        "Le gain du micro d'une carte son (Scarlett…) ne se règle pas ici : il se règle dans Sonar.");
 
     /// <inheritdoc/>
     protected override TimeSpan PollInterval => _background ? TimeSpan.FromSeconds(30) : TimeSpan.FromMilliseconds(1500);
@@ -59,25 +59,25 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("channels", "Canaux suivis", SettingKind.Text, SonarConfig.DefaultChannels, "Noms Sonar séparés par une virgule : master, game, chatRender, media, aux, chatCapture (surnoms : jeu, chat, musique, micro)."),
-        new SettingField("mode", "Mode du mélangeur", SettingKind.Text, "classic", "classic ou streamer."),
-        new SettingField("slider", "Curseur (mode streamer)", SettingKind.Text, "streaming", "streaming ou monitoring."),
-        new SettingField("baseurl", "Adresse de Sonar (avancé)", SettingKind.Text, null, "Vide : trouvée automatiquement. Sinon http://127.0.0.1:port (adresse locale uniquement)."),
-        new SettingField("corepropspath", "Chemin de coreProps.json (avancé)", SettingKind.Text, null, "Vide : %PROGRAMDATA%\\SteelSeries\\SteelSeries Engine 3\\coreProps.json."),
-        new SettingField("readroute", "Route de lecture (avancé)", SettingKind.Text, null, "Vide : volumeSettings/classic. Variables : {mode} {slider}."),
-        new SettingField("volumeroute", "Route du volume (avancé)", SettingKind.Text, null, "Vide : volumeSettings/classic/{channel}/Volume/{value} (méthode PUT, valeur de 0 à 1)."),
-        new SettingField("muteroute", "Route de la coupure (avancé)", SettingKind.Text, null, "Vide : volumeSettings/classic/{channel}/Mute/{value} (méthode PUT, true ou false)."),
+        new SettingField("channels", Loc.T("Canaux suivis"), SettingKind.Text, SonarConfig.DefaultChannels, Loc.T("Noms Sonar séparés par une virgule : master, game, chatRender, media, aux, chatCapture (surnoms : jeu, chat, musique, micro).")),
+        new SettingField("mode", Loc.T("Mode du mélangeur"), SettingKind.Text, "classic", Loc.T("classic ou streamer.")),
+        new SettingField("slider", Loc.T("Curseur (mode streamer)"), SettingKind.Text, "streaming", Loc.T("streaming ou monitoring.")),
+        new SettingField("baseurl", Loc.T("Adresse de Sonar (avancé)"), SettingKind.Text, null, Loc.T("Vide : trouvée automatiquement. Sinon http://127.0.0.1:port (adresse locale uniquement).")),
+        new SettingField("corepropspath", Loc.T("Chemin de coreProps.json (avancé)"), SettingKind.Text, null, Loc.T("Vide : %PROGRAMDATA%\\SteelSeries\\SteelSeries Engine 3\\coreProps.json.")),
+        new SettingField("readroute", Loc.T("Route de lecture (avancé)"), SettingKind.Text, null, Loc.T("Vide : volumeSettings/classic. Variables : {mode} {slider}.")),
+        new SettingField("volumeroute", Loc.T("Route du volume (avancé)"), SettingKind.Text, null, Loc.T("Vide : volumeSettings/classic/{channel}/Volume/{value} (méthode PUT, valeur de 0 à 1).")),
+        new SettingField("muteroute", Loc.T("Route de la coupure (avancé)"), SettingKind.Text, null, Loc.T("Vide : volumeSettings/classic/{channel}/Mute/{value} (méthode PUT, true ou false).")),
     };
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("volume", "Volume d'un canal", "Règle le volume d'un canal Sonar : « canal=niveau » (0 à 100) ou « canal=+5 » / « canal=-5 ».",
-            "canal=niveau, par exemple game=60 ou chatRender=+5", true, null, "Speaker224", "#C2410C"),
-        new IntegrationCommand("mute", "Couper un canal", "Coupe un canal Sonar.", "le canal (game, chatRender, media, aux, chatCapture, master)", true, "{arg}.muted", "SpeakerMute24", "#BE123C"),
-        new IntegrationCommand("unmute", "Rétablir un canal", "Rétablit le son d'un canal Sonar.", "le canal", true, null, "Speaker224", "#334155"),
-        new IntegrationCommand("togglemute", "Couper / rétablir un canal", "Bascule la coupure d'un canal ; le voyant est plein quand il est coupé.", "le canal", true, "{arg}.muted", "SpeakerMute24", "#BE123C"),
-        new IntegrationCommand("diagnose", "Diagnostic Sonar", "Lecture seule : liste les canaux que GG expose et leurs niveaux, et écrit sonar-diagnostic.txt dans le dossier de configuration.",
+        new IntegrationCommand("volume", Loc.T("Volume d'un canal"), Loc.T("Règle le volume d'un canal Sonar : « canal=niveau » (0 à 100) ou « canal=+5 » / « canal=-5 »."),
+            Loc.T("canal=niveau, par exemple game=60 ou chatRender=+5"), true, null, "Speaker224", "#C2410C"),
+        new IntegrationCommand("mute", Loc.T("Couper un canal"), Loc.T("Coupe un canal Sonar."), Loc.T("le canal (game, chatRender, media, aux, chatCapture, master)"), true, "{arg}.muted", "SpeakerMute24", "#BE123C"),
+        new IntegrationCommand("unmute", Loc.T("Rétablir un canal"), Loc.T("Rétablit le son d'un canal Sonar."), Loc.T("le canal"), true, null, "Speaker224", "#334155"),
+        new IntegrationCommand("togglemute", Loc.T("Couper / rétablir un canal"), Loc.T("Bascule la coupure d'un canal ; le voyant est plein quand il est coupé."), Loc.T("le canal"), true, "{arg}.muted", "SpeakerMute24", "#BE123C"),
+        new IntegrationCommand("diagnose", Loc.T("Diagnostic Sonar"), Loc.T("Lecture seule : liste les canaux que GG expose et leurs niveaux, et écrit sonar-diagnostic.txt dans le dossier de configuration."),
             null, false, null, "Stethoscope24", "#475569", Offline: true),
     };
 
@@ -88,7 +88,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     protected override int BackgroundFactor => 1;   // l'intervalle de Sonar change déjà tout seul en arrière-plan
 
     /// <inheritdoc/>
-    protected override string Unreachable(HttpRequestException ex) => "Sonar est injoignable : SteelSeries GG est-il lancé, Sonar activé ?";
+    protected override string Unreachable(HttpRequestException ex) => Loc.T("Sonar est injoignable : SteelSeries GG est-il lancé, Sonar activé ?");
 
     /// <inheritdoc/>
     protected override HttpClient CreateClient(IntegrationSettings settings)
@@ -112,22 +112,22 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
             var levels = SonarApi.ParseLevels(root, config.Channels, config.LevelKey);
             Publish(config, levels, trace);
             if (levels.Count == 0)
-                throw new InvalidOperationException("Sonar répond, mais aucun canal n'est reconnu : lance « Diagnostic » et lis sonar-diagnostic.txt");
+                throw new InvalidOperationException(Loc.T("Sonar répond, mais aucun canal n'est reconnu : lance « Diagnostic » et lis sonar-diagnostic.txt"));
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException)
         {
             if (config.BaseUrl.Length == 0) _sonar = null;   // Sonar a pu redémarrer sur un autre port : on le cherche de nouveau
-            trace.Add("Échec réseau : " + ex.Message);
+            trace.Add(Loc.T("Échec réseau : ") + ex.Message);
             ReportFailure(config, trace);
             throw;
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException or JsonException)
         {
             if (config.BaseUrl.Length == 0) _sonar = null;
-            trace.Add("Échec : " + ex.Message);
+            trace.Add(Loc.T("Échec : ") + ex.Message);
             ReportFailure(config, trace);
-            throw ex is InvalidOperationException ? ex : new InvalidOperationException("Sonar : réponse ou fichier de GG illisible (" + ex.Message + ")", ex);
+            throw ex is InvalidOperationException ? ex : new InvalidOperationException(Loc.T("Sonar : réponse ou fichier de GG illisible (") + ex.Message + ")", ex);
         }
     }
 
@@ -141,9 +141,9 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
         }
         SetValues(values);
         foreach (var channel in config.Channels.Where(c => !levels.ContainsKey(c))) RemoveValues(channel + ".");
-        trace.Add("Canaux reconnus : " + (levels.Count == 0 ? "aucun" : string.Join(", ", levels.Select(l => $"{l.Key} {l.Value.Percent} %" + (l.Value.Muted == true ? " (coupé)" : "")))));
+        trace.Add(Loc.T("Canaux reconnus : ") + (levels.Count == 0 ? Loc.T("aucun") : string.Join(", ", levels.Select(l => $"{l.Key} {l.Value.Percent} %" + (l.Value.Muted == true ? Loc.T(" (coupé)") : "")))));
         var missing = config.Channels.Where(c => !levels.ContainsKey(c)).ToList();
-        if (missing.Count > 0) trace.Add("Canaux demandés mais absents de la réponse : " + string.Join(", ", missing));
+        if (missing.Count > 0) trace.Add(Loc.T("Canaux demandés mais absents de la réponse : ") + string.Join(", ", missing));
     }
 
     async Task EnsureSonarAsync(SonarConfig config, List<string> trace, CancellationToken cancellation)
@@ -151,23 +151,23 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
         if (_sonar != null) return;
         if (config.BaseUrl.Length > 0)
         {
-            _sonar = SonarApi.ParseLocalAddress(config.BaseUrl, false) ?? throw new InvalidOperationException("L'adresse de Sonar doit être locale (127.0.0.1 ou localhost)");
-            trace.Add("Adresse de Sonar réglée à la main : " + _sonar);
+            _sonar = SonarApi.ParseLocalAddress(config.BaseUrl, false) ?? throw new InvalidOperationException(Loc.T("L'adresse de Sonar doit être locale (127.0.0.1 ou localhost)"));
+            trace.Add(Loc.T("Adresse de Sonar réglée à la main : ") + _sonar);
             return;
         }
         trace.Add($"coreProps.json : {config.CorePropsPath}");
         if (!File.Exists(config.CorePropsPath))
         {
-            trace.Add("coreProps.json absent.");
-            throw new InvalidOperationException("SteelSeries GG est introuvable ou fermé (coreProps.json absent)");
+            trace.Add(Loc.T("coreProps.json absent."));
+            throw new InvalidOperationException(Loc.T("SteelSeries GG est introuvable ou fermé (coreProps.json absent)"));
         }
-        if (new FileInfo(config.CorePropsPath).Length > 65_536) throw new InvalidOperationException("coreProps.json est anormalement gros : ignoré");
+        if (new FileInfo(config.CorePropsPath).Length > 65_536) throw new InvalidOperationException(Loc.T("coreProps.json est anormalement gros : ignoré"));
         JsonNode? coreProps;
         try { coreProps = JsonNode.Parse(await File.ReadAllTextAsync(config.CorePropsPath, cancellation)); }
-        catch (JsonException) { throw new InvalidOperationException("coreProps.json est illisible"); }
+        catch (JsonException) { throw new InvalidOperationException(Loc.T("coreProps.json est illisible")); }
         var candidates = SonarApi.GgAddresses(coreProps);
-        trace.Add("Adresses locales de GG : " + (candidates.Count == 0 ? "aucune" : string.Join(", ", candidates)));
-        if (candidates.Count == 0) throw new InvalidOperationException("coreProps.json ne donne aucune adresse locale de GG");
+        trace.Add(Loc.T("Adresses locales de GG : ") + (candidates.Count == 0 ? Loc.T("aucune") : string.Join(", ", candidates)));
+        if (candidates.Count == 0) throw new InvalidOperationException(Loc.T("coreProps.json ne donne aucune adresse locale de GG"));
 
         string last = "";
         foreach (var gg in candidates)
@@ -176,13 +176,13 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
             {
                 var (_, subApps) = await GetJsonAsync(new Uri(gg, SonarApi.BuildRoute(config.SubAppsRoute, config)), trace, cancellation);
                 _sonar = SonarApi.SonarAddress(subApps);
-                trace.Add("Adresse de Sonar : " + _sonar);
+                trace.Add(Loc.T("Adresse de Sonar : ") + _sonar);
                 return;
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException && !cancellation.IsCancellationRequested)
             {
-                last = ex is HttpRequestException or TaskCanceledException ? "SteelSeries GG ne répond pas (fermé ?)" : ex.Message;
-                trace.Add($"{gg} : {ex.Message}");
+                last = ex is HttpRequestException or TaskCanceledException ? Loc.T("SteelSeries GG ne répond pas (fermé ?)") : ex.Message;
+                trace.Add(Loc.F($"{gg} : {ex.Message}"));
             }
         }
         throw new InvalidOperationException(last);
@@ -191,10 +191,10 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     /// <summary>Envoie une requête à une adresse locale et retourne le statut et le corps lu (limité à <see cref="SonarApi.MaxResponseBytes"/>).</summary>
     async Task<(HttpStatusCode Status, string Body)> SendAsync(HttpMethod method, Uri uri, List<string>? trace, CancellationToken cancellation)
     {
-        if (!SonarApi.IsLocalAddress(uri)) throw new InvalidOperationException("Adresse refusée : Sonar ne se joint qu'en local");
+        if (!SonarApi.IsLocalAddress(uri)) throw new InvalidOperationException(Loc.T("Adresse refusée : Sonar ne se joint qu'en local"));
         using var request = new HttpRequestMessage(method, uri);
         using var response = await (_diagnoseClient ?? Http).SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellation);
-        if (response.Content.Headers.ContentLength > SonarApi.MaxResponseBytes) throw new InvalidOperationException("Réponse trop grosse : ce n'est pas l'API de Sonar");
+        if (response.Content.Headers.ContentLength > SonarApi.MaxResponseBytes) throw new InvalidOperationException(Loc.T("Réponse trop grosse : ce n'est pas l'API de Sonar"));
         await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
         var buffer = new MemoryStream();
         var chunk = new byte[8192];
@@ -202,7 +202,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
         while ((read = await stream.ReadAsync(chunk, cancellation)) > 0)
         {
             buffer.Write(chunk, 0, read);
-            if (buffer.Length > SonarApi.MaxResponseBytes) throw new InvalidOperationException("Réponse trop grosse : ce n'est pas l'API de Sonar");
+            if (buffer.Length > SonarApi.MaxResponseBytes) throw new InvalidOperationException(Loc.T("Réponse trop grosse : ce n'est pas l'API de Sonar"));
         }
         var body = Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
         trace?.Add($"{method} {uri.AbsoluteUri} -> {(int)response.StatusCode}, {buffer.Length} octets");
@@ -212,8 +212,8 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     async Task<(HttpStatusCode Status, JsonNode? Json)> GetJsonAsync(Uri uri, List<string>? trace, CancellationToken cancellation)
     {
         var (status, body) = await SendAsync(HttpMethod.Get, uri, trace, cancellation);
-        trace?.Add("Début de la réponse : " + LogRedactor.Redact(body.Length > 1500 ? body[..1500] + "…" : body));
-        if ((int)status is < 200 or > 299) throw new InvalidOperationException($"Sonar a répondu {(int)status} à {uri.AbsolutePath}");
+        trace?.Add(Loc.T("Début de la réponse : ") + LogRedactor.Redact(body.Length > 1500 ? body[..1500] + "…" : body));
+        if ((int)status is < 200 or > 299) throw new InvalidOperationException(Loc.F($"Sonar a répondu {(int)status} à {uri.AbsolutePath}"));
         return (status, JsonNode.Parse(body));
     }
 
@@ -232,7 +232,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
                 int percent = SonarApi.ParseLevel(level, current);
                 await PutAsync(SonarApi.BuildRoute(config.EffectiveVolumeRoute, config, channel, SonarApi.FormatVolume(percent)), cancellation);
                 SetValue(channel + ".volume", percent.ToString(CultureInfo.InvariantCulture));
-                return $"{SonarApi.Label(channel)} : {percent} %";
+                return Loc.F($"{SonarApi.Label(channel)} : {percent} %");
             }
             case "mute" or "unmute" or "togglemute":
             {
@@ -241,41 +241,41 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
                     || (command.Equals("togglemute", StringComparison.OrdinalIgnoreCase) && !(Values.TryGetValue(channel + ".muted", out var m) && m == "true"));
                 await PutAsync(SonarApi.BuildRoute(config.EffectiveMuteRoute, config, channel, muted ? "true" : "false"), cancellation);
                 SetValue(channel + ".muted", muted ? "true" : "false");
-                return $"{SonarApi.Label(channel)} {(muted ? "coupé" : "rétabli")}";
+                return $"{SonarApi.Label(channel)} {(muted ? Loc.T("coupé") : Loc.T("rétabli"))}";
             }
             case "diagnose":
                 return await DiagnoseAsync(config, cancellation);
             default:
-                throw new ArgumentException($"Commande inconnue : « {command} »");
+                throw new ArgumentException(Loc.F($"Commande inconnue : « {command} »"));
         }
     }
 
     static (string Channel, string Level) SplitChannelLevel(string? argument)
     {
-        var text = RequireArgument(argument, "canal=niveau (par exemple game=60)");
+        var text = RequireArgument(argument, Loc.T("canal=niveau (par exemple game=60)"));
         var eq = text.IndexOf('=');
-        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException("Écris canal=niveau, par exemple game=60 ou chatRender=+5");
+        if (eq <= 0 || eq == text.Length - 1) throw new ArgumentException(Loc.T("Écris canal=niveau, par exemple game=60 ou chatRender=+5"));
         return (RequireChannel(text[..eq]), text[(eq + 1)..].Trim());
     }
 
     static string RequireChannel(string? argument)
     {
-        var channel = SonarApi.Normalize(RequireArgument(argument, "le canal (game, chatRender, media, aux, chatCapture, master)"));
+        var channel = SonarApi.Normalize(RequireArgument(argument, Loc.T("le canal (game, chatRender, media, aux, chatCapture, master)")));
         if (channel.Length > 40 || channel.Any(c => !(char.IsLetterOrDigit(c) || c is '_' or '-')))
-            throw new ArgumentException("Nom de canal invalide : lettres et chiffres seulement");
+            throw new ArgumentException(Loc.T("Nom de canal invalide : lettres et chiffres seulement"));
         return channel;
     }
 
     async Task PutAsync(string route, CancellationToken cancellation)
     {
-        var sonar = _sonar ?? throw new InvalidOperationException("Sonar n'est pas connecté");
+        var sonar = _sonar ?? throw new InvalidOperationException(Loc.T("Sonar n'est pas connecté"));
         try
         {
             var (status, _) = await SendAsync(HttpMethod.Put, new Uri(sonar, route), null, cancellation);
-            if ((int)status is < 200 or > 299) throw new InvalidOperationException($"Sonar a refusé la commande ({(int)status}) : vérifie la route dans les réglages avancés");
+            if ((int)status is < 200 or > 299) throw new InvalidOperationException(Loc.F($"Sonar a refusé la commande ({(int)status}) : vérifie la route dans les réglages avancés"));
         }
-        catch (HttpRequestException) { throw new InvalidOperationException("Sonar ne répond plus : SteelSeries GG est-il lancé ?"); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException("Sonar ne répond pas (délai dépassé)"); }
+        catch (HttpRequestException) { throw new InvalidOperationException(Loc.T("Sonar ne répond plus : SteelSeries GG est-il lancé ?")); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Sonar ne répond pas (délai dépassé)")); }
     }
 
     // ---------------------------------------------------------------- diagnostic (lecture seule)
@@ -291,16 +291,16 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
         {
             await EnsureSonarAsync(config, trace, cancellation);
             var (_, root) = await GetJsonAsync(new Uri(_sonar!, SonarApi.BuildRoute(config.EffectiveReadRoute, config)), trace, cancellation);
-            trace.Add("Clés de premier niveau : " + (root is JsonObject o ? string.Join(", ", o.Select(p => p.Key)) : "(pas un objet)"));
+            trace.Add(Loc.T("Clés de premier niveau : ") + (root is JsonObject o ? string.Join(", ", o.Select(p => p.Key)) : Loc.T("(pas un objet)")));
             var levels = SonarApi.ParseLevels(root, config.Channels, config.LevelKey);
             Publish(config, levels, trace);
         }
         catch (OperationCanceledException) when (cancellation.IsCancellationRequested) { throw; }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or InvalidOperationException or IOException or JsonException)
         {
-            trace.Add("Échec : " + ex.Message);
+            trace.Add(Loc.T("Échec : ") + ex.Message);
             WriteReport(config, trace);
-            throw new InvalidOperationException("Diagnostic Sonar : " + ex.Message + " (détails dans " + ReportFileName + ")", ex);
+            throw new InvalidOperationException(Loc.T("Diagnostic Sonar : ") + ex.Message + Loc.T(" (détails dans ") + ReportFileName + ")", ex);
         }
         finally
         {
@@ -308,8 +308,8 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
             temporary?.Dispose();
         }
         var path = WriteReport(config, trace);
-        var summary = trace.LastOrDefault(l => l.StartsWith("Canaux reconnus", StringComparison.Ordinal)) ?? "Canaux reconnus : aucun";
-        return summary + (path != null ? $". Détails : {path}" : "");
+        var summary = trace.LastOrDefault(l => l.StartsWith(Loc.T("Canaux reconnus"), StringComparison.Ordinal)) ?? Loc.T("Canaux reconnus : aucun");
+        return summary + (path != null ? Loc.F($". Détails : {path}") : "");
     }
 
     void ReportFailure(SonarConfig config, List<string> trace)
@@ -323,10 +323,10 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     {
         _lastReport = DateTime.UtcNow;
         var text = new StringBuilder()
-            .AppendLine(CultureInfo.InvariantCulture, $"StreamDak : diagnostic Sonar (lecture seule), {DateTime.Now:yyyy-MM-dd HH:mm:ss}")
-            .AppendLine(CultureInfo.InvariantCulture, $"Mode : {config.Mode}{(config.Streamer ? ", curseur " + config.Slider : "")} ; canaux demandés : {string.Join(", ", config.Channels)}")
-            .AppendLine(CultureInfo.InvariantCulture, $"Routes : lecture {config.EffectiveReadRoute} ; volume {config.EffectiveVolumeRoute} ; coupure {config.EffectiveMuteRoute}")
-            .AppendLine("API Sonar vérifiée en mode classic (30 octobre 2026) ; en cas d'écart, envoie ce fichier pour ajuster les routes.")
+            .AppendLine(Loc.F($"StreamDak : diagnostic Sonar (lecture seule), {DateTime.Now:yyyy-MM-dd HH:mm:ss}"))
+            .AppendLine(Loc.F($"Mode : {config.Mode}{(config.Streamer ? ", curseur " + config.Slider : "")} ; canaux demandés : {string.Join(", ", config.Channels)}"))
+            .AppendLine(Loc.F($"Routes : lecture {config.EffectiveReadRoute} ; volume {config.EffectiveVolumeRoute} ; coupure {config.EffectiveMuteRoute}"))
+            .AppendLine(Loc.T("API Sonar vérifiée en mode classic (30 octobre 2026) ; en cas d'écart, envoie ce fichier pour ajuster les routes."))
             .AppendLine();
         foreach (var line in trace) text.AppendLine(line);
         var report = text.ToString();

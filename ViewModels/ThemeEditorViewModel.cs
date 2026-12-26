@@ -53,7 +53,7 @@ public sealed partial class ThemeColorViewModel : ObservableObject
     [ObservableProperty] string _error = "";
 
     /// <summary>« Personnalisée » ou « Couleur du thème ».</summary>
-    public string Status => IsCustom ? "Personnalisée" : "Couleur du thème";
+    public string Status => IsCustom ? Loc.T("Personnalisée") : Loc.T("Couleur du thème");
     /// <summary>Couleurs proposées en un toucher.</summary>
     public IReadOnlyList<string> Swatches => _owner.Swatches;
     /// <summary>Remet la couleur du thème.</summary>
@@ -81,7 +81,7 @@ public sealed partial class ThemeColorViewModel : ObservableObject
         var v = value.Trim();
         if (!v.StartsWith('#')) v = "#" + v;
         if (ThemeOverrideKeys.IsHex(v)) { Error = ""; _owner.Set(Key, v); }
-        else Error = "Couleur attendue : #RRGGBB";
+        else Error = Loc.T("Couleur attendue : #RRGGBB");
     }
 }
 
@@ -117,7 +117,7 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
 
     static readonly (string Key, string Label)[] Names =
     {
-        ("accent", "Accent"), ("background", "Fond"), ("surface", "Surface"), ("text", "Texte"), ("success", "Succès"), ("danger", "Erreur"),
+        ("accent", Loc.T("Accent")), ("background", Loc.T("Fond")), ("surface", Loc.T("Surface")), ("text", Loc.T("Texte")), ("success", Loc.T("Succès")), ("danger", Loc.T("Erreur")),
     };
 
     /// <summary>Crée l'éditeur et suit le thème appliqué (aperçu et valeurs affichées).</summary>
@@ -125,9 +125,9 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
     {
         _doc = doc;
         void Card(string key, string label, Palette p) => Cards.Add(new ThemeCardViewModel(key, label, p, () => SetTheme(key)));
-        Card("system", "Suivre Windows", Theme.DarkPalette);
-        Card("dark", "Sombre", Theme.DarkPalette);
-        Card("light", "Clair", Theme.LightPalette);
+        Card("system", Loc.T("Suivre Windows"), Theme.DarkPalette);
+        Card("dark", Loc.T("Sombre"), Theme.DarkPalette);
+        Card("light", Loc.T("Clair"), Theme.LightPalette);
         Card("amoled", "AMOLED", Theme.AmoledPalette);
         Card("tixia", "TIXIA", Theme.TixiaPalette);
         foreach (var (key, label) in Names) Colors.Add(new ThemeColorViewModel(this, key, label));
@@ -149,7 +149,7 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
 
     void SetTheme(string key)
     {
-        Write(c => c.Theme = key, "Thème");
+        Write(c => c.Theme = key, Loc.T("Thème"));
     }
 
     internal void Set(string key, string hex) => Write(c =>
@@ -157,7 +157,7 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
         var map = c.ThemeOverrides != null ? new Dictionary<string, string>(c.ThemeOverrides, StringComparer.OrdinalIgnoreCase) : new(StringComparer.OrdinalIgnoreCase);
         map[key] = hex.ToUpperInvariant();
         c.ThemeOverrides = ThemeOverrideKeys.Sanitize(map);
-    }, "Couleur du thème");
+    }, Loc.T("Couleur du thème"));
 
     internal void Reset(string key) => Write(c =>
     {
@@ -165,11 +165,11 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
         var map = new Dictionary<string, string>(c.ThemeOverrides, StringComparer.OrdinalIgnoreCase);
         map.Remove(key);
         c.ThemeOverrides = ThemeOverrideKeys.Sanitize(map);
-    }, "Couleur du thème");
+    }, Loc.T("Couleur du thème"));
 
     /// <summary>Remet toutes les couleurs du thème.</summary>
     [RelayCommand]
-    void ResetAll() => Write(c => c.ThemeOverrides = null, "Couleurs du thème");
+    void ResetAll() => Write(c => c.ThemeOverrides = null, Loc.T("Couleurs du thème"));
 
     void Write(Action<DeckConfig> change, string label)
     {
@@ -199,7 +199,7 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
         Warnings = string.Join(Environment.NewLine, warnings);
         HasWarnings = warnings.Count > 0;
         Preview.Clear();
-        foreach (var (label, icon, color) in new[] { ("Accent", "Star24", "#0E7490"), ("Succès", "Checkmark24", "#15803D"), ("Alerte", "Warning24", "#B45309"), ("Média", "Play24", "#7C3AED") })
+        foreach (var (label, icon, color) in new[] { (Loc.T("Accent"), "Star24", "#0E7490"), (Loc.T("Succès"), "Checkmark24", "#15803D"), (Loc.T("Alerte"), "Warning24", "#B45309"), (Loc.T("Média"), "Play24", "#7C3AED") })
             Preview.Add(TileFaceData.From(new DeckButton { Label = label, Icon = icon, Color = color, Actions = { new DeckAction { Type = ActionTypes.Hotkey } } }));   // avec une action : une touche sans action est dessinée grisée
     }
 }

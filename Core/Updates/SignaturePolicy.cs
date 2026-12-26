@@ -40,12 +40,12 @@ public static class SignaturePolicy
     /// </summary>
     public static string? Refusal(SignatureInfo installer, SignatureInfo current)
     {
-        if (installer.State == SignatureState.Invalid) return "La signature de l'installateur n'est pas valide : installation refusée.";
+        if (installer.State == SignatureState.Invalid) return Loc.T("La signature de l'installateur n'est pas valide : installation refusée.");
         if (current.State == SignatureState.Valid)
         {
-            if (installer.State == SignatureState.NotSigned) return "L'installateur n'est pas signé alors que l'application l'est : installation refusée.";
+            if (installer.State == SignatureState.NotSigned) return Loc.T("L'installateur n'est pas signé alors que l'application l'est : installation refusée.");
             if (!string.Equals(installer.Publisher, current.Publisher, StringComparison.OrdinalIgnoreCase))
-                return "L'installateur n'est pas signé par le même éditeur que l'application : installation refusée.";
+                return Loc.T("L'installateur n'est pas signé par le même éditeur que l'application : installation refusée.");
         }
         return null;
     }

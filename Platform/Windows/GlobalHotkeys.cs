@@ -78,8 +78,8 @@ internal sealed class GlobalHotkeys : IHotkeyService
             UnregisterHotKey(IntPtr.Zero, id);   // remplace un enregistrement précédent du même identifiant
             if (RegisterHotKey(IntPtr.Zero, id, modifiers | MOD_NOREPEAT, vk)) return new HotkeyResult(true);
             int code = Marshal.GetLastWin32Error();
-            return new HotkeyResult(false, code == ERROR_HOTKEY_ALREADY_REGISTERED ? "Déjà utilisé par une autre application" : new Win32Exception(code).Message);
-        }, new HotkeyResult(false, "Raccourcis globaux indisponibles"));
+            return new HotkeyResult(false, code == ERROR_HOTKEY_ALREADY_REGISTERED ? Loc.T("Déjà utilisé par une autre application") : new Win32Exception(code).Message);
+        }, new HotkeyResult(false, Loc.T("Raccourcis globaux indisponibles")));
     }
 
     public void Unregister(int id) => OnThread(() => { UnregisterHotKey(IntPtr.Zero, id); return true; }, false);

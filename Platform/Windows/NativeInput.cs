@@ -98,8 +98,8 @@ internal static class NativeInput
 
     /// <summary>Message affiché sur la touche quand Windows refuse les touches simulées.</summary>
     static InvalidOperationException Blocked() => new(WindowFocus.ForegroundIsElevated()
-        ? "Windows a bloqué les touches : l'application au premier plan est exécutée en administrateur (lance StreamDak en administrateur, ou cette application sans)"
-        : "Windows a refusé les touches simulées (écran de verrouillage, contrôle de compte ou bureau sécurisé au premier plan ?)");
+        ? Loc.T("Windows a bloqué les touches : l'application au premier plan est exécutée en administrateur (lance StreamDak en administrateur, ou cette application sans)")
+        : Loc.T("Windows a refusé les touches simulées (écran de verrouillage, contrôle de compte ou bureau sécurisé au premier plan ?)"));
 
     static ushort ParseKey(string k)
     {
@@ -110,7 +110,7 @@ internal static class NativeInput
             var r = VkKeyScan(k[0]);
             if (r != -1) return (ushort)(r & 0xFF);
         }
-        throw new ArgumentException($"Touche inconnue : « {k} »");
+        throw new ArgumentException(Loc.F($"Touche inconnue : « {k} »"));
     }
 
     /// <summary>Modificateurs (MOD_*) et code de touche d'une combinaison, pour <c>RegisterHotKey</c>.</summary>
@@ -124,7 +124,7 @@ internal static class NativeInput
                 if (!HotkeySyntax.Modifiers.Contains(p)) { vk = ParseKey(p); continue; }
                 modifiers |= p.ToLowerInvariant() switch { "alt" => 0x1u, "ctrl" or "control" => 0x2u, "shift" => 0x4u, _ => 0x8u };   // MOD_ALT, CONTROL, SHIFT, WIN
             }
-            if (vk == 0) { error = "Aucune touche"; return false; }
+            if (vk == 0) { error = Loc.T("Aucune touche"); return false; }
             return true;
         }
         catch (ArgumentException ex) { error = ex.Message; return false; }
@@ -138,7 +138,7 @@ internal static class NativeInput
     public static void Hotkey(string combo)
     {
         var parts = HotkeySyntax.Split(combo);
-        if (parts.Length == 0) throw new ArgumentException("Raccourci vide");
+        if (parts.Length == 0) throw new ArgumentException(Loc.T("Raccourci vide"));
         var mods = new List<ushort>();
         var keys = new List<ushort>();
         foreach (var p in parts)

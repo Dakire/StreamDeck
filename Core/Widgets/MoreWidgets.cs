@@ -21,7 +21,7 @@ public sealed record BatteryState(bool HasBattery, int? Percent, bool Charging, 
 public sealed class BatteryWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("battery", "Batterie", "Charge de la batterie, secteur ou batterie, autonomie estimée (portable, tablette).",
+    public static readonly WidgetInfo Description = new("battery", Loc.T("Batterie"), Loc.T("Charge de la batterie, secteur ou batterie, autonomie estimée (portable, tablette)."),
         "Battery1024", "#15803D", 1, 1, new[] { WidgetSize.One, WidgetSize.Wide }, Array.Empty<WidgetOption>(), RefreshSeconds: 30);
 
     /// <summary>Charge à partir de laquelle la jauge passe en avertissement, puis en alerte (sur batterie).</summary>
@@ -38,13 +38,13 @@ public sealed class BatteryWidget : IWidget
     /// <inheritdoc/>
     public Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
-        var state = _read() ?? throw new InvalidOperationException("État de l'alimentation illisible");
-        if (!state.HasBattery) return Task.FromResult(new WidgetReading("Secteur", "Aucune batterie sur cet ordinateur"));
-        if (state.Percent is not { } percent) return Task.FromResult(new WidgetReading("?", state.Charging ? "Sur secteur" : "Sur batterie"));
-        var detail = state.Charging ? "En charge, sur secteur"
-            : state.Remaining is { } left ? $"Sur batterie · {WidgetFormat.Duration(left, context.Culture)} restantes" : "Sur batterie";
+        var state = _read() ?? throw new InvalidOperationException(Loc.T("État de l'alimentation illisible"));
+        if (!state.HasBattery) return Task.FromResult(new WidgetReading(Loc.T("Secteur"), Loc.T("Aucune batterie sur cet ordinateur")));
+        if (state.Percent is not { } percent) return Task.FromResult(new WidgetReading("?", state.Charging ? Loc.T("Sur secteur") : Loc.T("Sur batterie")));
+        var detail = state.Charging ? Loc.T("En charge, sur secteur")
+            : state.Remaining is { } left ? Loc.F($"Sur batterie · {WidgetFormat.Duration(left, context.Culture)} restantes") : Loc.T("Sur batterie");
         var level = state.Charging ? WidgetLevel.Good : percent <= DangerPercent ? WidgetLevel.Danger : percent <= WarnPercent ? WidgetLevel.Warning : WidgetLevel.Normal;
-        return Task.FromResult(new WidgetReading($"{percent} %", detail, percent, level));
+        return Task.FromResult(new WidgetReading(Loc.F($"{percent} %"), detail, percent, level));
     }
 }
 
@@ -52,7 +52,7 @@ public sealed class BatteryWidget : IWidget
 public sealed class UptimeWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("uptime", "Durée de fonctionnement", "Temps écoulé depuis le démarrage de Windows, et la date du démarrage.",
+    public static readonly WidgetInfo Description = new("uptime", Loc.T("Durée de fonctionnement"), Loc.T("Temps écoulé depuis le démarrage de Windows, et la date du démarrage."),
         "Timer24", "#475569", 1, 1, new[] { WidgetSize.One, WidgetSize.Wide }, Array.Empty<WidgetOption>(), RefreshSeconds: 60);
 
     readonly Func<TimeSpan> _uptime;
@@ -73,7 +73,7 @@ public sealed class UptimeWidget : IWidget
         var since = context.Now() - up;
         // Plus de 14 jours sans redémarrage : les mises à jour de Windows attendent sans doute
         var level = up > TimeSpan.FromDays(14) ? WidgetLevel.Warning : WidgetLevel.Normal;
-        return Task.FromResult(new WidgetReading(WidgetFormat.Duration(up, context.Culture), "Démarré " + since.ToString("ddd d MMM à HH:mm", context.Culture), null, level));
+        return Task.FromResult(new WidgetReading(WidgetFormat.Duration(up, context.Culture), Loc.T("Démarré ") + since.ToString(Loc.T("ddd d MMM à HH:mm"), context.Culture), null, level));
     }
 }
 
@@ -81,7 +81,7 @@ public sealed class UptimeWidget : IWidget
 public sealed class AudioDevicesWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("audiodevices", "Périphériques audio actifs", "La sortie et le micro par défaut de Windows, avec leur volume et leur coupure.",
+    public static readonly WidgetInfo Description = new("audiodevices", Loc.T("Périphériques audio actifs"), Loc.T("La sortie et le micro par défaut de Windows, avec leur volume et leur coupure."),
         "Headphones24", "#C2410C", 2, 1, new[] { WidgetSize.Wide, WidgetSize.Large }, Array.Empty<WidgetOption>(), RefreshSeconds: 3);
 
     readonly IAudioDevices _audio;
@@ -97,23 +97,23 @@ public sealed class AudioDevicesWidget : IWidget
     {
         IReadOnlyList<AudioEndpoint> endpoints;
         try { endpoints = _audio.Endpoints(); }
-        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { throw new InvalidOperationException("Périphériques audio illisibles", ex); }
+        catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { throw new InvalidOperationException(Loc.T("Périphériques audio illisibles"), ex); }
         var output = endpoints.FirstOrDefault(e => e.Flow == AudioFlow.Render && e.IsDefault);
         var input = endpoints.FirstOrDefault(e => e.Flow == AudioFlow.Capture && e.IsDefault);
-        if (output == null && input == null) throw new InvalidOperationException("Aucun périphérique audio par défaut");
+        if (output == null && input == null) throw new InvalidOperationException(Loc.T("Aucun périphérique audio par défaut"));
         string Line(AudioEndpoint? e, string what)
         {
-            if (e == null) return $"{what} : aucun";
+            if (e == null) return Loc.F($"{what} : aucun");
             try
             {
                 var s = _audio.ReadEndpoint(e.Id);
-                return $"{what} : {e.Name} · {(s.Muted ? "coupé" : s.Percent + " %")}";
+                return $"{what} : {e.Name} · {(s.Muted ? Loc.T("coupé") : Loc.F($"{s.Percent} %"))}";
             }
-            catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { return $"{what} : {e.Name}"; }
+            catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { return Loc.F($"{what} : {e.Name}"); }
         }
         bool micMuted = input != null && Safe(() => _audio.ReadEndpoint(input.Id).Muted);
-        var headline = output != null ? Short(output.Name) : "Aucune sortie";
-        return Task.FromResult(new WidgetReading(headline, Line(output, "Sortie") + "\n" + Line(input, "Micro"), null, micMuted ? WidgetLevel.Warning : WidgetLevel.Normal));
+        var headline = output != null ? Short(output.Name) : Loc.T("Aucune sortie");
+        return Task.FromResult(new WidgetReading(headline, Line(output, Loc.T("Sortie")) + "\n" + Line(input, Loc.T("Micro")), null, micMuted ? WidgetLevel.Warning : WidgetLevel.Normal));
     }
 
     static bool Safe(Func<bool> read)
@@ -134,7 +134,7 @@ public sealed class AudioDevicesWidget : IWidget
 public sealed class NowPlayingWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("nowplaying", "Lecture en cours", "Titre et artiste du média en cours (Spotify, navigateur, lecteur…), sans compte ni réglage.",
+    public static readonly WidgetInfo Description = new("nowplaying", Loc.T("Lecture en cours"), Loc.T("Titre et artiste du média en cours (Spotify, navigateur, lecteur…), sans compte ni réglage."),
         "MusicNote224", "#047857", 2, 1, new[] { WidgetSize.Wide, WidgetSize.Large }, Array.Empty<WidgetOption>(), RefreshSeconds: 2);
 
     /// <inheritdoc/>
@@ -144,12 +144,12 @@ public sealed class NowPlayingWidget : IWidget
     public Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
         var title = context.GetValue(SystemMeter.IntegrationId + ".media.title");
-        if (title == null) throw new InvalidOperationException("Active « Système Windows » dans Paramètres › Intégrations");
-        if (title.Length == 0) return Task.FromResult(new WidgetReading("Rien en lecture", ""));
+        if (title == null) throw new InvalidOperationException(Loc.T("Active « Système Windows » dans Paramètres › Intégrations"));
+        if (title.Length == 0) return Task.FromResult(new WidgetReading(Loc.T("Rien en lecture"), ""));
         var artist = context.GetValue(SystemMeter.IntegrationId + ".media.artist") ?? "";
         var app = context.GetValue(SystemMeter.IntegrationId + ".media.app") ?? "";
         bool playing = context.GetValue(SystemMeter.IntegrationId + ".media.playing") == "true";
-        var detail = string.Join(" · ", new[] { artist, playing ? "" : "en pause", app }.Where(s => s.Length > 0));
+        var detail = string.Join(" · ", new[] { artist, playing ? "" : Loc.T("en pause"), app }.Where(s => s.Length > 0));
         return Task.FromResult(new WidgetReading(title, detail, null, playing ? WidgetLevel.Good : WidgetLevel.Normal));
     }
 }
@@ -158,11 +158,11 @@ public sealed class NowPlayingWidget : IWidget
 public sealed class FeedWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("feed", "Flux d'actualités", "Les derniers titres d'un flux RSS ou Atom (actualités, blog, état d'un service en ligne).",
+    public static readonly WidgetInfo Description = new("feed", Loc.T("Flux d'actualités"), Loc.T("Les derniers titres d'un flux RSS ou Atom (actualités, blog, état d'un service en ligne)."),
         "Rss24", "#B45309", 2, 2, new[] { WidgetSize.Wide, WidgetSize.Large }, new[]
         {
-            new WidgetOption("url", "Adresse du flux", "https://", "Flux RSS ou Atom public (http ou https)."),
-            new WidgetOption("count", "Nombre de titres", "4", "De 1 à 10."),
+            new WidgetOption("url", Loc.T("Adresse du flux"), "https://", Loc.T("Flux RSS ou Atom public (http ou https).")),
+            new WidgetOption("count", Loc.T("Nombre de titres"), "4", Loc.T("De 1 à 10.")),
         }, RefreshSeconds: 900);
 
     /// <inheritdoc/>
@@ -171,11 +171,11 @@ public sealed class FeedWidget : IWidget
     /// <inheritdoc/>
     public async Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
-        if (!WidgetTypes.IsWebAddress(context.Option("url"), out var uri)) throw new InvalidOperationException("Renseigne l'adresse du flux (https://…)");
+        if (!WidgetTypes.IsWebAddress(context.Option("url"), out var uri)) throw new InvalidOperationException(Loc.T("Renseigne l'adresse du flux (https://…)"));
         int count = int.TryParse(context.Option("count"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var n) ? Math.Clamp(n, 1, 10) : 4;
         var bytes = await WidgetFormat.GetBytesAsync(context, uri, cancellation, 2 * 1024 * 1024);   // un flux pèse plus qu'une réponse JSON
         var (feedTitle, items) = Parse(bytes, count);
-        if (items.Count == 0) throw new InvalidOperationException("Le flux ne contient aucun article");
+        if (items.Count == 0) throw new InvalidOperationException(Loc.T("Le flux ne contient aucun article"));
         return new WidgetReading(items[0], string.Join("\n", items.Skip(1)) + (feedTitle.Length > 0 ? (items.Count > 1 ? "\n" : "") + "— " + feedTitle : ""));
     }
 
@@ -206,7 +206,7 @@ public sealed class FeedWidget : IWidget
                 reader.Read();
             }
         }
-        catch (XmlException ex) { throw new InvalidOperationException("Ce n'est pas un flux RSS ou Atom lisible", ex); }
+        catch (XmlException ex) { throw new InvalidOperationException(Loc.T("Ce n'est pas un flux RSS ou Atom lisible"), ex); }
         return (feedTitle, items);
     }
 

@@ -4,6 +4,15 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.1.6] — 2026-12-25
+
+### Ajouté
+- **Interface en anglais** : deck, paramètres, mode édition, intégrations, page du téléphone et installateur. StreamDak suit la langue de Windows ;
+  elle se choisit aussi dans Paramètres › Apparence › Langue, et s'applique au prochain démarrage. Les titres de tes boutons ne changent pas.
+
+### Corrigé
+- **Propriétés d'un bouton** : un long avertissement (raccourci déjà utilisé ailleurs, par exemple) n'est plus coupé à droite.
+
 ## [2.1.5] — 2026-12-25
 
 ### Ajouté

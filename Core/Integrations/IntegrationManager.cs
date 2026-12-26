@@ -141,7 +141,7 @@ public sealed class IntegrationManager : IDisposable
                 values?.Remove(key);
                 if (values is { Count: 0 }) c.Integrations![id].Values = null;
             }
-        }, "Secrets déplacés");
+        }, Loc.T("Secrets déplacés"));
         Log.Info($"{moved.Count} secret(s) trouvé(s) en clair dans la configuration : déplacés dans le magasin chiffré");   // jamais leur valeur
         return moved.Count;
     }
@@ -218,12 +218,12 @@ public sealed class IntegrationManager : IDisposable
             catch (OperationCanceledException) when (stop.IsCancellationRequested) { break; }
             catch (OperationCanceledException)
             {
-                Failed($"connexion trop longue (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
+                Failed(Loc.F($"connexion trop longue (plus de {integration.ConnectTimeout.TotalSeconds:0} s)"));
             }
             catch (Exception ex)
             {
                 // Logiciel fermé, mauvais mot de passe… : attendu, pas une erreur de StreamDak ; consigné sans détail de pile
-                Failed("connexion impossible : " + ex.Message);
+                Failed(Loc.T("connexion impossible : ") + ex.Message);
             }
 
             try { await integration.ReleaseAsync(); } catch (Exception ex) { Log.Warn($"{integration.Name} : {ex.Message}"); }
@@ -270,8 +270,8 @@ public sealed class IntegrationManager : IDisposable
     /// </summary>
     public async Task<string> TestAsync(string id, CancellationToken cancellation = default)
     {
-        var integration = Find(id) ?? throw new ArgumentException($"Intégration inconnue : {id}");
-        if (IsEnabled(id) && integration.State == ConnectionState.Connected) return $"{integration.Name} est connecté.";
+        var integration = Find(id) ?? throw new ArgumentException(Loc.F($"Intégration inconnue : {id}"));
+        if (IsEnabled(id) && integration.State == ConnectionState.Connected) return Loc.F($"{integration.Name} est connecté.");
         var settings = SettingsFor(integration);
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         timeout.CancelAfter(integration.ConnectTimeout);
@@ -279,11 +279,11 @@ public sealed class IntegrationManager : IDisposable
         {
             await integration.ConnectAsync(settings, timeout.Token);
             if (!IsEnabled(id)) await integration.DisconnectAsync();
-            return $"Connexion à {integration.Name} réussie.";
+            return Loc.F($"Connexion à {integration.Name} réussie.");
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new TimeoutException($"{integration.Name} ne répond pas (plus de {integration.ConnectTimeout.TotalSeconds:0} s)");
+            throw new TimeoutException(Loc.F($"{integration.Name} ne répond pas (plus de {integration.ConnectTimeout.TotalSeconds:0} s)"));
         }
     }
 
@@ -311,8 +311,8 @@ public sealed class IntegrationManager : IDisposable
         foreach (var action in actions)
         {
             if (Find(action.Type) is not { } integration) continue;
-            if (!IsEnabled(integration.Id)) return "Désactivée";
-            if (IsUnavailable(action)) return "Non connectée";
+            if (!IsEnabled(integration.Id)) return Loc.T("Désactivée");
+            if (IsUnavailable(action)) return Loc.T("Non connectée");
         }
         return null;
     }

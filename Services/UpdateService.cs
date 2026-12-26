@@ -112,7 +112,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
     {
         if (Release is not { } release) return;
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(release.PageUrl.AbsoluteUri) { UseShellExecute = true })?.Dispose(); }
-        catch (System.ComponentModel.Win32Exception ex) { ErrorText = "Impossible d'ouvrir le navigateur : " + ex.Message; }
+        catch (System.ComponentModel.Win32Exception ex) { ErrorText = Loc.T("Impossible d'ouvrir le navigateur : ") + ex.Message; }
     }
 
     /// <summary>Version en cours (« 1.0.0 »).</summary>
@@ -152,7 +152,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         {
             IsChecking = true;
             ErrorText = "";
-            if (manual) StatusText = "Recherche en cours…";
+            if (manual) StatusText = Loc.T("Recherche en cours…");
             var result = await Task.Run(() => _checker.CheckAsync(_env.Current, _settings, _state, cancellation), cancellation);   // proxy et analyse hors du thread d'interface
             _state.Save(_env.ConfigDir);
             switch (result.Status)
@@ -162,13 +162,13 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
                     break;
                 case UpdateStatus.UpToDate:
                     Release = null;
-                    StatusText = result.Message ?? $"Tu as la dernière version ({CurrentVersionText}).";
+                    StatusText = result.Message ?? Loc.F($"Tu as la dernière version ({CurrentVersionText}).");
                     break;
                 case UpdateStatus.Disabled:
                     StatusText = result.Message ?? "";
                     break;
                 default:
-                    if (manual) ErrorText = result.Message ?? "La vérification a échoué.";
+                    if (manual) ErrorText = result.Message ?? Loc.T("La vérification a échoué.");
                     StatusText = manual ? "" : StatusText;
                     if (manual || result.Message != _lastError) Log.Warn("Mises à jour : " + result.Message);   // hors ligne : une ligne, pas une par heure
                     _lastError = result.Message;
@@ -188,7 +188,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         Release = result.Release;
         Ignored = _state.IgnoredVersion != null && string.Equals(_state.IgnoredVersion, result.Release!.Tag, StringComparison.OrdinalIgnoreCase);
         Dismissed = false;
-        StatusText = Ignored ? $"La version {NewVersionText} est ignorée." : $"Version {NewVersionText} disponible (tu as la {CurrentVersionText}).";
+        StatusText = Ignored ? Loc.F($"La version {NewVersionText} est ignorée.") : Loc.F($"Version {NewVersionText} disponible (tu as la {CurrentVersionText}).");
     }
 
     /// <summary>
@@ -250,7 +250,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         _state.IgnoredVersion = Release.Tag;
         Ignored = true;
         _state.Save(_env.ConfigDir);
-        StatusText = $"La version {NewVersionText} est ignorée.";
+        StatusText = Loc.F($"La version {NewVersionText} est ignorée.");
     }
 
     /// <summary>Annule le téléchargement en cours (le fichier partiel est gardé pour une reprise).</summary>
@@ -265,14 +265,14 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
         if (Release is not { } release || _settings.Repository is not { } repo) return;
         if (!_env.IsInstalled)
         {
-            ErrorText = "Cette copie n'a pas été posée par l'installateur : télécharge et lance le nouvel installateur depuis la page de la release.";
+            ErrorText = Loc.T("Cette copie n'a pas été posée par l'installateur : télécharge et lance le nouvel installateur depuis la page de la release.");
             return;
         }
         if (!await _busy.WaitAsync(0)) return;
         IsInstalling = true;
         ErrorText = "";
         Progress = null;
-        ProgressText = "Téléchargement…";
+        ProgressText = Loc.T("Téléchargement…");
         _download = new CancellationTokenSource();
         bool launched = false;
         try
@@ -282,12 +282,12 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             var reporter = new Progress<DownloadProgress>(p =>
             {
                 Progress = p.Fraction;
-                ProgressText = p.Total is { } total ? $"Téléchargement : {WidgetFormat.Bytes(p.Received, CultureInfo.CurrentCulture)} sur {WidgetFormat.Bytes(total, CultureInfo.CurrentCulture)}" : "Téléchargement…";
+                ProgressText = p.Total is { } total ? Loc.F($"Téléchargement : {WidgetFormat.Bytes(p.Received, CultureInfo.CurrentCulture)} sur {WidgetFormat.Bytes(total, CultureInfo.CurrentCulture)}") : Loc.T("Téléchargement…");
             });
             var installer = await _downloader.DownloadAsync(repo, release, flavor, folder, reporter, _download.Token);
 
             var sha256 = await Task.Run(() => Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(File.ReadAllBytes(installer))));   // recontrôlée par l'applicateur avant le lancement
-            ProgressText = "Vérification de la signature…";
+            ProgressText = Loc.T("Vérification de la signature…");
             Progress = null;
             var refusal = await Task.Run(() => SignaturePolicy.Refusal(_verifier.Verify(installer), _verifier.Verify(_env.ExePath)));
             if (refusal != null)
@@ -296,17 +296,17 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
                 throw new UpdateIntegrityException(refusal);
             }
 
-            ProgressText = "Installation : l'application va se fermer puis se relancer…";
+            ProgressText = Loc.T("Installation : l'application va se fermer puis se relancer…");
             var plan = new UpdatePlan(installer, _env.AppDir.TrimEnd('\\'), _env.ExePath, _env.ProcessId, _env.WorkDir, sha256, release.Tag);
             await Task.Run(() => _applier.Launch(plan));   // démarrer PowerShell peut prendre plusieurs secondes (antivirus) : l'interface ne se fige pas
             launched = true;
         }
-        catch (OperationCanceledException) { ErrorText = "Téléchargement annulé : il reprendra où il en était."; }
+        catch (OperationCanceledException) { ErrorText = Loc.T("Téléchargement annulé : il reprendra où il en était."); }
         catch (UpdateIntegrityException ex) { ErrorText = ex.Message; Log.Warn("Mises à jour : " + ex.Message); }
         catch (InvalidOperationException ex) { ErrorText = ex.Message; Log.Warn("Mises à jour : " + ex.Message); }
         catch (Exception ex) when (ex is HttpRequestException or IOException or TimeoutException or UnauthorizedAccessException or System.ComponentModel.Win32Exception)
         {
-            ErrorText = "Le téléchargement ou le lancement a échoué : " + ex.Message;
+            ErrorText = Loc.T("Le téléchargement ou le lancement a échoué : ") + ex.Message;
             Log.Warn("Mises à jour : " + ex.Message);
         }
         finally
@@ -330,7 +330,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
             if (!File.Exists(marker)) return;
             var reason = File.ReadAllText(marker).Trim();
             File.Delete(marker);
-            ErrorText = "La dernière mise à jour a échoué : l'ancienne version a été restaurée. " + reason;
+            ErrorText = Loc.T("La dernière mise à jour a échoué : l'ancienne version a été restaurée. ") + reason;
             // Une version installée qui n'a pas démarré est ignorée : seule une version suivante sera proposée (pas de boucle installation / retour arrière)
             var rejected = Path.Combine(_env.WorkDir, UpdateApplier.RejectedMarker);
             if (File.Exists(rejected))
@@ -341,7 +341,7 @@ public sealed partial class UpdateService : ObservableObject, IDisposable
                 {
                     _state.IgnoredVersion = tag;
                     _state.Save(_env.ConfigDir);
-                    ErrorText += $" La version {tag} ne sera plus proposée.";
+                    ErrorText += Loc.F($" La version {tag} ne sera plus proposée.");
                 }
             }
             Log.Warn("Mises à jour : échec de la précédente installation : " + reason);

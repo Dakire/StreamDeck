@@ -88,13 +88,13 @@ public sealed partial class WebWidgetViewModel : WidgetTileViewModel
     public string? FrameKey { get; init; }
 
     /// <summary>Nom du site (en-tête de la tuile).</summary>
-    public string Title => Source?.Host ?? "Page web";
+    public string Title => Source?.Host ?? Loc.T("Page web");
 
     /// <summary>Message à la place de la page : adresse manquante, page injoignable, composant WebView2 absent. Vide quand la page s'affiche.</summary>
     public string Status => _failure.Length > 0 ? _failure : Source == null ? MissingAddressMessage : "";
 
     /// <summary>Message quand l'adresse manque ou n'est pas valide (un widget et une page web ne se règlent pas au même endroit).</summary>
-    public string MissingAddressMessage { get; init; } = "Renseigne l'adresse de la page dans les propriétés (mode édition)";
+    public string MissingAddressMessage { get; init; } = Loc.T("Renseigne l'adresse de la page dans les propriétés (mode édition)");
 
     /// <summary>true si un message remplace la page.</summary>
     public bool HasStatus => Status.Length > 0;
@@ -137,7 +137,7 @@ public sealed partial class WebWidgetViewModel : WidgetTileViewModel
     /// <summary>Mode passif, page au repos : la page ne réagit à rien (appui long et clic droit vont au deck).</summary>
     public bool ShowPassiveShield => ShowPage && !IsInteracting && InputMode == WebInputModes.Passive;
     /// <summary>Ce qu'il faut faire pour se servir de la page, affiché dans la bande du cadre ; vide pendant l'interaction.</summary>
-    public string InteractHint => IsInteracting || !ShowPage ? "" : InputMode == WebInputModes.Touch ? "Toucher la page pour interagir" : "Affichage seul";
+    public string InteractHint => IsInteracting || !ShowPage ? "" : InputMode == WebInputModes.Touch ? Loc.T("Toucher la page pour interagir") : Loc.T("Affichage seul");
     /// <summary>Liseré d'accent : la page a été activée par un toucher (pas en mode interactif permanent, où elle l'est toujours).</summary>
     public bool ShowActiveRim => ShowPage && IsInteracting && !IsAlwaysInteractive;
     /// <summary>true si l'indication est affichée.</summary>
@@ -172,7 +172,7 @@ public sealed partial class WebWidgetViewModel : WidgetTileViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ZoomText))] int _zoomPercent = WebZoom.Normal;
 
     /// <summary>Zoom affiché entre les boutons − et + (« 125 % »).</summary>
-    public string ZoomText => $"{ZoomPercent} %";
+    public string ZoomText => Loc.F($"{ZoomPercent} %");
 
     /// <summary>Appelé quand l'utilisateur change le zoom (boutons ou pincement) : le deck l'enregistre (renseigné par le deck).</summary>
     public Action<int>? ZoomChanged { get; set; }
@@ -290,7 +290,7 @@ public sealed partial class SystemMeterWidgetViewModel : WidgetTileViewModel
     /// <summary>true pour le widget Mémoire, false pour le widget Processeur.</summary>
     public bool IsRam => Button.Widget == WidgetTypes.Ram;
     /// <summary>Titre de la tuile (« Processeur » ou « Mémoire »).</summary>
-    public string Title => WidgetTypes.Find(Button.Widget)?.Name ?? "Système";
+    public string Title => WidgetTypes.Find(Button.Widget)?.Name ?? Loc.T("Système");
     /// <summary>true quand une mesure est affichée (et pas un message).</summary>
     public bool HasReading => Status.Length == 0;
     /// <summary>true quand un message remplace la mesure.</summary>

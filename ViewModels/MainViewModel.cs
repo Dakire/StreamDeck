@@ -40,7 +40,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     public bool UpdateAvailable => _updates.HasUpdate;
 
     /// <summary>Info-bulle du bouton de menu (« Menu » ou « Menu · version 1.4.0 disponible »).</summary>
-    public string MenuTooltip => _updates.HasUpdate ? $"Menu · version {_updates.NewVersionText} disponible" : "Menu";
+    public string MenuTooltip => _updates.HasUpdate ? Loc.F($"Menu · version {_updates.NewVersionText} disponible") : Loc.T("Menu");
     readonly LiveWidgetTracker _live = new();
     readonly Dispatcher _ui = Dispatcher.CurrentDispatcher;
     bool _integrationRefreshPending;
@@ -109,7 +109,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     /// <summary>Annonce <paramref name="text"/> ; <paramref name="urgent"/> pour une erreur (interrompt l'annonce en cours).</summary>
     public void Announce(string text, bool urgent = false) => Announced?.Invoke(text, urgent);
     /// <summary>Texte de la barre du haut : mode, profil et chemin des dossiers ouverts.</summary>
-    public string BrandText => (IsEdit ? "StreamDak  ·  Mode édition" : "StreamDak")
+    public string BrandText => (IsEdit ? Loc.T("StreamDak  ·  Mode édition") : "StreamDak")
         + (ProfileCount > 1 ? "  ·  " + CurrentProfile.Name : "") + (PathText.Length > 0 ? "  ›  " + PathText : "");
 
     // ---------- barre du haut et dock ----------
@@ -179,11 +179,11 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _lastPlacement = (_doc.Config.Monitor, _doc.Config.MonitorDevice, _doc.Config.Fullscreen, _doc.Config.AlwaysOnTop);
         _appTimer.Tick += (_, _) =>
         {
-            if (_autoProfile != null || _doc.Config.Profiles.Any(p => p.AppMatch != null)) LongTask.Run("Profil par application", PollForeground);
+            if (_autoProfile != null || _doc.Config.Profiles.Any(p => p.AppMatch != null)) LongTask.Run(Loc.T("Profil par application"), PollForeground);
         };
         _appTimer.Start();
         _engine.Context.Platform.Windows.ForegroundChanged += OnForegroundChanged;
-        _liveTimer.Tick += (_, _) => LongTask.Run("Rafraîchissement des valeurs", RefreshLive);
+        _liveTimer.Tick += (_, _) => LongTask.Run(Loc.T("Rafraîchissement des valeurs"), RefreshLive);
         _engine.Context.Countdowns.Finished += OnCountdownFinished;
         _engine.Context.Countdowns.Changed += OnCountdownChanged;
         _integrations.ValuesChanged += OnIntegrationValues;
@@ -261,7 +261,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     bool _lastEconomy;
 
-    void OnDocumentChanged(DocumentChange change) => LongTask.Run("Document modifié", () => OnDocumentChangedCore(change));
+    void OnDocumentChanged(DocumentChange change) => LongTask.Run(Loc.T("Document modifié"), () => OnDocumentChangedCore(change));
 
     void OnDocumentChangedCore(DocumentChange change)
     {
@@ -321,7 +321,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     void OnForegroundChanged(string? name)
     {
         if (!_active) return;   // deck masqué : PollForeground rattrape au retour
-        _ui.BeginInvoke(DispatcherPriority.Background, () => LongTask.Run("Profil par application", PollForeground));
+        _ui.BeginInvoke(DispatcherPriority.Background, () => LongTask.Run(Loc.T("Profil par application"), PollForeground));
     }
 
     void PollForeground()
@@ -365,7 +365,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         int idx = name.Equals(PageTargets.Home, StringComparison.OrdinalIgnoreCase) ? 0
             : name.Equals(PageTargets.Back, StringComparison.OrdinalIgnoreCase) ? Math.Min(_previousPage, pages.Count - 1)
             : pages.FindIndex(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (idx < 0) { SetStatus($"Page introuvable : {name}"); return; }
+        if (idx < 0) { SetStatus(Loc.F($"Page introuvable : {name}")); return; }
         GoTo(idx);
     }
 
@@ -382,7 +382,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     void SwitchProfile(string name)
     {
         var p = _doc.FindProfile(name);
-        if (p == null) { SetStatus($"Profil introuvable : {name}"); return; }
+        if (p == null) { SetStatus(Loc.F($"Profil introuvable : {name}")); return; }
         _autoProfile = null;
         if (!_doc.SetActiveProfile(p.Name)) { ResetNavigation(); Rebuild(); }   // déjà actif : retour à l'accueil du profil
     }
@@ -419,7 +419,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     int SubPages(int itemCount) =>
         Math.Max(1, (int)Math.Ceiling((itemCount + (IsEdit ? 1 : 0)) / (double)_capacity));
 
-    void Rebuild(bool navigation = true) => LongTask.Run("Reconstruction de la grille", () => RebuildCore(navigation));
+    void Rebuild(bool navigation = true) => LongTask.Run(Loc.T("Reconstruction de la grille"), () => RebuildCore(navigation));
 
     void RebuildCore(bool navigation)
     {
@@ -453,7 +453,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
             for (int i = 0; i < subs; i++)
             {
                 int target = i;
-                Dots.Add(new PageDotViewModel { IsActive = i == _sub, Text = $"Sous-page {i + 1} sur {subs}", Command = new RelayCommand(() => { _sub = target; Rebuild(); }) });
+                Dots.Add(new PageDotViewModel { IsActive = i == _sub, Text = Loc.F($"Sous-page {i + 1} sur {subs}"), Command = new RelayCommand(() => { _sub = target; Rebuild(); }) });
             }
         }
         // Transition : seulement quand l'emplacement affiché change, jamais pour une simple mise à jour de contenu
@@ -532,10 +532,10 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         WidgetTypes.IsWebAddress(page.Url, out var uri);
         var web = new WebWidgetViewModel
         {
-            Button = button, Edit = new RelayCommand(OpenPageMenu), AccessibleName = $"Page web {page.Name}", Source = uri,
+            Button = button, Edit = new RelayCommand(OpenPageMenu), AccessibleName = Loc.F($"Page web {page.Name}"), Source = uri,
             FrameKey = uri == null ? null : $"page|{CurrentProfile.Name}|{page.Name}|{uri.AbsoluteUri}",
             Suspended = MenuOpen || HasDialog,
-            MissingAddressMessage = "Cette page web n'a pas d'adresse valide : mode édition › Page › Adresse de la page web",
+            MissingAddressMessage = Loc.T("Cette page web n'a pas d'adresse valide : mode édition › Page › Adresse de la page web"),
             Cell = 0, ColSpan = WholeGrid, RowSpan = WholeGrid,
             ZoomPercent = page.Zoom == 0 ? WebZoom.Normal : WebZoom.Clamp(page.Zoom),
             IdleExit = ThemeOverrideKeys.WebIdle(_doc.Config),
@@ -547,7 +547,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         {
             if (ConfigNormalizer.FindProfile(c, profileName) is { } p && pageIndex < p.Pages.Count && p.Pages[pageIndex].IsWeb)
                 p.Pages[pageIndex].Zoom = WebZoom.ForStorage(z);
-        }, "Zoom de la page web");
+        }, Loc.T("Zoom de la page web"));
         web.Face = TileFaceData.From(button);
         web.TypingRequested = on => SetTyping(on ? web : null, on);
         web.BrowserRequested = OpenInBrowser;
@@ -588,10 +588,10 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
                 {
                     Face = new TileFaceData
                     {
-                        Label = "Retour", Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
+                        Label = Loc.T("Retour"), Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
                         Foreground = Theme.B(Theme.Current.Text), LabelBrush = Theme.B(Theme.Current.Text), Background = Theme.B(Theme.SurfaceHi),
                     },
-                    Label = "Retour", AccessibleName = "Retour au dossier parent", IsEdit = false,
+                    Label = Loc.T("Retour"), AccessibleName = Loc.T("Retour au dossier parent"), IsEdit = false,
                     Click = new RelayCommand(FolderUp),
                 };
             }
@@ -734,14 +734,14 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         tile.RunState = state;
         if (!result.Ok)
         {
-            var step = def.Actions.Count > 1 ? $" (étape {result.Step + 1})" : "";
+            var step = def.Actions.Count > 1 ? Loc.F($" (étape {result.Step + 1})") : "";
             // Récupérable : « Modifier » ouvre le bouton pour corriger ses réglages (programme, adresse, raccourci…)
             Action? fix = TryGetSlot(tile, out var place, out var index) ? () => StartEditing(place, index) : null;
-            SetStatus($"{def.Label}{step} : {result.Message}", actionText: fix == null ? null : "Modifier", action: fix);
+            SetStatus($"{def.Label}{step} : {result.Message}", actionText: fix == null ? null : Loc.T("Modifier"), action: fix);
             Log.Warn($"Bouton « {def.Label} »{step} : {result.Outcome} — {result.Message}");
         }
         else if (result.Message != null) SetStatus(result.Message, error: false);
-        else Announce($"{def.Label} : action réussie");
+        else Announce(Loc.F($"{def.Label} : action réussie"));
 
         await Task.Delay(result.Ok ? 600 : 1800);
         if (tile.RunState == state) tile.RunState = TileRunState.Idle;
@@ -819,9 +819,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         var badge = NotificationCount(def);
         bool unavailable = !def.IsFolder && def.Actions.Any(_integrations.IsUnavailable);
         tile.Face = TileFaceData.From(def, left is { } t ? Countdowns.Format(t) : null, countdowns.Progress(def), _integrations.GetValue, state, badge, unavailable);
-        tile.AccessibleName = def.IsFolder ? $"Dossier {tile.Face.Label}"
-            : unavailable ? $"{tile.Face.Label}, indisponible"
-            : state is { } on ? $"{tile.Face.Label}, {(on ? "actif" : "inactif")}" : tile.Face.Label;
+        tile.AccessibleName = def.IsFolder ? Loc.F($"Dossier {tile.Face.Label}")
+            : unavailable ? Loc.F($"{tile.Face.Label}, indisponible")
+            : state is { } on ? $"{tile.Face.Label}, {(on ? Loc.T("actif") : Loc.T("inactif"))}" : tile.Face.Label;
         if (badge != null) tile.AccessibleName += $", {NotificationBadge.Describe(badge)}";
     }
 
@@ -888,7 +888,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     void OnCountdownFinished(DeckButton button)
     {
-        SetStatus($"Minuteur terminé : {button.Label.Replace("{timer}", "").Trim()}", error: false);
+        SetStatus(Loc.F($"Minuteur terminé : {button.Label.Replace("{timer}", "").Trim()}"), error: false);
         System.Media.SystemSounds.Asterisk.Play();
         foreach (var t in Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, button)))
         {
@@ -938,7 +938,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
             int target = i;
             Tabs.Add(new TabViewModel
             {
-                Text = p.Hidden ? p.Name + " (masquée)" : p.Name, IsActive = i == _page, Badge = p.IsWeb ? NotificationCountFor(p.Url, p.BadgeEnabled) : null,
+                Text = p.Hidden ? p.Name + Loc.T(" (masquée)") : p.Name, IsActive = i == _page, Badge = p.IsWeb ? NotificationCountFor(p.Url, p.BadgeEnabled) : null,
                 Command = new RelayCommand(() => GoTo(target)),
                 Index = i, Edit = IsEdit ? new RelayCommand(() => OpenPageMenuAt(target)) : null,
             });
@@ -961,7 +961,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
         if (_profileMenu)
         {
-            Add(SymbolRegular.ArrowLeft24, "Retour", () => { _profileMenu = false; BuildMenu(); }, keepOpen: true);
+            Add(SymbolRegular.ArrowLeft24, Loc.T("Retour"), () => { _profileMenu = false; BuildMenu(); }, keepOpen: true);
             MenuEntries.Add(new MenuSeparatorViewModel());
             foreach (var p in _doc.Config.Profiles)
             {
@@ -971,19 +971,19 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
             return;
         }
 
-        Add(SymbolRegular.Edit24, IsEdit ? "Terminer la modification" : "Modifier le deck", () => IsEdit = !IsEdit, rebuild: true);
+        Add(SymbolRegular.Edit24, IsEdit ? Loc.T("Terminer la modification") : Loc.T("Modifier le deck"), () => IsEdit = !IsEdit, rebuild: true);
         if (ProfileCount > 1)
-            Add(SymbolRegular.PersonSwap24, "Changer de profil", () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
-        if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, $"Version {_updates.NewVersionText} disponible", () => _windows.OpenSettings("updates"));
-        Add(SymbolRegular.Phone24, "Piloter depuis un téléphone", () => _windows.OpenSettings("phone"));
-        Add(SymbolRegular.Settings24, "Paramètres", () => _windows.OpenSettings());
-        Add(SymbolRegular.DarkTheme24, "Thème", CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
-        Add(SymbolRegular.Desktop24, "Changer d'écran", _shell.NextScreen);
-        Add(_shell.IsFullscreen ? SymbolRegular.FullScreenMinimize24 : SymbolRegular.FullScreenMaximize24, _shell.IsFullscreen ? "Passer en fenêtre" : "Passer en plein écran", _shell.ToggleFullscreen);
-        Add(SymbolRegular.Pin24, "Toujours au premier plan", () => _doc.UpdateSettings(c => c.AlwaysOnTop = !c.AlwaysOnTop, "Premier plan"), trailing: _shell.IsOnTop ? "✓" : null);
-        Add(SymbolRegular.ArrowSync24, "Recharger la configuration", _persistence.ReloadFromDisk);
+            Add(SymbolRegular.PersonSwap24, Loc.T("Changer de profil"), () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
+        if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, Loc.F($"Version {_updates.NewVersionText} disponible"), () => _windows.OpenSettings("updates"));
+        Add(SymbolRegular.Phone24, Loc.T("Piloter depuis un téléphone"), () => _windows.OpenSettings("phone"));
+        Add(SymbolRegular.Settings24, Loc.T("Paramètres"), () => _windows.OpenSettings());
+        Add(SymbolRegular.DarkTheme24, Loc.T("Thème"), CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
+        Add(SymbolRegular.Desktop24, Loc.T("Changer d'écran"), _shell.NextScreen);
+        Add(_shell.IsFullscreen ? SymbolRegular.FullScreenMinimize24 : SymbolRegular.FullScreenMaximize24, _shell.IsFullscreen ? Loc.T("Passer en fenêtre") : Loc.T("Passer en plein écran"), _shell.ToggleFullscreen);
+        Add(SymbolRegular.Pin24, Loc.T("Toujours au premier plan"), () => _doc.UpdateSettings(c => c.AlwaysOnTop = !c.AlwaysOnTop, Loc.T("Premier plan")), trailing: _shell.IsOnTop ? "✓" : null);
+        Add(SymbolRegular.ArrowSync24, Loc.T("Recharger la configuration"), _persistence.ReloadFromDisk);
         MenuEntries.Add(new MenuSeparatorViewModel());
-        Add(SymbolRegular.Power24, "Quitter StreamDak", () => Application.Current.Shutdown(), danger: true);
+        Add(SymbolRegular.Power24, Loc.T("Quitter StreamDak"), () => Application.Current.Shutdown(), danger: true);
     }
 
     /// <summary>Ordre du menu « Thème » : le même que la liste des paramètres (TIXIA compris).</summary>
@@ -992,7 +992,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     /// <summary>Nom court du thème affiché à droite de l'entrée « Thème ».</summary>
     internal static string ThemeLabel(string theme) => theme.ToLowerInvariant() switch
     {
-        "dark" => "Sombre", "amoled" => "AMOLED", "light" => "Clair", "tixia" => "TIXIA", _ => "Auto",
+        "dark" => Loc.T("Sombre"), "amoled" => "AMOLED", "light" => Loc.T("Clair"), "tixia" => "TIXIA", _ => Loc.T("Auto"),
     };
 
     /// <summary>Thème suivant du cycle ; un thème inconnu repart de « Suivre Windows ».</summary>
@@ -1005,7 +1005,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     void CycleTheme()
     {
         var next = NextTheme(_doc.Config.Theme);
-        _doc.UpdateSettings(c => c.Theme = next, "Thème");
+        _doc.UpdateSettings(c => c.Theme = next, Loc.T("Thème"));
     }
 
     // ---------- commandes de la vue ----------

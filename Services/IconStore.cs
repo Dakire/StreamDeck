@@ -31,7 +31,7 @@ public static class IconStore
     /// <summary>Extensions proposées à l'import.</summary>
     public static readonly string[] Extensions = { ".png", ".jpg", ".jpeg", ".bmp", ".gif", ".ico", ".tif", ".tiff", ".webp" };
     /// <summary>Filtre de la boîte de dialogue d'import.</summary>
-    public const string DialogFilter = "Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff;*.webp|Tous les fichiers|*.*";
+    public static string DialogFilter => Loc.T("Images|*.png;*.jpg;*.jpeg;*.bmp;*.gif;*.ico;*.tif;*.tiff;*.webp|Tous les fichiers|*.*");
 
     /// <summary>true pour un nom produit par IconStore (hachage + .png) : seul ce format est jamais lu, aucun chemin libre.</summary>
     public static bool IsValidName(string? name) => IconNames.IsValid(name);
@@ -51,10 +51,10 @@ public static class IconStore
     public static string Import(string sourcePath)
     {
         var info = new FileInfo(sourcePath);
-        if (!info.Exists) throw new InvalidDataException("Le fichier n'existe plus");
-        if (info.Length > MaxSourceBytes) throw new InvalidDataException("Image trop volumineuse (15 Mo maximum)");
+        if (!info.Exists) throw new InvalidDataException(Loc.T("Le fichier n'existe plus"));
+        if (info.Length > MaxSourceBytes) throw new InvalidDataException(Loc.T("Image trop volumineuse (15 Mo maximum)"));
         if (Array.IndexOf(Extensions, info.Extension.ToLowerInvariant()) < 0)
-            throw new InvalidDataException("Format non pris en charge (PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP)");
+            throw new InvalidDataException(Loc.T("Format non pris en charge (PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP)"));
         try
         {
             using var stream = new FileStream(sourcePath, FileMode.Open, FileAccess.Read, FileShare.Read);
@@ -63,7 +63,7 @@ public static class IconStore
         catch (InvalidDataException) { throw; }
         catch (Exception ex) when (ex is NotSupportedException or FileFormatException or IOException or ArgumentException or InvalidOperationException)
         {
-            throw new InvalidDataException("Impossible de lire cette image : fichier corrompu ou format non pris en charge", ex);
+            throw new InvalidDataException(Loc.T("Impossible de lire cette image : fichier corrompu ou format non pris en charge"), ex);
         }
     }
 
@@ -76,15 +76,15 @@ public static class IconStore
         try
         {
             var probe = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat | BitmapCreateOptions.DelayCreation, BitmapCacheOption.None);
-            if (probe.Frames.Count == 0) throw new InvalidDataException("Image vide");
+            if (probe.Frames.Count == 0) throw new InvalidDataException(Loc.T("Image vide"));
             foreach (var f in probe.Frames)
                 if (f.PixelWidth <= 0 || f.PixelHeight <= 0 || f.PixelWidth > MaxPixels || f.PixelHeight > MaxPixels)
-                    throw new InvalidDataException($"Dimensions non acceptées (maximum {MaxPixels} px)");
+                    throw new InvalidDataException(Loc.F($"Dimensions non acceptées (maximum {MaxPixels} px)"));
             stream.Seek(0, SeekOrigin.Begin);
             var decoder = BitmapDecoder.Create(stream, BitmapCreateOptions.PreservePixelFormat, BitmapCacheOption.OnLoad);
-            return LargestFrame(decoder) ?? throw new InvalidDataException("Image vide");
+            return LargestFrame(decoder) ?? throw new InvalidDataException(Loc.T("Image vide"));
         }
-        catch (OutOfMemoryException ex) { throw new InvalidDataException("Image trop grande pour être décodée", ex); }
+        catch (OutOfMemoryException ex) { throw new InvalidDataException(Loc.T("Image trop grande pour être décodée"), ex); }
     }
 
     /// <summary>Plus grande image d'un fichier (un .ico en contient plusieurs tailles : 16, 32, 256 px) ; null s'il n'en a aucune.</summary>
@@ -95,7 +95,7 @@ public static class IconStore
     public static string Store(BitmapSource frame)
     {
         if (frame.PixelWidth <= 0 || frame.PixelHeight <= 0 || frame.PixelWidth > MaxPixels || frame.PixelHeight > MaxPixels)
-            throw new InvalidDataException($"Dimensions non acceptées (maximum {MaxPixels} px)");
+            throw new InvalidDataException(Loc.F($"Dimensions non acceptées (maximum {MaxPixels} px)"));
         BitmapSource source = frame;
         int longest = Math.Max(frame.PixelWidth, frame.PixelHeight);
         if (longest > StoredSize)
@@ -142,8 +142,8 @@ public static class IconStore
     /// <summary>Enregistre un PNG déjà encodé (import de paquet) après vérification de son contenu.</summary>
     public static string StoreBytes(byte[] png)
     {
-        if (png.Length > MaxStoredBytes) throw new InvalidDataException("Image trop volumineuse");
-        if (!LooksLikePng(png)) throw new InvalidDataException("Image non valide (PNG attendu)");
+        if (png.Length > MaxStoredBytes) throw new InvalidDataException(Loc.T("Image trop volumineuse"));
+        if (!LooksLikePng(png)) throw new InvalidDataException(Loc.T("Image non valide (PNG attendu)"));
         try
         {
             using var check = new MemoryStream(png);
@@ -152,7 +152,7 @@ public static class IconStore
         catch (InvalidDataException) { throw; }
         catch (Exception ex) when (ex is NotSupportedException or FileFormatException or IOException or ArgumentException or InvalidOperationException
                                        or OutOfMemoryException or System.Runtime.InteropServices.ExternalException)
-        { throw new InvalidDataException("Image PNG corrompue", ex); }
+        { throw new InvalidDataException(Loc.T("Image PNG corrompue"), ex); }
 
         var name = NameOf(png);
         Directory.CreateDirectory(ConfigStore.IconsDir);

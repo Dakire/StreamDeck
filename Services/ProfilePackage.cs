@@ -22,9 +22,9 @@ public static class ProfilePackage
     /// <summary>Extension des archives de profil ou de configuration.</summary>
     public const string Extension = ".streamdak";
     /// <summary>Filtre de la boîte de dialogue des profils.</summary>
-    public const string DialogFilter = "Profil ou configuration StreamDak|*.streamdak;*.touchdeck|Tous les fichiers|*.*";
+    public static string DialogFilter => Loc.T("Profil ou configuration StreamDak|*.streamdak;*.touchdeck|Tous les fichiers|*.*");
     /// <summary>Filtre de la boîte de dialogue de configuration (archive ou JSON brut).</summary>
-    public const string ConfigDialogFilter = "Configuration StreamDak|*.streamdak;*.touchdeck;*.json|Tous les fichiers|*.*";
+    public static string ConfigDialogFilter => Loc.T("Configuration StreamDak|*.streamdak;*.touchdeck;*.json|Tous les fichiers|*.*");
 
     /// <summary>Taille maximale du JSON d'une archive (protection contre les archives piégées).</summary>
     public const long MaxJsonBytes = 10 * 1024 * 1024;
@@ -66,8 +66,8 @@ public static class ProfilePackage
     static string? MaskedWarning(IEnumerable<DeckProfile> profiles) => ExportRedactor.CountMarkers(profiles) switch
     {
         0 => null,
-        1 => "1 requête web a une adresse ou un jeton masqué à l'export : ressaisis-le dans le bouton (repéré par A_RESSAISIR)",
-        var n => $"{n} requêtes web ont une adresse ou un jeton masqué à l'export : ressaisis-les dans les boutons (repérés par A_RESSAISIR)",
+        1 => Loc.T("1 requête web a une adresse ou un jeton masqué à l'export : ressaisis-le dans le bouton (repéré par A_RESSAISIR)"),
+        var n => Loc.F($"{n} requêtes web ont une adresse ou un jeton masqué à l'export : ressaisis-les dans les boutons (repérés par A_RESSAISIR)"),
     };
 
     static HashSet<string> IconNames(IEnumerable<DeckProfile> profiles) =>
@@ -102,8 +102,8 @@ public static class ProfilePackage
     public static PackageContents Read(string path)
     {
         var info = new FileInfo(path);
-        if (!info.Exists) throw new InvalidDataException("Le fichier n'existe pas");
-        if (info.Length > MaxFileBytes) throw new InvalidDataException("Fichier trop volumineux");
+        if (!info.Exists) throw new InvalidDataException(Loc.T("Le fichier n'existe pas"));
+        if (info.Length > MaxFileBytes) throw new InvalidDataException(Loc.T("Fichier trop volumineux"));
 
         byte[] head = new byte[2];
         using (var fs = File.OpenRead(path)) { _ = fs.Read(head, 0, 2); }
@@ -118,7 +118,7 @@ public static class ProfilePackage
             try
             {
                 using var zip = ZipFile.OpenRead(path);
-                if (zip.Entries.Count > MaxIcons + 10) throw new InvalidDataException("Archive invalide : trop d'entrées");
+                if (zip.Entries.Count > MaxIcons + 10) throw new InvalidDataException(Loc.T("Archive invalide : trop d'entrées"));
                 long total = 0;
                 foreach (var e in zip.Entries)
                 {
@@ -127,9 +127,9 @@ public static class ProfilePackage
                     else if (e.FullName.StartsWith("icons/", StringComparison.Ordinal))
                     {
                         var name = e.FullName[6..];
-                        if (!IconStore.IsValidName(name)) { warnings.Add($"Image ignorée (nom non valide) : {Truncate(name)}"); continue; }
+                        if (!IconStore.IsValidName(name)) { warnings.Add(Loc.F($"Image ignorée (nom non valide) : {Truncate(name)}")); continue; }
                         var data = ReadBounded(e, IconStore.MaxStoredBytes, ref total);
-                        if (!IconStore.LooksLikePng(data)) { warnings.Add($"Image ignorée (pas un PNG) : {name}"); continue; }
+                        if (!IconStore.LooksLikePng(data)) { warnings.Add(Loc.F($"Image ignorée (pas un PNG) : {name}")); continue; }
                         icons[name] = data;
                     }
                     // toute autre entrée est ignorée : on n'extrait jamais par nom, donc pas de « zip slip »
@@ -138,12 +138,12 @@ public static class ProfilePackage
             catch (InvalidDataException) { throw; }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
             {
-                throw new InvalidDataException("Archive illisible ou corrompue", ex);
+                throw new InvalidDataException(Loc.T("Archive illisible ou corrompue"), ex);
             }
         }
         else
         {
-            if (info.Length > MaxJsonBytes) throw new InvalidDataException("Fichier JSON trop volumineux");
+            if (info.Length > MaxJsonBytes) throw new InvalidDataException(Loc.T("Fichier JSON trop volumineux"));
             configJson = File.ReadAllText(path);
         }
 
@@ -151,8 +151,8 @@ public static class ProfilePackage
         {
             DeckProfile? profile;
             try { profile = JsonSerializer.Deserialize<DeckProfile>(profileJson, ConfigStore.Options); }
-            catch (JsonException ex) { throw new InvalidDataException("profile.json invalide : " + ex.Message, ex); }
-            if (profile == null) throw new InvalidDataException("Profil vide");
+            catch (JsonException ex) { throw new InvalidDataException(Loc.T("profile.json invalide : ") + ex.Message, ex); }
+            if (profile == null) throw new InvalidDataException(Loc.T("Profil vide"));
             var holder = new DeckConfig { Version = ConfigNormalizer.CurrentVersion, Profiles = { profile } };
             var norm = ConfigNormalizer.Normalize(holder);
             warnings.AddRange(norm.Warnings);
@@ -171,7 +171,7 @@ public static class ProfilePackage
             if (MaskedWarning(cfg.Profiles) is { } maskedConfig) warnings.Insert(0, maskedConfig);
             return new PackageContents(null, cfg, risky, warnings, icons);
         }
-        throw new InvalidDataException("Ce fichier ne contient ni profil ni configuration StreamDak");
+        throw new InvalidDataException(Loc.T("Ce fichier ne contient ni profil ni configuration StreamDak"));
     }
 
     /// <summary>Écrit les images du paquet dans le dossier Icons (après confirmation de l'utilisateur).</summary>
@@ -180,13 +180,13 @@ public static class ProfilePackage
         foreach (var (name, data) in pkg.Icons)
         {
             var stored = IconStore.StoreBytes(data);
-            if (stored != name) throw new InvalidDataException($"L'image {name} ne correspond pas à son contenu");
+            if (stored != name) throw new InvalidDataException(Loc.F($"L'image {name} ne correspond pas à son contenu"));
         }
     }
 
     static byte[] ReadBounded(ZipArchiveEntry e, long max, ref long total)
     {
-        if (e.Length > max) throw new InvalidDataException($"Entrée trop volumineuse : {Truncate(e.FullName)}");
+        if (e.Length > max) throw new InvalidDataException(Loc.F($"Entrée trop volumineuse : {Truncate(e.FullName)}"));
         using var s = e.Open();
         using var ms = new MemoryStream();
         var buf = new byte[81920];
@@ -195,7 +195,7 @@ public static class ProfilePackage
         {
             ms.Write(buf, 0, n);
             total += n;
-            if (ms.Length > max || total > MaxFileBytes) throw new InvalidDataException("Archive invalide : contenu plus grand que prévu");
+            if (ms.Length > max || total > MaxFileBytes) throw new InvalidDataException(Loc.T("Archive invalide : contenu plus grand que prévu"));
         }
         return ms.ToArray();
     }
@@ -203,30 +203,30 @@ public static class ProfilePackage
     /// <summary>Vérifie les bornes et les types d'actions ; retourne le nombre d'actions qui lancent du code.</summary>
     static int Validate(DeckConfig cfg, List<string> warnings)
     {
-        if (cfg.Profiles.Count > MaxProfiles) throw new InvalidDataException($"Trop de profils (maximum {MaxProfiles})");
+        if (cfg.Profiles.Count > MaxProfiles) throw new InvalidDataException(Loc.F($"Trop de profils (maximum {MaxProfiles})"));
         int buttons = 0, risky = 0;
         foreach (var p in cfg.Profiles)
         {
-            Check(p.Name, "nom de profil");
-            if (p.Pages.Count > MaxPages) throw new InvalidDataException($"Trop de pages dans « {p.Name} » (maximum {MaxPages})");
+            Check(p.Name, Loc.T("nom de profil"));
+            if (p.Pages.Count > MaxPages) throw new InvalidDataException(Loc.F($"Trop de pages dans « {p.Name} » (maximum {MaxPages})"));
             foreach (var page in p.Pages)
             {
-                Check(page.Name, "nom de page");
-                Check(page.Url ?? "", "adresse de page");
+                Check(page.Name, Loc.T("nom de page"));
+                Check(page.Url ?? "", Loc.T("adresse de page"));
                 foreach (var b in DeckDocument.AllButtons(page.Buttons))
                 {
-                    if (++buttons > MaxButtons) throw new InvalidDataException($"Trop de boutons (maximum {MaxButtons})");
-                    Check(b.Label, "libellé"); Check(b.Icon, "icône");
+                    if (++buttons > MaxButtons) throw new InvalidDataException(Loc.F($"Trop de boutons (maximum {MaxButtons})"));
+                    Check(b.Label, Loc.T("libellé")); Check(b.Icon, Loc.T("icône"));
                     foreach (var a in b.Actions)
                     {
                         if (!ActionValidator.KnownTypes.Contains(a.Type.ToLowerInvariant()))
-                            throw new InvalidDataException($"Action de type inconnu : « {Truncate(a.Type)} » (bouton « {Truncate(b.Label)} »)");
-                        Check(a.Value, "valeur d'action"); Check(a.Args ?? "", "arguments d'action");
+                            throw new InvalidDataException(Loc.F($"Action de type inconnu : « {Truncate(a.Type)} » (bouton « {Truncate(b.Label)} »)"));
+                        Check(a.Value, Loc.T("valeur d'action")); Check(a.Args ?? "", Loc.T("arguments d'action"));
                         if (ActionValidator.IsRisky(a)) risky++;
                     }
                     if (b.ImagePath != null && !IconStore.IsValidName(b.ImagePath))
                     {
-                        warnings.Add($"Image invalide ignorée sur « {Truncate(b.Label)} »");
+                        warnings.Add(Loc.F($"Image invalide ignorée sur « {Truncate(b.Label)} »"));
                         b.ImagePath = null;
                     }
                 }
@@ -237,7 +237,7 @@ public static class ProfilePackage
 
     static void Check(string s, string what)
     {
-        if (s.Length > MaxStringLength) throw new InvalidDataException($"Un {what} dépasse {MaxStringLength} caractères");
+        if (s.Length > MaxStringLength) throw new InvalidDataException(Loc.F($"Un {what} dépasse {MaxStringLength} caractères"));
     }
 
     static void CheckIcons(DeckConfig cfg, Dictionary<string, byte[]> icons, List<string> warnings)
@@ -246,7 +246,7 @@ public static class ProfilePackage
         {
             if (icons.ContainsKey(name)) continue;
             var file = IconStore.Resolve(name);
-            if (file == null || !File.Exists(file)) warnings.Add($"Image manquante dans le fichier : {name}");
+            if (file == null || !File.Exists(file)) warnings.Add(Loc.F($"Image manquante dans le fichier : {name}"));
         }
     }
 

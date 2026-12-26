@@ -33,33 +33,33 @@ public sealed class NotificationIntegration : IntegrationBase, IBackgroundAware,
     /// <inheritdoc/>
     public override string Id => IntegrationId;
     /// <inheritdoc/>
-    public override string Name => "Notifications (badges)";
+    public override string Name => Loc.T("Notifications (badges)");
     /// <inheritdoc/>
-    public override string Category => "Notifications";
+    public override string Category => Loc.T("Notifications");
     /// <inheritdoc/>
     public override string Icon => "Alert24";
     /// <inheritdoc/>
     public override string Help =>
-        "Affiche un badge rouge avec le nombre de non lus sur les boutons « site web » de Gmail, Google Chat, Discord, Teams et Slack. " +
+        Loc.T("Affiche un badge rouge avec le nombre de non lus sur les boutons « site web » de Gmail, Google Chat, Discord, Teams et Slack. " +
         "Connecte-toi une fois au service dans une page web du deck : la session est partagée, aucun mot de passe n'est enregistré. " +
-        "Chaque service suivi garde une page cachée ouverte (de la mémoire en plus). D'autres services se décrivent dans notifications.json.";
+        "Chaque service suivi garde une page cachée ouverte (de la mémoire en plus). D'autres services se décrivent dans notifications.json.");
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField(ServicesField, "Services suivis", SettingKind.Text, null, "Identifiants séparés par une virgule (gmail, gchat, discord, teams, slack) ; vide : tous ceux qui ont un bouton."),
+        new SettingField(ServicesField, Loc.T("Services suivis"), SettingKind.Text, null, Loc.T("Identifiants séparés par une virgule (gmail, gchat, discord, teams, slack) ; vide : tous ceux qui ont un bouton.")),
     };
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("refresh", "Actualiser les badges", "Relit tout de suite le nombre de notifications de chaque service suivi.", null, false, null, "ArrowSync24", "#B91C1C"),
+        new IntegrationCommand("refresh", Loc.T("Actualiser les badges"), Loc.T("Relit tout de suite le nombre de notifications de chaque service suivi."), null, false, null, "ArrowSync24", "#B91C1C"),
     };
 
     /// <inheritdoc/>
     protected override Task ConnectCoreAsync(IntegrationSettings settings, CancellationToken cancellation)
     {
-        var watcher = _watcher ?? throw new InvalidOperationException("Le suivi des notifications n'est pas disponible");
+        var watcher = _watcher ?? throw new InvalidOperationException(Loc.T("Le suivi des notifications n'est pas disponible"));
         if (!_subscribed) { watcher.CountChanged += OnCount; watcher.ActivityChanged += OnActivity; _subscribed = true; }
         var only = settings.Get(ServicesField).Split(Separators, StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .Select(s => s.ToLowerInvariant()).ToHashSet();
@@ -88,9 +88,9 @@ public sealed class NotificationIntegration : IntegrationBase, IBackgroundAware,
     /// <inheritdoc/>
     public override Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
     {
-        if (command != "refresh") throw new ArgumentException($"Commande inconnue : « {command} »");
-        (_watcher ?? throw new InvalidOperationException("Le suivi des notifications n'est pas disponible")).Refresh();
-        return Task.FromResult<string?>("Badges actualisés");
+        if (command != "refresh") throw new ArgumentException(Loc.F($"Commande inconnue : « {command} »"));
+        (_watcher ?? throw new InvalidOperationException(Loc.T("Le suivi des notifications n'est pas disponible"))).Refresh();
+        return Task.FromResult<string?>(Loc.T("Badges actualisés"));
     }
 
     /// <inheritdoc/>

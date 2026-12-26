@@ -265,7 +265,7 @@ public sealed class RemoteServer : IDisposable
     internal static string NameOf(string? agent)
     {
         bool Has(string word) => agent?.Contains(word, StringComparison.Ordinal) == true;
-        return Has("iPhone") ? "iPhone" : Has("iPad") ? "iPad" : Has("Android") ? Has("Mobile") ? "Téléphone Android" : "Tablette Android" : "Navigateur";
+        return Has("iPhone") ? "iPhone" : Has("iPad") ? "iPad" : Has("Android") ? Has("Mobile") ? Loc.T("Téléphone Android") : Loc.T("Tablette Android") : Loc.T("Navigateur");
     }
 
     // ---------- vue en direct ----------

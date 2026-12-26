@@ -52,7 +52,7 @@ public sealed class GlobalHotkeyRegistry
         {
             var result = _service.Register(p.Id, p.Combo);
             if (result.Ok) _buttons[p.Id] = p.Button;
-            else refused.Add(new RejectedHotkey(p.Button.GlobalHotkey!, string.IsNullOrWhiteSpace(p.Button.Label) ? "(sans titre)" : p.Button.Label, result.Error ?? "Refusé par Windows", p.Button));
+            else refused.Add(new RejectedHotkey(p.Button.GlobalHotkey!, string.IsNullOrWhiteSpace(p.Button.Label) ? Loc.T("(sans titre)") : p.Button.Label, result.Error ?? Loc.T("Refusé par Windows"), p.Button));
         }
         Rejected = refused;
         foreach (var r in refused) Log.Warn($"Raccourci global « {r.Combo} » ({r.Label}) refusé : {r.Reason}");

@@ -48,15 +48,15 @@ public static class WidgetTypes
     /// <summary>Tous les widgets, dans l'ordre du catalogue.</summary>
     public static readonly IReadOnlyList<WidgetInfo> All = new WidgetInfo[]
     {
-        new(Clock, "Horloge", "Affiche l'heure en grand, avec la date.", "Clock24", "#334155", 2, 1),
-        new(Agenda, "Agenda", "Affiche les prochains événements de ton agenda Google.", "CalendarLtr24", "#1A73E8", 2, 2),
-        new(Web, "Page web", "Affiche un site dans le deck : chat, tableau de bord, météo…", "Globe24", "#0E7490", 3, 2),
-        new(Cpu, "Processeur", "Charge du processeur en temps réel (%), rafraîchie chaque seconde.", "DeveloperBoard24", "#0F766E", 2, 1),
-        new(Ram, "Mémoire", "Mémoire vive utilisée (Go sur le total), rafraîchie chaque seconde.", "Memory16", "#6D28D9", 2, 1),
-        new(Level, "Niveau audio", "Roue ou curseur tactile pour régler le volume d'un canal Sonar (jeu, discussion, média, micro…), de Discord ou d'un périphérique audio de Windows (micro Focusrite, casque Arctis…).",
+        new(Clock, Loc.T("Horloge"), Loc.T("Affiche l'heure en grand, avec la date."), "Clock24", "#334155", 2, 1),
+        new(Agenda, Loc.T("Agenda"), Loc.T("Affiche les prochains événements de ton agenda Google."), "CalendarLtr24", "#1A73E8", 2, 2),
+        new(Web, Loc.T("Page web"), Loc.T("Affiche un site dans le deck : chat, tableau de bord, météo…"), "Globe24", "#0E7490", 3, 2),
+        new(Cpu, Loc.T("Processeur"), Loc.T("Charge du processeur en temps réel (%), rafraîchie chaque seconde."), "DeveloperBoard24", "#0F766E", 2, 1),
+        new(Ram, Loc.T("Mémoire"), Loc.T("Mémoire vive utilisée (Go sur le total), rafraîchie chaque seconde."), "Memory16", "#6D28D9", 2, 1),
+        new(Level, Loc.T("Niveau audio"), Loc.T("Roue ou curseur tactile pour régler le volume d'un canal Sonar (jeu, discussion, média, micro…), de Discord ou d'un périphérique audio de Windows (micro Focusrite, casque Arctis…)."),
             "Speaker224", "#C2410C", 2, 2,
             new[] { new WidgetSize(1, 1), new WidgetSize(2, 2), new WidgetSize(3, 3), new WidgetSize(1, 2), new WidgetSize(1, 3), new WidgetSize(2, 1), new WidgetSize(3, 1) }),
-        new(Mixer, "Mélangeur audio", "Un curseur précis par canal, côte à côte : Sonar (jeu, discussion, média, aux, micro), Discord ou périphériques Windows, avec la valeur exacte, la coupure et la réinitialisation.",
+        new(Mixer, Loc.T("Mélangeur audio"), Loc.T("Un curseur précis par canal, côte à côte : Sonar (jeu, discussion, média, aux, micro), Discord ou périphériques Windows, avec la valeur exacte, la coupure et la réinitialisation."),
             "Options24", "#C2410C", 3, 2,
             new[] { new WidgetSize(2, 2), new WidgetSize(3, 2), new WidgetSize(4, 2), new WidgetSize(3, 3), new WidgetSize(4, 3), new WidgetSize(5, 3) }),
         // Widgets de données (IWidget) : relevés à intervalle régulier, seulement tant que leur page est affichée
@@ -101,9 +101,9 @@ public static class WebInputModes
     /// <summary>Modes dans l'ordre de l'éditeur : (clé, libellé, explication).</summary>
     public static readonly IReadOnlyList<(string Mode, string Label, string Hint)> All = new[]
     {
-        (Interactive, "Toucher direct (par défaut)", "La page réagit dès le premier toucher : liens, défilement, saisie. Le balayage ne change jamais de page sur elle ; on en sort par les onglets ou la bande du cadre."),
-        (Touch, "Toucher pour activer", "Protège la page du défilement accidentel : un premier toucher l'active (liseré), elle redevient inactive après un moment sans geste."),
-        (Passive, "Passive", "Affichage seul : la page ne capte ni la souris ni le doigt. Bouton « Interagir » du cadre pour s'en servir."),
+        (Interactive, Loc.T("Toucher direct (par défaut)"), Loc.T("La page réagit dès le premier toucher : liens, défilement, saisie. Le balayage ne change jamais de page sur elle ; on en sort par les onglets ou la bande du cadre.")),
+        (Touch, Loc.T("Toucher pour activer"), Loc.T("Protège la page du défilement accidentel : un premier toucher l'active (liseré), elle redevient inactive après un moment sans geste.")),
+        (Passive, Loc.T("Passive"), Loc.T("Affichage seul : la page ne capte ni la souris ni le doigt. Bouton « Interagir » du cadre pour s'en servir.")),
     };
 
     /// <summary>Mode connu, ou <see cref="Default"/> pour une valeur absente ou inconnue. Un « touch » écrit dans config.json est conservé.</summary>
@@ -300,9 +300,9 @@ public static class ImportedWebHosts
 public static class EmbeddedBrowserRefusal
 {
     /// <summary>Message affiché à la place de la page : ce qui se passe et les deux issues propres (jamais de contournement).</summary>
-    public const string Message =
-        "Google refuse la connexion dans un cadre intégré à une application. Pour voir ton agenda ici, connecte Google dans " +
-        "Paramètres › Intégrations (widget Agenda) ; sinon ouvre la page dans ton navigateur avec le bouton prévu à cet effet.";
+    public static string Message =>
+        Loc.T("Google refuse la connexion dans un cadre intégré à une application. Pour voir ton agenda ici, connecte Google dans " +
+        "Paramètres › Intégrations (widget Agenda) ; sinon ouvre la page dans ton navigateur avec le bouton prévu à cet effet.");
 
     /// <summary>true pour l'adresse de refus de Google : page <c>signin/rejected</c> d'accounts.google.com, ou erreur OAuth <c>disallowed_useragent</c>.</summary>
     public static bool IsRefusal(string? address)
@@ -421,7 +421,7 @@ public static class WidgetClock
     public static string Date(DateTime now, CultureInfo? culture = null)
     {
         culture ??= CultureInfo.CurrentCulture;
-        var text = now.ToString("dddd d MMMM", culture);
+        var text = now.ToString(Loc.T("dddd d MMMM"), culture);
         return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
     }
 }
@@ -450,7 +450,7 @@ public static class SystemMeter
         culture ??= CultureInfo.CurrentCulture;
         if (!TryNumber(percent, out var p)) return null;
         p = Math.Clamp(p, 0, 100);
-        return new SystemReading(p, $"{p.ToString("0", culture)} %", "", p >= HighPercent);
+        return new SystemReading(p, Loc.F($"{p.ToString("0", culture)} %"), "", p >= HighPercent);
     }
 
     /// <summary>Mémoire : « 12,4 Go » en grand, « sur 31,9 Go · 39 % » dessous. Null si une valeur manque ou est incohérente (total nul).</summary>
@@ -459,7 +459,7 @@ public static class SystemMeter
         culture ??= CultureInfo.CurrentCulture;
         if (!TryNumber(usedGb, out var used) || !TryNumber(totalGb, out var total) || used < 0 || total <= 0) return null;
         var p = Math.Clamp(used * 100 / total, 0, 100);
-        return new SystemReading(p, $"{used.ToString("0.0", culture)} Go", $"sur {total.ToString("0.0", culture)} Go · {p.ToString("0", culture)} %", p >= HighPercent);
+        return new SystemReading(p, used.ToString("0.0", culture) + " " + Loc.T("Go"), Loc.F($"sur {total.ToString("0.0", culture)} Go · {p.ToString("0", culture)} %"), p >= HighPercent);
     }
 
     static bool TryNumber(string? text, out double value) =>

@@ -14,5 +14,7 @@
   <ItemGroup>
     <!-- Page du téléphone (télécommande, ADR 0045) -->
     <EmbeddedResource Include="Remote\Web\*" LogicalName="StreamDak.Remote.Web.%(Filename)%(Extension)" />
+    <!-- Traductions de l'interface : texte français → texte traduit (ADR 0047) -->
+    <EmbeddedResource Include="Languages\*.json" LogicalName="StreamDak.Languages.%(Filename)%(Extension)" WithCulture="false" />
   </ItemGroup>
 </Project>

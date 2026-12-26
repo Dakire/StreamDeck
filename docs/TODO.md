@@ -1,6 +1,6 @@
 # Todo d'amélioration de StreamDak
 
-État au 25 décembre 2026, version 2.1.5. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
+État au 25 décembre 2026, version 2.1.6. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
 
 - **Taille** : S (un petit commit), M (plusieurs commits), L (chantier, avec ADR).
 - **Accord** : 🔒 demande une décision de l'utilisateur avant de commencer (format de `config.json`, coût, réglage du dépôt, périmètre).
@@ -17,7 +17,7 @@
 
 Rien de ceci n'a pu être vérifié par les tests automatiques.
 
-- [ ] **2.1** Discord (nouvelle version) : bouton *Autoriser*, puis couper et rétablir le micro.
+- [x] **2.1** Discord (nouvelle version) : bouton *Autoriser*, puis couper et rétablir le micro.
 - [x] **2.2** Téléphone : latence ressentie, installation du certificat sur Android et iPhone.
 - [x] **2.3** « Toujours au premier plan » décoché : le deck reste derrière les autres fenêtres.
 - [ ] **2.4** Mise à jour intégrée d'une version à la suivante, sans gel de l'interface.
@@ -37,8 +37,8 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 ## 4. Langue
 
-- [x] **4.1 Décider : français seul, ou anglais aussi**. Décidé : plusieurs langues. Aucun fichier de ressources n'existe ; environ 1 500 textes accentués sont dans le code et le XAML. L'anglais est le chantier le plus long de cette liste.
-- [ ] **4.2 Si oui, sortir les textes du code** (L). Fichiers `.resx`, une zone à la fois (deck, paramètres, éditeur, actions, intégrations), avec un test qui refuse un nouveau texte en dur. Traduire ensuite l'installateur et la page du téléphone.
+- [x] **4.1 Décider : français seul, ou anglais aussi**. Décidé : plusieurs langues. Aucun fichier de ressources n'existe ; plus de 2 000 textes sont dans le code et le XAML. L'anglais est le chantier le plus long de cette liste.
+- [x] **4.2 Sortir les textes du code** (L). Anglais complet : application, intégrations, page du téléphone, installateur (ADR 0047). Un test refuse un texte non traduit. Reste : allemand, espagnol et italien (un fichier `Core/Languages/<code>.json` chacun).
 - [ ] **4.3 Raccourcis affichés en français** (S). L'éditeur montre `ctrl+shift+esc` ; afficher « Ctrl + Maj + Échap » sans changer la valeur enregistrée.
 - [ ] **4.4 Une seule façon de s'adresser à l'utilisateur** (S). L'application tutoie, la FAQ du README vouvoie.
 
@@ -114,6 +114,6 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 ## Ordre proposé
 
-1. **2.1.5, fiabilité** : fait (section 1, 3.2, 3.4, 12.1, 12.4, 13.3, 13.4, touches Discord).
-2. **2.2.0, langues et confort** : section 4, 7.1 à 7.6, 5.1 avec 6.3, 8.1 à 8.3, 10.1.
-3. **Ensuite, selon les décisions** : signature, anglais, macros avancées, webhooks chiffrés.
+1. **2.1.5 (fiabilité) et 2.1.6 (anglais)** : fait (section 1, 3.2, 3.4, 12.1, 12.4, 13.3, 13.4, touches Discord).
+2. **2.2.0, autres langues et confort** : reste de la section 4, 7.1 à 7.6, 5.1 avec 6.3, 8.1 à 8.3, 10.1.
+3. **Ensuite, selon les décisions** : signature, macros avancées, webhooks chiffrés.

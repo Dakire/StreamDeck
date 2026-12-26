@@ -29,17 +29,17 @@ public partial class MainViewModel
     /// </summary>
     public void DropOnTile(object tile, IReadOnlyList<DeckButton> buttons, IReadOnlyList<string> problems)
     {
-        if (!TryGetSlot(tile, out var place, out var index)) { Notifier.Error("Dépose sur une case de la grille."); return; }
-        if (_doc.Get(place, index) != null) { Notifier.Error("Cette case est déjà prise : dépose sur une case vide."); return; }
+        if (!TryGetSlot(tile, out var place, out var index)) { Notifier.Error(Loc.T("Dépose sur une case de la grille.")); return; }
+        if (_doc.Get(place, index) != null) { Notifier.Error(Loc.T("Cette case est déjà prise : dépose sur une case vide.")); return; }
         if (buttons.Count == 0)
         {
-            Notifier.Error(problems.Count > 0 ? problems[0] : "Rien à ajouter : dépose un fichier, un dossier ou une adresse web.");
+            Notifier.Error(problems.Count > 0 ? problems[0] : Loc.T("Rien à ajouter : dépose un fichier, un dossier ou une adresse web."));
             return;
         }
-        var label = buttons.Count == 1 ? $"Déposer « {buttons[0].Label} »" : $"Déposer {buttons.Count} éléments";
+        var label = buttons.Count == 1 ? Loc.F($"Déposer « {buttons[0].Label} »") : Loc.F($"Déposer {buttons.Count} éléments");
         var result = _doc.AddButtons(place, index, buttons, label);
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Ajout impossible"); return; }
-        var skipped = problems.Count > 0 ? $" ({problems.Count} ignoré{(problems.Count > 1 ? "s" : "")} : {problems[0]})" : "";
-        Notifier.Success((buttons.Count == 1 ? $"« {buttons[0].Label} » ajouté" : $"{buttons.Count} boutons ajoutés") + skipped, "Annuler", () => _doc.Undo());
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Ajout impossible")); return; }
+        var skipped = problems.Count > 0 ? Loc.F($" ({problems.Count} ignoré{(problems.Count > 1 ? "s" : "")} : {problems[0]})") : "";
+        Notifier.Success((buttons.Count == 1 ? Loc.F($"« {buttons[0].Label} » ajouté") : Loc.F($"{buttons.Count} boutons ajoutés")) + skipped, Loc.T("Annuler"), () => _doc.Undo());
     }
 }

@@ -70,6 +70,8 @@ SetupIconFile=..\Assets\icon.ico
 UninstallDisplayIcon={app}\{#AppExe}
 UninstallDisplayName={#AppName}
 WizardStyle=modern
+; Langue de Windows ; la question n'est posée que si elle n'est pas proposée
+ShowLanguageDialog=auto
 Compression=lzma2/ultra
 SolidCompression=yes
 #ifdef SignTool
@@ -79,10 +81,33 @@ SignedUninstaller=yes
 
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
+Name: "english"; MessagesFile: "compiler:Default.isl"
+
+[CustomMessages]
+french.Shortcuts=Raccourcis :
+english.Shortcuts=Shortcuts:
+french.DesktopIcon=Créer un raccourci sur le Bureau
+english.DesktopIcon=Create a desktop shortcut
+french.StartupGroup=Démarrage :
+english.StartupGroup=Startup:
+french.AutoStart=Lancer {#AppName} à l'ouverture de session Windows
+english.AutoStart=Start {#AppName} when signing in to Windows
+french.InstallingWebView=Installation du composant Microsoft WebView2…
+english.InstallingWebView=Installing the Microsoft WebView2 component…
+french.LaunchApp=Lancer {#AppName}
+english.LaunchApp=Launch {#AppName}
+french.NeedRuntime=Cette variante de {#AppName} a besoin du runtime « .NET Desktop 10 » (x64), introuvable sur cet ordinateur.%n%nInstalle-le depuis https://dotnet.microsoft.com/download/dotnet/10.0 ou utilise l'installateur « self-contained », qui l'embarque.
+english.NeedRuntime=This variant of {#AppName} needs the “.NET Desktop 10” runtime (x64), which was not found on this computer.%n%nInstall it from https://dotnet.microsoft.com/download/dotnet/10.0 or use the “self-contained” installer, which includes it.
+french.NeedWebView=Le composant Microsoft WebView2 est introuvable : les pages web et les badges de notifications ne s'afficheront pas.%nInstalle-le depuis https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 l'inclut).
+english.NeedWebView=The Microsoft WebView2 component was not found: web pages and notification badges will not be shown.%nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 includes it).
+french.DeleteData=Supprimer aussi tes profils, réglages et secrets enregistrés ?
+english.DeleteData=Also delete your saved profiles, settings and secrets?
+french.KeepData=Choisis « Non » pour les garder (une réinstallation les retrouvera).
+english.KeepData=Choose “No” to keep them (reinstalling will find them again).
 
 [Tasks]
-Name: "desktopicon"; Description: "Créer un raccourci sur le Bureau"; GroupDescription: "Raccourcis :"; Flags: unchecked
-Name: "autostart"; Description: "Lancer {#AppName} à l'ouverture de session Windows"; GroupDescription: "Démarrage :"; Flags: unchecked
+Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Shortcuts}"; Flags: unchecked
+Name: "autostart"; Description: "{cm:AutoStart}"; GroupDescription: "{cm:StartupGroup}"; Flags: unchecked
 
 [Files]
 Source: "{#SourceDir}\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
@@ -100,9 +125,9 @@ Root: HKCU; Subkey: "Software\Microsoft\Windows\CurrentVersion\Run"; ValueType: 
 
 [Run]
 #ifdef RedistDir
-Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "Installation du composant Microsoft WebView2…"; Flags: waituntilterminated; Check: not WebView2Installed
+Filename: "{tmp}\MicrosoftEdgeWebview2Setup.exe"; Parameters: "/silent /install"; StatusMsg: "{cm:InstallingWebView}"; Flags: waituntilterminated; Check: not WebView2Installed
 #endif
-Filename: "{app}\{#AppExe}"; Description: "Lancer {#AppName}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchApp}"; Flags: nowait postinstall skipifsilent
 
 [UninstallDelete]
 ; Les fichiers posés sont retirés par le journal de l'installateur ; le dossier, seulement s'il est vide : il peut contenir des fichiers de l'utilisateur
@@ -148,9 +173,7 @@ begin
   // Variante sans le runtime : il doit déjà être là (aucun téléchargement n'est lancé sans que l'utilisateur le décide)
   if not DotNetDesktop10Installed() then
   begin
-    SuppressibleMsgBox('Cette variante de {#AppName} a besoin du runtime « .NET Desktop 10 » (x64), introuvable sur cet ordinateur.' + #13#10#13#10 +
-      'Installe-le depuis https://dotnet.microsoft.com/download/dotnet/10.0 ou utilise l''installateur « self-contained », qui l''embarque.',
-      mbCriticalError, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('NeedRuntime'), mbCriticalError, MB_OK, IDOK);
     Result := False;
   end;
 #endif
@@ -161,8 +184,7 @@ procedure CurStepChanged(CurStep: TSetupStep);
 begin
   // Installateur construit sans le programme d'installation de WebView2 (hors ligne) : on prévient plutôt que de laisser des cadres vides
   if (CurStep = ssPostInstall) and (not WebView2Installed()) then
-    SuppressibleMsgBox('Le composant Microsoft WebView2 est introuvable : les pages web et les badges de notifications ne s''afficheront pas.' + #13#10 +
-      'Installe-le depuis https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 l''inclut).', mbInformation, MB_OK, IDOK);
+    SuppressibleMsgBox(CustomMessage('NeedWebView'), mbInformation, MB_OK, IDOK);
 end;
 #endif
 
@@ -174,7 +196,7 @@ begin
   DataDir := ExpandConstant('{userappdata}\{#AppName}');
   // Jamais en mode silencieux (une mise à jour passe par l'installateur, pas par le désinstallateur) et jamais sans demander
   if (not UninstallSilent()) and DirExists(DataDir) then
-    if MsgBox('Supprimer aussi tes profils, réglages et secrets enregistrés ?' + #13#10#13#10 + DataDir + #13#10#13#10 +
-        'Choisis « Non » pour les garder (une réinstallation les retrouvera).', mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
+    if MsgBox(CustomMessage('DeleteData') + #13#10#13#10 + DataDir + #13#10#13#10 +
+        CustomMessage('KeepData'), mbConfirmation, MB_YESNO or MB_DEFBUTTON2) = IDYES then
       DelTree(DataDir, True, True, True);
 end;

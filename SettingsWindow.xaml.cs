@@ -101,7 +101,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         long vm = total.ElapsedMilliseconds;
         WindowCleanup.ReleaseTitleBars(this);
         long bars = total.ElapsedMilliseconds - vm;
-        var line = $"Fermeture des paramètres : {total.ElapsedMilliseconds} ms (réglages en attente et abonnements {vm} ms, barres de titre {bars} ms)";
+        var line = Loc.F($"Fermeture des paramètres : {total.ElapsedMilliseconds} ms (réglages en attente et abonnements {vm} ms, barres de titre {bars} ms)");
         if (total.ElapsedMilliseconds > 100) Log.Warn(line); else Log.Info(line);
     }
 

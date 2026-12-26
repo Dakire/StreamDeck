@@ -86,9 +86,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] bool _swipePagesEnabled = true;
     [ObservableProperty] double? _liftDelayMs = ThemeOverrideKeys.DefaultLiftDelayMs;
     [ObservableProperty] int _logLevelIndex;
+    [ObservableProperty] int _languageIndex;
+
+    /// <summary>Langues proposées : suivre Windows, puis chaque langue dans son propre nom.</summary>
+    public static IReadOnlyList<string> LanguageOptions { get; } = new[] { Loc.T("Suivre Windows") }.Concat(Loc.Languages.Select(l => l.Name)).ToList();
 
     /// <summary>Niveaux du journal proposés (Paramètres › Diagnostic), dans l'ordre de <see cref="LogLevelValues"/>.</summary>
-    public static IReadOnlyList<string> LogLevelOptions { get; } = new[] { "Normal (informations)", "Détaillé (débogage)", "Court (avertissements et erreurs)" };
+    public static IReadOnlyList<string> LogLevelOptions { get; } = new[] { Loc.T("Normal (informations)"), Loc.T("Détaillé (débogage)"), Loc.T("Court (avertissements et erreurs)") };
     static readonly string?[] LogLevelValues = { null, LogLevels.Debug, LogLevels.Warning };
     /// <summary>true si la variable <c>STREAMDAK_LOG_LEVEL</c> impose le niveau : le choix est grisé et l'explique.</summary>
     public bool LogLevelLocked { get; } = !string.IsNullOrWhiteSpace(AppHost.LogLevelVariable);
@@ -98,17 +102,17 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Sections des paramètres, dans l'ordre de la page : liste de gauche et filtre de la recherche.</summary>
     public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = new SettingsSectionViewModel[]
     {
-        new("appearance", "Apparence", SymbolRegular.PaintBrush24, "thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji"),
-        new("deck", "Écran et grille", SymbolRegular.Grid24, "affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement"),
-        new("touch", "Toucher", SymbolRegular.HandLeft24, "appui long glisser déplacer balayer balayage pages délai web"),
-        new("phone", "Téléphone", SymbolRegular.Phone24, "télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat"),
-        new("integrations", "Intégrations", SymbolRegular.PlugConnected24, "obs twitch discord hue elgato sonar notion google teams connecteur jeton compte"),
-        new("startup", "Démarrage et économie", SymbolRegular.Power24, "lancer avec windows ouverture de session mode économie batterie performance"),
-        new("backups", "Sauvegardes", SymbolRegular.History24, "restaurer exporter importer copie nombre dossier de configuration config.json recharger"),
-        new("updates", "Mises à jour", SymbolRegular.ArrowSync24, "version nouvelle bêta installer rechercher automatique"),
-        new("shortcuts", "Raccourcis clavier", SymbolRegular.Keyboard24, "clavier éditeur touches ctrl"),
-        new("diagnostic", "Diagnostic", SymbolRegular.Stethoscope24, "journal log niveau débogage mémoire pauses copier"),
-        new("about", "À propos", SymbolRegular.Info24, "version dossier configuration"),
+        new("appearance", Loc.T("Apparence"), SymbolRegular.PaintBrush24, Loc.T("thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji langue")),
+        new("deck", Loc.T("Écran et grille"), SymbolRegular.Grid24, Loc.T("affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement")),
+        new("touch", Loc.T("Toucher"), SymbolRegular.HandLeft24, Loc.T("appui long glisser déplacer balayer balayage pages délai web")),
+        new("phone", Loc.T("Téléphone"), SymbolRegular.Phone24, Loc.T("télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat")),
+        new("integrations", Loc.T("Intégrations"), SymbolRegular.PlugConnected24, Loc.T("obs twitch discord hue elgato sonar notion google teams connecteur jeton compte")),
+        new("startup", Loc.T("Démarrage et économie"), SymbolRegular.Power24, Loc.T("lancer avec windows ouverture de session mode économie batterie performance")),
+        new("backups", Loc.T("Sauvegardes"), SymbolRegular.History24, Loc.T("restaurer exporter importer copie nombre dossier de configuration config.json recharger")),
+        new("updates", Loc.T("Mises à jour"), SymbolRegular.ArrowSync24, Loc.T("version nouvelle bêta installer rechercher automatique")),
+        new("shortcuts", Loc.T("Raccourcis clavier"), SymbolRegular.Keyboard24, Loc.T("clavier éditeur touches ctrl")),
+        new("diagnostic", Loc.T("Diagnostic"), SymbolRegular.Stethoscope24, Loc.T("journal log niveau débogage mémoire pauses copier")),
+        new("about", Loc.T("À propos"), SymbolRegular.Info24, Loc.T("version dossier configuration")),
     };
 
     /// <summary>Section par identifiant (liaison XAML : <c>{Binding [deck].IsVisible}</c>).</summary>
@@ -194,7 +198,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         if (from == to || from < 0 || to < 0 || from >= Integrations.Count || to >= Integrations.Count) return;
         Integrations.Move(from, to);
         var order = Integrations.Select(c => c.Id).ToList();
-        _doc.UpdateSettings(c => c.IntegrationOrder = order, "Ordre des intégrations");
+        _doc.UpdateSettings(c => c.IntegrationOrder = order, Loc.T("Ordre des intégrations"));
     }
 
     /// <summary>Choix du thème : système, sombre, clair.</summary>
@@ -212,24 +216,24 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Dossier de configuration (affiché, ouvrable).</summary>
     public string ConfigDirectory => ConfigStore.Dir;
 
-    static readonly (string Key, string Label)[] Themes = { ("system", "Suivre Windows"), ("dark", "Sombre"), ("amoled", "AMOLED"), ("light", "Clair"), ("tixia", "TIXIA") };
+    static readonly (string Key, string Label)[] Themes = { ("system", Loc.T("Suivre Windows")), ("dark", Loc.T("Sombre")), ("amoled", "AMOLED"), ("light", Loc.T("Clair")), ("tixia", "TIXIA") };
 
     /// <summary>Raccourcis clavier de l'éditeur, affichés dans les paramètres.</summary>
     public static readonly (string Keys, string What)[] Shortcuts =
     {
-        ("Ctrl + Z", "Annuler la dernière modification"),
-        ("Ctrl + Y  ou  Ctrl + Maj + Z", "Rétablir"),
-        ("Ctrl + C / Ctrl + X / Ctrl + V", "Copier, couper, coller le bouton sélectionné"),
-        ("Ctrl + D", "Dupliquer le bouton sélectionné"),
-        ("Suppr", "Supprimer le bouton sélectionné"),
-        ("F2", "Modifier le titre du bouton"),
-        ("Entrée", "Ouvrir le dossier ou configurer le bouton"),
-        ("Retour arrière", "Remonter au dossier parent"),
-        ("Alt + flèches", "Déplacer le bouton dans la grille"),
-        ("Flèches", "Changer de case"),
-        ("Ctrl + F", "Rechercher dans le catalogue d'actions"),
-        ("Maj + F10  ou  touche Menu", "Ouvrir le menu contextuel"),
-        ("Échap", "Fermer un menu, annuler un glisser-déposer"),
+        (Loc.T("Ctrl + Z"), Loc.T("Annuler la dernière modification")),
+        (Loc.T("Ctrl + Y  ou  Ctrl + Maj + Z"), Loc.T("Rétablir")),
+        (Loc.T("Ctrl + C / Ctrl + X / Ctrl + V"), Loc.T("Copier, couper, coller le bouton sélectionné")),
+        (Loc.T("Ctrl + D"), Loc.T("Dupliquer le bouton sélectionné")),
+        (Loc.T("Suppr"), Loc.T("Supprimer le bouton sélectionné")),
+        ("F2", Loc.T("Modifier le titre du bouton")),
+        (Loc.T("Entrée"), Loc.T("Ouvrir le dossier ou configurer le bouton")),
+        (Loc.T("Retour arrière"), Loc.T("Remonter au dossier parent")),
+        (Loc.T("Alt + flèches"), Loc.T("Déplacer le bouton dans la grille")),
+        (Loc.T("Flèches"), Loc.T("Changer de case")),
+        (Loc.T("Ctrl + F"), Loc.T("Rechercher dans le catalogue d'actions")),
+        (Loc.T("Maj + F10  ou  touche Menu"), Loc.T("Ouvrir le menu contextuel")),
+        (Loc.T("Échap"), Loc.T("Fermer un menu, annuler un glisser-déposer")),
     };
 
     /// <summary>Paramètres sur le document partagé ; suit ses modifications et les changements d'écran.</summary>
@@ -294,6 +298,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             SwipePagesEnabled = !c.SwipePagesDisabled;
             LiftDelayMs = ThemeOverrideKeys.LiftDelay(c);
             EmojiIcons = c.IconStyle == "emoji";
+            LanguageIndex = c.Language is { } language ? 1 + Loc.Languages.ToList().FindIndex(l => l.Code == language) : 0;
             LogLevelIndex = Math.Max(0, Array.IndexOf(LogLevelValues, LogLevels.Normalize(c.LogLevel)));
             CustomBackground = !string.Equals(c.Background, Theme.DefaultBackground, StringComparison.OrdinalIgnoreCase);
             Background = c.Background;
@@ -312,14 +317,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var wasLoading = _loading;
         _loading = true;
         var cfg = _doc.Config;
-        var (choices, selected) = ScreenChoice.Build(cfg, _displays.All(), "Automatique (premier écran secondaire)");
+        var (choices, selected) = ScreenChoice.Build(cfg, _displays.All(), Loc.T("Automatique (premier écran secondaire)"));
         Screens.Clear();
         foreach (var s in choices) Screens.Add(s);
         SelectedScreen = selected;
         (DeviceText, DeviceConnected) = _displays.Describe(cfg);
         var target = _displays.ResolveTarget(cfg);
         Displays.Clear();
-        foreach (var d in _displays.All()) Displays.Add($"{d}{(d == target ? "  — écran du deck" : "")}");
+        foreach (var d in _displays.All()) Displays.Add($"{d}{(d == target ? Loc.T("  — écran du deck") : "")}");
         _loading = wasLoading;
     }
 
@@ -329,7 +334,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         foreach (var b in ConfigStore.ListBackups())
         {
             var path = b.Path;
-            Backups.Add(new BackupItemViewModel(path, $"{b.Time:d MMM yyyy à HH:mm:ss}  ·  {Math.Max(1, b.Size / 1024)} Ko",
+            Backups.Add(new BackupItemViewModel(path, Loc.F($"{b.Time:d MMM yyyy à HH:mm:ss}  ·  {Math.Max(1, b.Size / 1024)} Ko"),
                 new RelayCommand(() => _ = RestoreAsync(path, b.Time)),
                 new RelayCommand(() => _ = DeleteBackupAsync(path, b.Time))));
         }
@@ -341,16 +346,16 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     {
         int excess = Backups.Count - ConfigStore.LimitOf(_doc.Config);
         BackupLimitHint = excess > 0
-            ? $"{excess} sauvegarde(s) dépassent la limite : les plus anciennes seront supprimées à la prochaine sauvegarde, ou tout de suite avec « Supprimer l'excédent »."
+            ? Loc.F($"{excess} sauvegarde(s) dépassent la limite : les plus anciennes seront supprimées à la prochaine sauvegarde, ou tout de suite avec « Supprimer l'excédent ».")
             : "";
     }
 
     async Task DeleteBackupAsync(string path, DateTime time)
     {
-        if (!await _shell.ConfirmAsync("Supprimer une sauvegarde", $"Supprimer définitivement la sauvegarde du {time:d MMMM yyyy à HH:mm} ?", "Supprimer", danger: true)) return;
+        if (!await _shell.ConfirmAsync(Loc.T("Supprimer une sauvegarde"), Loc.F($"Supprimer définitivement la sauvegarde du {time:d MMMM yyyy à HH:mm} ?"), Loc.T("Supprimer"), danger: true)) return;
         try
         {
-            if (!ConfigStore.DeleteBackup(path)) Notifier.Error("Sauvegarde non supprimée (fichier utilisé ?)");
+            if (!ConfigStore.DeleteBackup(path)) Notifier.Error(Loc.T("Sauvegarde non supprimée (fichier utilisé ?)"));
         }
         catch (System.IO.InvalidDataException ex) { Notifier.Error(ex.Message); }
         RefreshBackups();
@@ -360,10 +365,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     async Task DeleteAllBackups()
     {
         if (Backups.Count == 0) return;
-        if (!await _shell.ConfirmAsync("Supprimer toutes les sauvegardes",
-                $"Supprimer définitivement les {Backups.Count} sauvegardes ? La configuration actuelle n'est pas touchée.", "Tout supprimer", danger: true)) return;
+        if (!await _shell.ConfirmAsync(Loc.T("Supprimer toutes les sauvegardes"),
+                Loc.F($"Supprimer définitivement les {Backups.Count} sauvegardes ? La configuration actuelle n'est pas touchée."), Loc.T("Tout supprimer"), danger: true)) return;
         int n = ConfigStore.PruneBackups(0);
-        Notifier.Info($"{n} sauvegarde(s) supprimée(s)");
+        Notifier.Info(Loc.F($"{n} sauvegarde(s) supprimée(s)"));
         RefreshBackups();
     }
 
@@ -371,7 +376,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     void PruneExcessBackups()
     {
         int n = ConfigStore.PruneBackups(ConfigStore.LimitOf(_doc.Config));
-        Notifier.Info($"{n} sauvegarde(s) supprimée(s)");
+        Notifier.Info(Loc.F($"{n} sauvegarde(s) supprimée(s)"));
         RefreshBackups();
     }
 
@@ -385,43 +390,48 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     void SetTheme(string key)
     {
-        Set(c => c.Theme = key, "Thème");
+        Set(c => c.Theme = key, Loc.T("Thème"));
         foreach (var t in ThemeChoices.Zip(Themes)) t.First.IsSelected = t.Second.Key == key;
     }
 
-    partial void OnFullscreenChanged(bool value) => Set(c => c.Fullscreen = value, "Plein écran");
-    partial void OnAlwaysOnTopChanged(bool value) => Set(c => c.AlwaysOnTop = value, "Toujours au premier plan");
-    partial void OnReduceMotionChanged(bool value) => Set(c => c.ReduceMotion = value, "Animations");
-    partial void OnEconomyModeChanged(bool value) => Set(c => c.EconomyMode = value, "Mode économie");
+    partial void OnFullscreenChanged(bool value) => Set(c => c.Fullscreen = value, Loc.T("Plein écran"));
+    partial void OnAlwaysOnTopChanged(bool value) => Set(c => c.AlwaysOnTop = value, Loc.T("Toujours au premier plan"));
+    partial void OnReduceMotionChanged(bool value) => Set(c => c.ReduceMotion = value, Loc.T("Animations"));
+    partial void OnEconomyModeChanged(bool value) => Set(c => c.EconomyMode = value, Loc.T("Mode économie"));
+    partial void OnLanguageIndexChanged(int value)
+    {
+        if (_loading || value < 0 || value > Loc.Languages.Count) return;
+        Set(c => c.Language = value == 0 ? null : Loc.Languages[value - 1].Code, Loc.T("Langue"));
+    }
     partial void OnLogLevelIndexChanged(int value)
     {
         if (_loading || value < 0 || value >= LogLevelValues.Length) return;
         var level = LogLevelValues[value];
-        Set(c => c.LogLevel = level, "Niveau du journal");
+        Set(c => c.LogLevel = level, Loc.T("Niveau du journal"));
         AppHost.ApplyLogLevel(level);
     }
     partial void OnWebIdleSecondsChanged(double? value)
     {
         if (_loading) return;
         int s = (int)Math.Clamp(value ?? ThemeOverrideKeys.DefaultWebIdleSeconds, ThemeOverrideKeys.MinWebIdleSeconds, ThemeOverrideKeys.MaxWebIdleSeconds);
-        Set(c => c.WebIdleExitSeconds = s == ThemeOverrideKeys.DefaultWebIdleSeconds ? 0 : s, "Délai des pages web");   // la valeur par défaut n'est pas écrite
+        Set(c => c.WebIdleExitSeconds = s == ThemeOverrideKeys.DefaultWebIdleSeconds ? 0 : s, Loc.T("Délai des pages web"));   // la valeur par défaut n'est pas écrite
     }
 
-    partial void OnLiftDragEnabledChanged(bool value) => Set(c => c.LiftDragDisabled = !value, "Déplacement par appui long");
-    partial void OnSwipePagesEnabledChanged(bool value) => Set(c => c.SwipePagesDisabled = !value, "Balayage des pages");
+    partial void OnLiftDragEnabledChanged(bool value) => Set(c => c.LiftDragDisabled = !value, Loc.T("Déplacement par appui long"));
+    partial void OnSwipePagesEnabledChanged(bool value) => Set(c => c.SwipePagesDisabled = !value, Loc.T("Balayage des pages"));
 
     partial void OnLiftDelayMsChanged(double? value)
     {
         if (_loading) return;
         int ms = (int)Math.Clamp(value ?? ThemeOverrideKeys.DefaultLiftDelayMs, ThemeOverrideKeys.MinLiftDelayMs, ThemeOverrideKeys.MaxLiftDelayMs);
-        Set(c => c.LiftDelayMs = ms == ThemeOverrideKeys.DefaultLiftDelayMs ? 0 : ms, "Seuil de l'appui long");
+        Set(c => c.LiftDelayMs = ms == ThemeOverrideKeys.DefaultLiftDelayMs ? 0 : ms, Loc.T("Seuil de l'appui long"));
     }
 
     partial void OnBackupLimitChanged(double? value)
     {
         if (_loading) return;
         int limit = (int)Math.Clamp(value ?? ConfigStore.MaxBackups, ConfigStore.MinBackupLimit, ConfigStore.MaxBackupLimit);
-        Set(c => c.BackupLimit = limit == ConfigStore.MaxBackups ? null : limit, "Nombre de sauvegardes");   // la valeur par défaut n'est pas écrite
+        Set(c => c.BackupLimit = limit == ConfigStore.MaxBackups ? null : limit, Loc.T("Nombre de sauvegardes"));   // la valeur par défaut n'est pas écrite
         UpdateBackupHint();
     }
 
@@ -434,7 +444,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     {
         if (!double.IsFinite(width) || !double.IsFinite(height) || width < 560 || height < 520) return;
         if (_doc.Config.SettingsWidth is { } w && _doc.Config.SettingsHeight is { } h && Math.Abs(w - width) < 1 && Math.Abs(h - height) < 1) return;
-        _doc.UpdateSettings(c => { c.SettingsWidth = Math.Round(width); c.SettingsHeight = Math.Round(height); }, "Taille des paramètres");
+        _doc.UpdateSettings(c => { c.SettingsWidth = Math.Round(width); c.SettingsHeight = Math.Round(height); }, Loc.T("Taille des paramètres"));
     }
 
     // ---------- diagnostic ----------
@@ -471,7 +481,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     {
         var text = BuildDiagnostic();
         DiagnosticText = text;
-        ConsumptionText = text.Split('\n').FirstOrDefault(l => l.StartsWith("Mémoire", StringComparison.Ordinal)) ?? "";
+        ConsumptionText = text.Split('\n').FirstOrDefault(l => l.StartsWith(Loc.T("Mémoire"), StringComparison.Ordinal)) ?? "";
     }
 
     /// <summary>Copie le diagnostic dans le presse-papiers.</summary>
@@ -481,9 +491,9 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         try
         {
             Clipboard.SetText(BuildDiagnostic());
-            Notifier.Info("Diagnostic copié");
+            Notifier.Info(Loc.T("Diagnostic copié"));
         }
-        catch (System.Runtime.InteropServices.COMException ex) { Notifier.Error("Presse-papiers occupé : " + ex.Message); }
+        catch (System.Runtime.InteropServices.COMException ex) { Notifier.Error(Loc.T("Presse-papiers occupé : ") + ex.Message); }
     }
 
     /// <summary>Remet à zéro le compteur de pauses.</summary>
@@ -499,50 +509,50 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     void OpenLog()
     {
         try { Process.Start(new ProcessStartInfo(System.IO.Path.Combine(ConfigStore.Dir, AppHost.LogFileName)) { UseShellExecute = true }); }
-        catch (Exception ex) { Notifier.Error("Impossible d'ouvrir le journal : " + ex.Message); }
+        catch (Exception ex) { Notifier.Error(Loc.T("Impossible d'ouvrir le journal : ") + ex.Message); }
     }
-    partial void OnEmojiIconsChanged(bool value) => Set(c => c.IconStyle = value ? "emoji" : "fluent", "Style des icônes");
+    partial void OnEmojiIconsChanged(bool value) => Set(c => c.IconStyle = value ? "emoji" : "fluent", Loc.T("Style des icônes"));
 
     partial void OnStartWithWindowsChanged(bool value)
     {
         if (_loading) return;
         if (!AutoStart.Set(value))
         {
-            Notifier.Error("Impossible de modifier le démarrage automatique de Windows");
+            Notifier.Error(Loc.T("Impossible de modifier le démarrage automatique de Windows"));
             _loading = true; StartWithWindows = !value; _loading = false;
             return;
         }
-        Set(c => c.StartWithWindows = value, "Démarrage");
+        Set(c => c.StartWithWindows = value, Loc.T("Démarrage"));
     }
 
-    partial void OnColumnsChanged(double? value) => Set(c => c.Columns = (int)Math.Clamp(value ?? 0, 0, 20), "Colonnes");
-    partial void OnRowsChanged(double? value) => Set(c => c.Rows = (int)Math.Clamp(value ?? 0, 0, 20), "Lignes");
-    partial void OnSpacingChanged(double? value) => Set(c => c.Spacing = Math.Clamp(value ?? 14, 0, 80), "Espacement");
+    partial void OnColumnsChanged(double? value) => Set(c => c.Columns = (int)Math.Clamp(value ?? 0, 0, 20), Loc.T("Colonnes"));
+    partial void OnRowsChanged(double? value) => Set(c => c.Rows = (int)Math.Clamp(value ?? 0, 0, 20), Loc.T("Lignes"));
+    partial void OnSpacingChanged(double? value) => Set(c => c.Spacing = Math.Clamp(value ?? 14, 0, 80), Loc.T("Espacement"));
 
     partial void OnSelectedScreenChanged(ScreenChoice? value)
     {
         if (_loading || value == null || value.IsCurrent(_doc.Config)) return;
-        Set(value.ApplyTo, "Écran du deck");
+        Set(value.ApplyTo, Loc.T("Écran du deck"));
         (DeviceText, DeviceConnected) = _displays.Describe(_doc.Config);
     }
 
     partial void OnCustomBackgroundChanged(bool value)
     {
         if (_loading) return;
-        if (!value) { Set(c => c.Background = Theme.DefaultBackground, "Fond"); Background = Theme.DefaultBackground; BackgroundError = ""; }
+        if (!value) { Set(c => c.Background = Theme.DefaultBackground, Loc.T("Fond")); Background = Theme.DefaultBackground; BackgroundError = ""; }
         else if (string.Equals(_doc.Config.Background, Theme.DefaultBackground, StringComparison.OrdinalIgnoreCase))
         {
             Background = "#1C1C1F";
-            Set(c => c.Background = "#1C1C1F", "Fond");
+            Set(c => c.Background = "#1C1C1F", Loc.T("Fond"));
         }
     }
 
     partial void OnBackgroundChanged(string value)
     {
         if (_loading || !CustomBackground) return;
-        if (!Theme.TryBrush(value, out _)) { BackgroundError = "Couleur non valide. Exemple : #1C1C1F"; return; }
+        if (!Theme.TryBrush(value, out _)) { BackgroundError = Loc.T("Couleur non valide. Exemple : #1C1C1F"); return; }
         BackgroundError = "";
-        Set(c => c.Background = value.Trim(), "Fond");
+        Set(c => c.Background = value.Trim(), Loc.T("Fond"));
     }
 
     // ---------- sauvegardes ----------
@@ -550,14 +560,14 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [RelayCommand]
     void ExportConfig()
     {
-        var path = _shell.PickSaveFile("Exporter la configuration", ProfilePackage.DialogFilter, $"StreamDak-{DateTime.Now:yyyyMMdd}{ProfilePackage.Extension}");
+        var path = _shell.PickSaveFile(Loc.T("Exporter la configuration"), ProfilePackage.DialogFilter, $"StreamDak-{DateTime.Now:yyyyMMdd}{ProfilePackage.Extension}");
         if (path != null) TransferService.ExportConfig(_doc.Config, path);
     }
 
     [RelayCommand]
     async Task ImportConfig()
     {
-        var path = _shell.PickOpenFile("Importer une configuration", ProfilePackage.ConfigDialogFilter);
+        var path = _shell.PickOpenFile(Loc.T("Importer une configuration"), ProfilePackage.ConfigDialogFilter);
         if (path == null) return;
         if (await TransferService.ImportConfigAsync(_shell, _doc, path)) { _loading = false; Load(); }
     }
@@ -572,7 +582,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         try { backup = ConfigStore.LoadBackup(path); }
         catch (Exception ex) when (ex is System.IO.InvalidDataException or System.IO.IOException or UnauthorizedAccessException)
         {
-            Notifier.Error("Sauvegarde illisible : " + ex.Message);
+            Notifier.Error(Loc.T("Sauvegarde illisible : ") + ex.Message);
             return null;
         }
         var diff = ConfigDiff.Compare(current, backup);
@@ -581,10 +591,10 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         var buttons = profile?.Pages.FirstOrDefault()?.Buttons ?? new();
         var tiles = Enumerable.Range(0, columns * rows)
             .Select(i => i < buttons.Count && buttons[i] is { Blank: false } b ? TileFaceData.From(b) : TileFaceData.Empty).ToList();
-        var title = profile == null ? "Aperçu" : $"{profile.Name} · {profile.Pages.FirstOrDefault()?.Name ?? "Page"}";
-        return DeckDialogViewModel.Preview("Restaurer une sauvegarde",
-            $"Sauvegarde du {time:d MMMM yyyy à HH:mm}.\n{diff.Text}\nLa configuration actuelle est sauvegardée avant, et tu peux annuler.",
-            "Restaurer", tiles, columns, title);
+        var title = profile == null ? Loc.T("Aperçu") : $"{profile.Name} · {profile.Pages.FirstOrDefault()?.Name ?? Loc.T("Page")}";
+        return DeckDialogViewModel.Preview(Loc.T("Restaurer une sauvegarde"),
+            Loc.F($"Sauvegarde du {time:d MMMM yyyy à HH:mm}.\n{diff.Text}\nLa configuration actuelle est sauvegardée avant, et tu peux annuler."),
+            Loc.T("Restaurer"), tiles, columns, title);
     }
 
     async Task RestoreAsync(string path, DateTime time)
@@ -598,7 +608,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     void BackupNow()
     {
         var path = ConfigStore.CreateBackup(_doc.Config);
-        Notifier.Info(path == null ? "La dernière sauvegarde est déjà à jour" : "Sauvegarde créée");
+        Notifier.Info(path == null ? Loc.T("La dernière sauvegarde est déjà à jour") : Loc.T("Sauvegarde créée"));
         RefreshBackups();
     }
 
@@ -606,7 +616,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     void OpenFolder()
     {
         try { Process.Start(new ProcessStartInfo(ConfigStore.Dir) { UseShellExecute = true }); }
-        catch (Exception ex) { Notifier.Error("Impossible d'ouvrir le dossier : " + ex.Message); }
+        catch (Exception ex) { Notifier.Error(Loc.T("Impossible d'ouvrir le dossier : ") + ex.Message); }
     }
 
     [RelayCommand]
@@ -617,7 +627,7 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
             _persistence.Flush();
             Process.Start(new ProcessStartInfo(ConfigStore.FilePath) { UseShellExecute = true });
         }
-        catch (Exception ex) { Notifier.Error("Impossible d'ouvrir le fichier : " + ex.Message); }
+        catch (Exception ex) { Notifier.Error(Loc.T("Impossible d'ouvrir le fichier : ") + ex.Message); }
     }
 
     [RelayCommand] void Reload() => _persistence.ReloadFromDisk();

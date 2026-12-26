@@ -43,11 +43,11 @@ public static class GlobalHotkeyPlan
         if (!HotkeySyntax.TryValidate(combo, out error, canType)) return false;
         var parts = HotkeySyntax.Split(combo);
         var keys = parts.Where(p => !HotkeySyntax.Modifiers.Contains(p)).ToList();
-        if (keys.Count != 1) { error = "Une seule touche en plus des modificateurs"; return false; }
+        if (keys.Count != 1) { error = Loc.T("Une seule touche en plus des modificateurs"); return false; }
         bool hasModifier = parts.Any(HotkeySyntax.Modifiers.Contains);
         bool freeKey = HotkeySyntax.IsFunctionKey(keys[0], out var n) && n >= 13;
-        if (!hasModifier && !freeKey) { error = "Ajoute Ctrl, Alt, Maj ou Win (sans modificateur, seules F13 à F24 sont acceptées)"; return false; }
-        if (parts.Contains("win", StringComparer.OrdinalIgnoreCase) && keys[0].Equals("l", StringComparison.OrdinalIgnoreCase)) { error = "Win+L est réservé à Windows"; return false; }
+        if (!hasModifier && !freeKey) { error = Loc.T("Ajoute Ctrl, Alt, Maj ou Win (sans modificateur, seules F13 à F24 sont acceptées)"); return false; }
+        if (parts.Contains("win", StringComparer.OrdinalIgnoreCase) && keys[0].Equals("l", StringComparison.OrdinalIgnoreCase)) { error = Loc.T("Win+L est réservé à Windows"); return false; }
         error = "";
         return true;
     }
@@ -63,11 +63,11 @@ public static class GlobalHotkeyPlan
                 foreach (var button in DeckDocument.AllButtons(page.Buttons))
                 {
                     if (string.IsNullOrWhiteSpace(button.GlobalHotkey) || button.Blank) continue;
-                    var label = string.IsNullOrWhiteSpace(button.Label) ? "(sans titre)" : button.Label;
+                    var label = string.IsNullOrWhiteSpace(button.Label) ? Loc.T("(sans titre)") : button.Label;
                     if (!TryValidate(button.GlobalHotkey, out var error, canType)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, error, button)); continue; }
                     var combo = Normalize(button.GlobalHotkey);
-                    if (seen.TryGetValue(combo, out var owner)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Déjà utilisé par « {owner} »", button)); continue; }
-                    if (planned.Count >= Max) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, $"Plus de {Max} raccourcis globaux", button)); continue; }
+                    if (seen.TryGetValue(combo, out var owner)) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, Loc.F($"Déjà utilisé par « {owner} »"), button)); continue; }
+                    if (planned.Count >= Max) { rejected.Add(new RejectedHotkey(button.GlobalHotkey, label, Loc.F($"Plus de {Max} raccourcis globaux"), button)); continue; }
                     seen[combo] = label;
                     planned.Add(new PlannedHotkey(planned.Count + 1, combo, button));
                 }

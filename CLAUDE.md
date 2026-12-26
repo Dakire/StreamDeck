@@ -23,6 +23,7 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 - **Injection de dépendances** (conteneur `Microsoft.Extensions.DependencyInjection` seul, sans hôte générique, ADR 0007) : `AppHost.Build` est la racine de composition (les tests construisent le même
   conteneur en simulation). `ConfigPersistence` : sauvegarde automatique (300 ms, écriture atomique) et rechargement à chaud (ignore nos propres
   écritures) ; `AppearanceService` : thème / animations ; `IAppWindows` : éditeur et paramètres. Plus de localisateur statique.
+- **Langues** (ADR 0047) : texte français dans le code = clé (`Loc.T`, `Loc.F($"…")`, `{l:Tr '…'}` en XAML, `[[…]]` dans la page du téléphone), une langue = `Core/Languages/<code>.json`, fixée au démarrage. `TranslationTests` refuse un texte non traduit.
 - **Journal** : façade `Log` (Core) branchée sur Serilog (`streamdak.log`) ; `ILogger<T>` pour les services injectés.
 - Deck : `MainWindow.xaml` + `MainViewModel` (profil, page, dossier, sous-page, menu) + `LayoutMetrics`. `MainWindow.xaml.cs` ne garde que
   Win32 et le placement (NOACTIVATE, plein écran multi-écran) et implémente `IShell`.

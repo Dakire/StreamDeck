@@ -104,9 +104,9 @@ public sealed partial class DeckDocument
     /// <summary>true s'il y a une modification à rétablir.</summary>
     public bool CanRedo => _redo.Count > 0;
     /// <summary>Libellé de la modification que « Annuler » défera, ou null.</summary>
-    public string? UndoLabel => _undo.Count > 0 ? _undo[^1].Label : null;
+    public string? UndoLabel => _undo.Count > 0 ? Loc.T(_undo[^1].Label) : null;
     /// <summary>Libellé de la modification que « Rétablir » refera, ou null.</summary>
-    public string? RedoLabel => _redo.Count > 0 ? _redo[^1].Label : null;
+    public string? RedoLabel => _redo.Count > 0 ? Loc.T(_redo[^1].Label) : null;
     /// <summary>true si le presse-papiers interne contient un bouton.</summary>
     public bool HasClipboard => Clipboard != null;
 
@@ -196,7 +196,7 @@ public sealed partial class DeckDocument
     {
         Config = cfg;
         _undo.Clear(); _redo.Clear(); _lastCoalesceKey = null;
-        Changed?.Invoke(new DocumentChange(ChangeKind.Replaced, "Rechargement"));
+        Changed?.Invoke(new DocumentChange(ChangeKind.Replaced, Loc.T("Rechargement")));
     }
 
     /// <summary>Modification hors historique (réglages, favoris).</summary>
@@ -300,7 +300,7 @@ public sealed partial class DeckDocument
         Edit(label, _ =>
         {
             var list = Container(place);
-            if (list == null || index < 0) return OpResult.Fail("Emplacement introuvable");
+            if (list == null || index < 0) return OpResult.Fail(Loc.T("Emplacement introuvable"));
             Put(list, index, button);
             return OpResult.Success(index);
         });
@@ -310,7 +310,7 @@ public sealed partial class DeckDocument
         Edit(label, _ =>
         {
             var b = Get(place, index);
-            if (b == null) return OpResult.Fail("Aucun bouton à modifier");
+            if (b == null) return OpResult.Fail(Loc.T("Aucun bouton à modifier"));
             edit(b);
             return OpResult.Success(index);
         }, coalesceKey, inPlace: true);
@@ -320,7 +320,7 @@ public sealed partial class DeckDocument
         Edit(label, _ =>
         {
             var list = Container(place);
-            if (list == null || Get(place, index) == null) return OpResult.Fail("Rien à supprimer");
+            if (list == null || Get(place, index) == null) return OpResult.Fail(Loc.T("Rien à supprimer"));
             Put(list, index, null);
             Trim(list);
             return OpResult.Success(index);
@@ -329,18 +329,18 @@ public sealed partial class DeckDocument
     /// <summary>Déplace le bouton ; si la cible est occupée, les deux boutons échangent leur place.</summary>
     public OpResult MoveButton(Place src, int srcIndex, Place dst, int dstIndex)
     {
-        if (src.Equals(dst) && srcIndex == dstIndex) return OpResult.Fail("Même emplacement");
-        return Edit("Déplacer le bouton", _ =>
+        if (src.Equals(dst) && srcIndex == dstIndex) return OpResult.Fail(Loc.T("Même emplacement"));
+        return Edit(Loc.T("Déplacer le bouton"), _ =>
         {
             var from = Container(src); var to = Container(dst);
-            if (from == null || to == null || dstIndex < 0) return OpResult.Fail("Emplacement introuvable");
+            if (from == null || to == null || dstIndex < 0) return OpResult.Fail(Loc.T("Emplacement introuvable"));
             var moving = Take(from, srcIndex);
-            if (moving == null) return OpResult.Fail("Aucun bouton à déplacer");
+            if (moving == null) return OpResult.Fail(Loc.T("Aucun bouton à déplacer"));
             var displaced = Take(to, dstIndex);
             if (moving.IsFolder && IsInsideFolder(dst, src, srcIndex))
-                return OpResult.Fail("Un dossier ne peut pas être déplacé dans lui-même");
+                return OpResult.Fail(Loc.T("Un dossier ne peut pas être déplacé dans lui-même"));
             if (displaced is { IsFolder: true } && IsInsideFolder(src, dst, dstIndex))
-                return OpResult.Fail("Cet échange placerait un dossier dans lui-même");
+                return OpResult.Fail(Loc.T("Cet échange placerait un dossier dans lui-même"));
             Put(from, srcIndex, null);
             Put(to, dstIndex, moving);
             if (displaced != null) Put(from, srcIndex, displaced);
@@ -352,16 +352,16 @@ public sealed partial class DeckDocument
     /// <summary>Range le bouton dans un dossier (à la première case libre).</summary>
     public OpResult MoveIntoFolder(Place src, int srcIndex, Place folderContainer, int folderIndex)
     {
-        return Edit("Déplacer dans le dossier", _ =>
+        return Edit(Loc.T("Déplacer dans le dossier"), _ =>
         {
             var from = Container(src); var parent = Container(folderContainer);
-            if (from == null || parent == null) return OpResult.Fail("Emplacement introuvable");
+            if (from == null || parent == null) return OpResult.Fail(Loc.T("Emplacement introuvable"));
             var moving = Take(from, srcIndex);
             var folder = Take(parent, folderIndex);
-            if (moving == null) return OpResult.Fail("Aucun bouton à déplacer");
-            if (folder is not { IsFolder: true }) return OpResult.Fail("La cible n'est pas un dossier");
+            if (moving == null) return OpResult.Fail(Loc.T("Aucun bouton à déplacer"));
+            if (folder is not { IsFolder: true }) return OpResult.Fail(Loc.T("La cible n'est pas un dossier"));
             if (ReferenceEquals(moving, folder) || (moving.IsFolder && IsInsideFolder(folderContainer.Enter(folderIndex), src, srcIndex)))
-                return OpResult.Fail("Un dossier ne peut pas être déplacé dans lui-même");
+                return OpResult.Fail(Loc.T("Un dossier ne peut pas être déplacé dans lui-même"));
             var target = folderContainer.Enter(folderIndex);
             Put(from, srcIndex, null);
             Trim(from);
@@ -377,12 +377,12 @@ public sealed partial class DeckDocument
     public OpResult MoveToParent(Place src, int srcIndex)
     {
         var parentPlace = src.Parent;
-        if (parentPlace == null) return OpResult.Fail("Ce bouton n'est pas dans un dossier");
-        return Edit("Sortir du dossier", _ =>
+        if (parentPlace == null) return OpResult.Fail(Loc.T("Ce bouton n'est pas dans un dossier"));
+        return Edit(Loc.T("Sortir du dossier"), _ =>
         {
             var from = Container(src); var to = Container(parentPlace);
             var moving = from == null ? null : Take(from, srcIndex);
-            if (from == null || to == null || moving == null) return OpResult.Fail("Aucun bouton à déplacer");
+            if (from == null || to == null || moving == null) return OpResult.Fail(Loc.T("Aucun bouton à déplacer"));
             Put(from, srcIndex, null);
             Trim(from);
             int at = to.FindIndex(c => c.Blank);
@@ -393,20 +393,20 @@ public sealed partial class DeckDocument
     }
 
     /// <summary>Crée un dossier vide à cet index ; annulable.</summary>
-    public OpResult CreateFolder(Place place, int index, string name = "Dossier") =>
-        Edit("Créer un dossier", _ =>
+    public OpResult CreateFolder(Place place, int index, string? name = null) =>
+        Edit(Loc.T("Créer un dossier"), _ =>
         {
             var list = Container(place);
-            if (list == null || index < 0) return OpResult.Fail("Emplacement introuvable");
-            if (Take(list, index) != null) return OpResult.Fail("La case n'est pas vide");
+            if (list == null || index < 0) return OpResult.Fail(Loc.T("Emplacement introuvable"));
+            if (Take(list, index) != null) return OpResult.Fail(Loc.T("La case n'est pas vide"));
             Put(list, index, NewFolder(name));
             return OpResult.Success(index);
         });
 
     /// <summary>Nouveau bouton dossier (icône et couleur par défaut, aucun enfant).</summary>
-    public static DeckButton NewFolder(string name = "Dossier") => new()
+    public static DeckButton NewFolder(string? name = null) => new()
     {
-        Label = name, Icon = "Folder24", Color = "#B45309", IsFolder = true, Children = new List<DeckButton>(),
+        Label = name ?? Loc.T("Dossier"), Icon = "Folder24", Color = "#B45309", IsFolder = true, Children = new List<DeckButton>(),
     };
 
     // ---------- presse-papiers ----------
@@ -425,9 +425,9 @@ public sealed partial class DeckDocument
     public OpResult Cut(Place place, int index)
     {
         var b = Get(place, index);
-        if (b == null) return OpResult.Fail("Rien à couper");
+        if (b == null) return OpResult.Fail(Loc.T("Rien à couper"));
         var copy = ConfigStore.Clone(b);
-        var result = ClearButton(place, index, "Couper le bouton");
+        var result = ClearButton(place, index, Loc.T("Couper le bouton"));
         if (result.Ok) { Clipboard = copy; ClipboardGroup = null; }
         return result;
     }
@@ -435,18 +435,18 @@ public sealed partial class DeckDocument
     /// <summary>Colle une copie du presse-papiers à cet index ; annulable.</summary>
     public OpResult Paste(Place place, int index)
     {
-        if (Clipboard == null) return OpResult.Fail("Le presse-papiers est vide");
+        if (Clipboard == null) return OpResult.Fail(Loc.T("Le presse-papiers est vide"));
         if (ClipboardGroup is { Count: > 1 } group) return PasteGroup(place, index, group);
         var copy = ConfigStore.Clone(Clipboard);
-        return PutButton(place, index, copy, "Coller le bouton");
+        return PutButton(place, index, copy, Loc.T("Coller le bouton"));
     }
 
     /// <summary>Copie le bouton dans la prochaine case libre ; annulable.</summary>
     public OpResult Duplicate(Place place, int index)
     {
         var b = Get(place, index);
-        if (b == null) return OpResult.Fail("Rien à dupliquer");
-        return Edit("Dupliquer le bouton", _ =>
+        if (b == null) return OpResult.Fail(Loc.T("Rien à dupliquer"));
+        return Edit(Loc.T("Dupliquer le bouton"), _ =>
         {
             var list = Container(place)!;
             int at = FirstEmptyIndex(place, index + 1);
@@ -469,12 +469,12 @@ public sealed partial class DeckDocument
     /// </summary>
     public OpResult AddButtons(Place place, int startIndex, IReadOnlyList<DeckButton> buttons, string label = "Ajouter des boutons")
     {
-        if (buttons.Count == 0 || buttons.Any(b => b == null || b.Blank)) return OpResult.Fail("Aucun bouton à ajouter");
+        if (buttons.Count == 0 || buttons.Any(b => b == null || b.Blank)) return OpResult.Fail(Loc.T("Aucun bouton à ajouter"));
         return Edit(label, _ =>
         {
             var list = Container(place);
-            if (list == null || startIndex < 0) return OpResult.Fail("Emplacement introuvable");
-            if (Take(list, startIndex) != null) return OpResult.Fail("La case n'est pas vide");
+            if (list == null || startIndex < 0) return OpResult.Fail(Loc.T("Emplacement introuvable"));
+            if (Take(list, startIndex) != null) return OpResult.Fail(Loc.T("La case n'est pas vide"));
             int at = startIndex;
             foreach (var b in buttons)
             {
@@ -488,7 +488,7 @@ public sealed partial class DeckDocument
     // ---------- sélection multiple : une seule étape d'annulation par opération (AUDIT-3 2.1) ----------
 
     /// <summary>« 3 boutons », « 1 bouton ».</summary>
-    public static string Buttons(int count) => count == 1 ? "1 bouton" : $"{count} boutons";
+    public static string Buttons(int count) => count == 1 ? Loc.T("1 bouton") : Loc.F($"{count} boutons");
 
     List<int> Occupied(Place place, IEnumerable<int> indices) => indices.Distinct().Where(i => Get(place, i) != null).OrderBy(i => i).ToList();
 
@@ -496,8 +496,8 @@ public sealed partial class DeckDocument
     public OpResult ClearButtons(Place place, IEnumerable<int> indices)
     {
         var at = Occupied(place, indices);
-        if (at.Count == 0) return OpResult.Fail("Rien à supprimer");
-        return Edit($"Supprimer {Buttons(at.Count)}", _ =>
+        if (at.Count == 0) return OpResult.Fail(Loc.T("Rien à supprimer"));
+        return Edit(Loc.F($"Supprimer {Buttons(at.Count)}"), _ =>
         {
             var list = Container(place)!;
             foreach (var i in at) Put(list, i, null);
@@ -510,8 +510,8 @@ public sealed partial class DeckDocument
     public OpResult RecolorButtons(Place place, IEnumerable<int> indices, string color)
     {
         var at = Occupied(place, indices);
-        if (at.Count == 0) return OpResult.Fail("Aucun bouton");
-        return Edit($"Couleur de {Buttons(at.Count)}", _ =>
+        if (at.Count == 0) return OpResult.Fail(Loc.T("Aucun bouton"));
+        return Edit(Loc.F($"Couleur de {Buttons(at.Count)}"), _ =>
         {
             foreach (var i in at) Get(place, i)!.Color = color;
             return OpResult.Success(at[0]);
@@ -531,10 +531,10 @@ public sealed partial class DeckDocument
 
     /// <summary>Colle un groupe : le premier à <paramref name="index"/> (case remplacée), les suivants dans les cases libres qui suivent.</summary>
     OpResult PasteGroup(Place place, int index, IReadOnlyList<DeckButton> group) =>
-        Edit($"Coller {Buttons(group.Count)}", _ =>
+        Edit(Loc.F($"Coller {Buttons(group.Count)}"), _ =>
         {
             var list = Container(place);
-            if (list == null || index < 0) return OpResult.Fail("Emplacement introuvable");
+            if (list == null || index < 0) return OpResult.Fail(Loc.T("Emplacement introuvable"));
             Put(list, index, ConfigStore.Clone(group[0]));
             int at = index;
             foreach (var b in group.Skip(1))
@@ -549,9 +549,9 @@ public sealed partial class DeckDocument
     public OpResult DuplicateButtons(Place place, IEnumerable<int> indices)
     {
         var at = Occupied(place, indices);
-        if (at.Count == 0) return OpResult.Fail("Rien à dupliquer");
+        if (at.Count == 0) return OpResult.Fail(Loc.T("Rien à dupliquer"));
         var copies = at.Select(i => ConfigStore.Clone(Get(place, i)!)).ToList();
-        return Edit($"Dupliquer {Buttons(at.Count)}", _ =>
+        return Edit(Loc.F($"Dupliquer {Buttons(at.Count)}"), _ =>
         {
             var list = Container(place)!;
             int first = -1, from = at[^1] + 1;
@@ -573,11 +573,11 @@ public sealed partial class DeckDocument
     public OpResult MoveButtonsTo(Place src, IEnumerable<int> indices, Place dst)
     {
         var at = Occupied(src, indices);
-        if (at.Count == 0) return OpResult.Fail("Rien à déplacer");
-        if (src.Equals(dst)) return OpResult.Fail("Même emplacement");
-        if (at.Any(i => IsInside(dst, src, i))) return OpResult.Fail("Un dossier ne peut pas être déplacé dans lui-même");
-        if (Container(dst) == null) return OpResult.Fail("Emplacement introuvable");
-        return Edit($"Déplacer {Buttons(at.Count)}", _ =>
+        if (at.Count == 0) return OpResult.Fail(Loc.T("Rien à déplacer"));
+        if (src.Equals(dst)) return OpResult.Fail(Loc.T("Même emplacement"));
+        if (at.Any(i => IsInside(dst, src, i))) return OpResult.Fail(Loc.T("Un dossier ne peut pas être déplacé dans lui-même"));
+        if (Container(dst) == null) return OpResult.Fail(Loc.T("Emplacement introuvable"));
+        return Edit(Loc.F($"Déplacer {Buttons(at.Count)}"), _ =>
         {
             var from = Container(src)!;
             var moved = at.Select(i => Take(from, i)!).ToList();
@@ -610,7 +610,7 @@ public sealed partial class DeckDocument
     public void ToggleFavorite(string id) => UpdateSettings(c =>
     {
         if (!c.Favorites.Remove(id)) c.Favorites.Add(id);
-    }, "Favoris");
+    }, Loc.T("Favoris"));
 
     /// <summary>Place une action du catalogue en tête des récents (réglage, hors historique).</summary>
     public void AddRecent(string id) => UpdateSettings(c =>
@@ -618,7 +618,7 @@ public sealed partial class DeckDocument
         c.Recents.Remove(id);
         c.Recents.Insert(0, id);
         if (c.Recents.Count > ConfigNormalizer.MaxRecents) c.Recents.RemoveRange(ConfigNormalizer.MaxRecents, c.Recents.Count - ConfigNormalizer.MaxRecents);
-    }, "Récents");
+    }, Loc.T("Récents"));
 
     // ---------- utilitaires ----------
 

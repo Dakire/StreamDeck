@@ -70,21 +70,21 @@ public partial class MainViewModel
         {
             if (catalog is { } w) { c.CatalogWidth = Math.Round(w); c.CatalogCollapsed = false; }
             if (inspector is { } h) { c.InspectorHeight = Math.Round(h); c.InspectorCollapsed = false; }
-        }, "Taille des panneaux");
+        }, Loc.T("Taille des panneaux"));
     }
 
     /// <summary>Replie ou déploie le catalogue (un toucher sur sa poignée).</summary>
     public void ToggleCatalog()
     {
         _catalogLive = null;
-        _doc.UpdateSettings(c => c.CatalogCollapsed = !c.CatalogCollapsed, "Catalogue");
+        _doc.UpdateSettings(c => c.CatalogCollapsed = !c.CatalogCollapsed, Loc.T("Catalogue"));
     }
 
     /// <summary>Replie ou déploie l'inspecteur.</summary>
     public void ToggleInspector()
     {
         _inspectorLive = null;
-        _doc.UpdateSettings(c => c.InspectorCollapsed = !c.InspectorCollapsed, "Inspecteur");
+        _doc.UpdateSettings(c => c.InspectorCollapsed = !c.InspectorCollapsed, Loc.T("Inspecteur"));
     }
 
     /// <summary>Panneaux proportionnels à l'écran, bornés pour garder des cibles tactiles confortables et une grille lisible.</summary>
@@ -157,7 +157,7 @@ public partial class MainViewModel
     }
 
     /// <summary>Noms des couleurs de la palette, pour le menu « Couleur » de la sélection.</summary>
-    static readonly string[] PaletteNames = { "Ardoise", "Vert", "Rouge", "Bleu", "Violet", "Ambre", "Cyan", "Orange", "Rose", "Indigo" };
+    static readonly string[] PaletteNames = { Loc.T("Ardoise"), Loc.T("Vert"), Loc.T("Rouge"), Loc.T("Bleu"), Loc.T("Violet"), Loc.T("Ambre"), Loc.T("Cyan"), Loc.T("Orange"), Loc.T("Rose"), Loc.T("Indigo") };
 
     /// <summary>« Couleur » de la barre de sélection : la palette des boutons, dans la feuille du deck.</summary>
     [RelayCommand]
@@ -169,7 +169,7 @@ public partial class MainViewModel
             var color = c;
             return new MenuItemSpec(i < PaletteNames.Length ? PaletteNames[i] : color, () => editor.RecolorMulti(color), Wpf.Ui.Controls.SymbolRegular.Circle24);
         }).ToList();
-        OpenSpecMenu($"Couleur de {DeckDocument.Buttons(editor.MultiCount)}", items);
+        OpenSpecMenu(Loc.F($"Couleur de {DeckDocument.Buttons(editor.MultiCount)}"), items);
     }
 
     /// <summary>« Déplacer vers… » de la barre de sélection : autres pages du profil, dossier parent, dossiers de la grille (hors sélection).</summary>
@@ -179,14 +179,14 @@ public partial class MainViewModel
         if (Editor is not { HasMultiSelection: true } editor) return;
         var here = editor.Place;
         var items = new System.Collections.Generic.List<MenuItemSpec>();
-        if (here.Parent is { } parent) items.Add(new MenuItemSpec("Dossier parent", () => editor.MoveMultiTo(parent, "dossier parent"), Wpf.Ui.Controls.SymbolRegular.ArrowUp24));
+        if (here.Parent is { } parent) items.Add(new MenuItemSpec(Loc.T("Dossier parent"), () => editor.MoveMultiTo(parent, Loc.T("dossier parent")), Wpf.Ui.Controls.SymbolRegular.ArrowUp24));
         if (_doc.Container(here) is { } list)
             for (int i = 0; i < list.Count; i++)
                 if (list[i] is { IsFolder: true } folder && !editor.IsInMultiSelection(i))
                 {
                     var into = here.Enter(i);
-                    var name = string.IsNullOrWhiteSpace(folder.Label) ? "Dossier" : folder.Label;
-                    items.Add(new MenuItemSpec($"Dossier « {name} »", () => editor.MoveMultiTo(into, name), Wpf.Ui.Controls.SymbolRegular.Folder24));
+                    var name = string.IsNullOrWhiteSpace(folder.Label) ? Loc.T("Dossier") : folder.Label;
+                    items.Add(new MenuItemSpec(Loc.F($"Dossier « {name} »"), () => editor.MoveMultiTo(into, name), Wpf.Ui.Controls.SymbolRegular.Folder24));
                 }
         if (_doc.FindProfile(here.Profile) is { } profile)
             for (int p = 0; p < profile.Pages.Count; p++)
@@ -194,10 +194,10 @@ public partial class MainViewModel
                 {
                     var page = new Place(here.Profile, p);
                     var name = profile.Pages[p].Name;
-                    items.Add(new MenuItemSpec($"Page « {name} »", () => editor.MoveMultiTo(page, name), Wpf.Ui.Controls.SymbolRegular.DocumentOnePage24));
+                    items.Add(new MenuItemSpec(Loc.F($"Page « {name} »"), () => editor.MoveMultiTo(page, name), Wpf.Ui.Controls.SymbolRegular.DocumentOnePage24));
                 }
-        if (items.Count == 0) { Notifier.Info("Aucune autre page ni dossier où déplacer ces boutons"); return; }
-        OpenSpecMenu($"Déplacer {DeckDocument.Buttons(editor.MultiCount)} vers…", items);
+        if (items.Count == 0) { Notifier.Info(Loc.T("Aucune autre page ni dossier où déplacer ces boutons")); return; }
+        OpenSpecMenu(Loc.F($"Déplacer {DeckDocument.Buttons(editor.MultiCount)} vers…"), items);
     }
 
     /// <summary>
@@ -235,8 +235,8 @@ public partial class MainViewModel
         if (IsBackTile(to))
         {
             var up = _doc.MoveToParent(sourcePlace, sourceIndex);
-            if (!up.Ok) { Notifier.Error(up.Message ?? "Déplacement impossible"); return; }
-            Notifier.Success("Bouton sorti du dossier", "Annuler", () => _doc.Undo());
+            if (!up.Ok) { Notifier.Error(up.Message ?? Loc.T("Déplacement impossible")); return; }
+            Notifier.Success(Loc.T("Bouton sorti du dossier"), Loc.T("Annuler"), () => _doc.Undo());
             return;
         }
         if (!TryGetSlot(to, out var targetPlace, out int targetIndex)) return;
@@ -245,9 +245,9 @@ public partial class MainViewModel
         var existing = _doc.Get(targetPlace, targetIndex);
         bool intoFolder = existing is { IsFolder: true };
         var result = intoFolder ? _doc.MoveIntoFolder(sourcePlace, sourceIndex, targetPlace, targetIndex) : _doc.MoveButton(sourcePlace, sourceIndex, targetPlace, targetIndex);
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Déplacement impossible"); return; }
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Déplacement impossible")); return; }
         if (!intoFolder && IsEdit) SelectTile(targetPlace, targetIndex);
-        Notifier.Success(intoFolder ? "Bouton déplacé dans le dossier" : existing == null ? "Bouton déplacé" : "Boutons échangés", "Annuler", () => _doc.Undo());
+        Notifier.Success(intoFolder ? Loc.T("Bouton déplacé dans le dossier") : existing == null ? Loc.T("Bouton déplacé") : Loc.T("Boutons échangés"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Poignée d'un widget glissée sur la grille : le widget sélectionné prend cette taille (ramenée à ce qui tient).</summary>
@@ -268,10 +268,10 @@ public partial class MainViewModel
         if (pageIndex == _page || _doc.Get(sourcePlace, sourceIndex) == null) return;
         var dst = new Place(CurrentProfile.Name, pageIndex);
         var result = _doc.MoveButton(sourcePlace, sourceIndex, dst, _doc.FirstEmptyIndex(dst));
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Déplacement impossible"); return; }
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Déplacement impossible")); return; }
         Editor?.SelectIndex(-1);
         var name = CurrentProfile.Pages[pageIndex].Name;
-        Notifier.Success($"Bouton déplacé vers « {name} »", "Annuler", () => _doc.Undo());
+        Notifier.Success(Loc.F($"Bouton déplacé vers « {name} »"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     // ---------- glissement : touche atténuée, case visée en surbrillance, étiquette qui suit le pointeur ----------
@@ -297,7 +297,7 @@ public partial class MainViewModel
         _dragSource = tile;
         tile.IsDragSource = true;
         DragFace = tile.Face;
-        DragHint = "Déposer sur une case";
+        DragHint = Loc.T("Déposer sur une case");
         IsDragging = true;
     }
 
@@ -315,12 +315,12 @@ public partial class MainViewModel
             if (tile is DeckTileViewModel deck) deck.IsDropTarget = on;
             else if (tile is AddTileViewModel add) add.IsDropTarget = on;
         }
-        DragHint = !valid ? "Déposer sur une case"
-            : back ? "Sortir du dossier"
-            : target is DeckTileViewModel { Button: { IsFolder: true } } ? "Ranger dans le dossier"
-            : target is DeckTileViewModel ? "Échanger"
-            : "Déplacer ici";
-        if (IsOverTrash) DragHint = "Supprimer le bouton";
+        DragHint = !valid ? Loc.T("Déposer sur une case")
+            : back ? Loc.T("Sortir du dossier")
+            : target is DeckTileViewModel { Button: { IsFolder: true } } ? Loc.T("Ranger dans le dossier")
+            : target is DeckTileViewModel ? Loc.T("Échanger")
+            : Loc.T("Déplacer ici");
+        if (IsOverTrash) DragHint = Loc.T("Supprimer le bouton");
         Spread(valid && !back ? target as PlacedTile : null);
     }
 
@@ -368,9 +368,9 @@ public partial class MainViewModel
         Editor?.Properties.DiscardDraft();   // une saisie en attente ne doit pas être réécrite après le retour en arrière
         if (_editCheckpoint != null && _doc.HasChangesSince(_editCheckpoint))
         {
-            if (!await ConfirmAsync("Quitter sans enregistrer ?", "Les modifications faites depuis l'ouverture du mode édition seront annulées. Tu pourras les rétablir avec « Annuler ».", "Quitter sans enregistrer", danger: true))
+            if (!await ConfirmAsync(Loc.T("Quitter sans enregistrer ?"), Loc.T("Les modifications faites depuis l'ouverture du mode édition seront annulées. Tu pourras les rétablir avec « Annuler »."), Loc.T("Quitter sans enregistrer"), danger: true))
                 return;
-            _doc.RevertTo(_editCheckpoint, "Quitter sans enregistrer");
+            _doc.RevertTo(_editCheckpoint, Loc.T("Quitter sans enregistrer"));
         }
         IsEdit = false;
         Rebuild();

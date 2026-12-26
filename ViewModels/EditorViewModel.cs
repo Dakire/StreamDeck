@@ -46,12 +46,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Formats de grille proposés (le format « Automatique » suit l'écran du deck).</summary>
     public static readonly FormatChoice[] FormatPresets =
     {
-        new("Automatique (selon l'écran)", 0, 0),
-        new("3 × 2 · 6 touches", 3, 2),
-        new("5 × 3 · 15 touches", 5, 3),
-        new("6 × 3 · 18 touches", 6, 3),
-        new("5 × 4 · 20 touches", 5, 4),
-        new("8 × 4 · 32 touches", 8, 4),
+        new(Loc.T("Automatique (selon l'écran)"), 0, 0),
+        new(Loc.T("3 × 2 · 6 touches"), 3, 2),
+        new(Loc.T("5 × 3 · 15 touches"), 5, 3),
+        new(Loc.T("6 × 3 · 18 touches"), 6, 3),
+        new(Loc.T("5 × 4 · 20 touches"), 5, 4),
+        new(Loc.T("8 × 4 · 32 touches"), 8, 4),
     };
 
     readonly DeckDocument _doc;
@@ -123,9 +123,9 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>true s'il y a une modification à rétablir.</summary>
     public bool CanRedo => _doc.CanRedo;
     /// <summary>Info-bulle d'« Annuler » : ce qui sera défait.</summary>
-    public string UndoTooltip => _doc.CanUndo ? $"Annuler : {_doc.UndoLabel} (Ctrl+Z)" : "Rien à annuler";
+    public string UndoTooltip => _doc.CanUndo ? Loc.F($"Annuler : {_doc.UndoLabel} (Ctrl+Z)") : Loc.T("Rien à annuler");
     /// <summary>Info-bulle de « Rétablir » : ce qui sera refait.</summary>
-    public string RedoTooltip => _doc.CanRedo ? $"Rétablir : {_doc.RedoLabel} (Ctrl+Y)" : "Rien à rétablir";
+    public string RedoTooltip => _doc.CanRedo ? Loc.F($"Rétablir : {_doc.RedoLabel} (Ctrl+Y)") : Loc.T("Rien à rétablir");
     /// <summary>true si une case est sélectionnée.</summary>
     public bool HasSelection => _selectedIndex >= 0;
     /// <summary>true si le presse-papiers interne contient un bouton.</summary>
@@ -326,20 +326,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 {
                     Name = p.Name, AppMatch = p.AppMatch,
                     IsActive = p.Name.Equals(_doc.Config.ActiveProfile, StringComparison.OrdinalIgnoreCase),
-                    Detail = $"{p.Pages.Count} page(s) · {buttons} bouton(s)" + (p.AppMatch != null ? $" · {p.AppMatch}" : ""),
+                    Detail = Loc.F($"{p.Pages.Count} page(s) · {buttons} bouton(s)") + (p.AppMatch != null ? $" · {p.AppMatch}" : ""),
                 });
             }
             SelectedProfile = Profiles.FirstOrDefault(p => p.Name.Equals(_profile, StringComparison.OrdinalIgnoreCase));
             var cur = Profile;
             IsActiveProfile = cur.Name.Equals(_doc.Config.ActiveProfile, StringComparison.OrdinalIgnoreCase);
-            AppMatchText = cur.AppMatch == null ? "" : $"S'affiche quand « {cur.AppMatch} » est au premier plan";
+            AppMatchText = cur.AppMatch == null ? "" : Loc.F($"S'affiche quand « {cur.AppMatch} » est au premier plan");
 
             Formats.Clear();
             foreach (var f in FormatPresets) Formats.Add(f);
             var match = Formats.FirstOrDefault(f => f.Columns == cur.Columns && f.Rows == cur.Rows);
             if (match == null)
             {
-                match = new FormatChoice($"{cur.Columns} × {cur.Rows} · personnalisé", cur.Columns, cur.Rows);
+                match = new FormatChoice(Loc.F($"{cur.Columns} × {cur.Rows} · personnalisé"), cur.Columns, cur.Rows);
                 Formats.Add(match);
             }
             SelectedFormat = match;
@@ -375,7 +375,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             int depth = d + 1;
             Crumbs.Add(new CrumbViewModel
             {
-                Text = _doc.FolderAt(place)?.Label is { Length: > 0 } t ? t : "Dossier", Depth = depth, IsLast = depth == _folder.Count,
+                Text = _doc.FolderAt(place)?.Label is { Length: > 0 } t ? t : Loc.T("Dossier"), Depth = depth, IsLast = depth == _folder.Count,
                 Command = new RelayCommand(() => GoToDepth(depth)),
             });
         }
@@ -424,15 +424,15 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
             if (s.IsBack)
             {
                 s.Face = BackFace();
-                s.AutomationName = "Retour au dossier parent";
-                s.Tooltip = "Retour au dossier parent";
+                s.AutomationName = Loc.T("Retour au dossier parent");
+                s.Tooltip = Loc.T("Retour au dossier parent");
                 s.Issue = null; s.IssueText = "";
             }
             else if (b == null)
             {
                 s.Face = TileFaceData.Empty;
-                s.AutomationName = $"Case vide {pos + 1}";
-                s.Tooltip = "Case vide : glisse une action du catalogue ou double-clique pour en ajouter";
+                s.AutomationName = Loc.F($"Case vide {pos + 1}");
+                s.Tooltip = Loc.T("Case vide : glisse une action du catalogue ou double-clique pour en ajouter");
                 s.Issue = null; s.IssueText = "";
             }
             else
@@ -441,14 +441,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
                 var issues = ActionValidator.Validate(b, cfg, profile);
                 s.Issue = ActionValidator.Worst(issues);
                 s.IssueText = string.Join(" ; ", issues.Select(i => i.Message));
-                string kind = b.IsFolder ? "Dossier" : b.Actions.Count > 1 ? $"{b.Actions.Count} étapes" : "";
-                string name = b.Label.Length > 0 ? b.Label : "Sans titre";
-                s.AutomationName = $"Case {pos + 1} : {(kind.Length > 0 ? kind + " " : "")}{name}" + (s.Issue != null ? $". {(s.Issue == Severity.Error ? "Erreur" : "Attention")} : {s.IssueText}" : "");
-                s.Tooltip = s.Issue != null ? $"{name}\n{(s.Issue == Severity.Error ? "Erreur" : "Attention")} : {s.IssueText}" : name;
+                string kind = b.IsFolder ? Loc.T("Dossier") : b.Actions.Count > 1 ? Loc.F($"{b.Actions.Count} étapes") : "";
+                string name = b.Label.Length > 0 ? b.Label : Loc.T("Sans titre");
+                s.AutomationName = Loc.F($"Case {pos + 1} : {(kind.Length > 0 ? kind + " " : "")}{name}") + (s.Issue != null ? $". {(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}" : "");
+                s.Tooltip = s.Issue != null ? $"{name}\n{(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}" : name;
             }
         }
         int overflowCount = Math.Max(0, needed - capacity);
-        OverflowText = overflowCount > 0 ? $"{overflowCount} bouton(s) dépassent la grille : le deck les affiche sur une page suivante." : "";
+        OverflowText = overflowCount > 0 ? Loc.F($"{overflowCount} bouton(s) dépassent la grille : le deck les affiche sur une page suivante.") : "";
 
         // La sélection suit l'indice, pas l'objet : les cases sont recyclées d'un dossier à l'autre
         _suppressSelection = true;
@@ -459,7 +459,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Case « Retour » de la grille d'édition, aux couleurs du thème courant (plus de gris sombre fixe, AUDIT-3 3.2).</summary>
     static TileFaceData BackFace() => new()
     {
-        Label = "Retour", Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
+        Label = Loc.T("Retour"), Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
         Foreground = Theme.B(Theme.Current.Text), LabelBrush = Theme.B(Theme.Current.Text), Background = Theme.B(Theme.SurfaceHi),
     };
 
@@ -467,7 +467,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void RefreshDevices()
     {
         _refreshingLists = true;
-        var (choices, selected) = ScreenChoice.Build(_doc.Config, _displays.All(), "Automatique (écran secondaire)");
+        var (choices, selected) = ScreenChoice.Build(_doc.Config, _displays.All(), Loc.T("Automatique (écran secondaire)"));
         Screens.Clear();
         foreach (var s in choices) Screens.Add(s);
         var (text, connected) = _displays.Describe(_doc.Config);
@@ -534,7 +534,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     partial void OnSelectedScreenChanged(ScreenChoice? value)
     {
         if (_refreshingLists || value == null || value.IsCurrent(_doc.Config)) return;
-        _doc.UpdateSettings(value.ApplyTo, "Écran du deck");
+        _doc.UpdateSettings(value.ApplyTo, Loc.T("Écran du deck"));
     }
 
     /// <summary>Première case libre de la grille courante (au-delà du contenu si besoin).</summary>
@@ -549,14 +549,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         Properties.Flush();
         var label = _doc.UndoLabel;
-        if (_doc.Undo()) Notifier.Info($"Annulé : {label}");
+        if (_doc.Undo()) Notifier.Info(Loc.F($"Annulé : {label}"));
     }
 
     [RelayCommand] void Redo()
     {
         Properties.Flush();
         var label = _doc.RedoLabel;
-        if (_doc.Redo()) Notifier.Info($"Rétabli : {label}");
+        if (_doc.Redo()) Notifier.Info(Loc.F($"Rétabli : {label}"));
     }
 
     // ---------- opérations sur la sélection ----------
@@ -565,48 +565,48 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         Properties.Flush();   // l'opération porte sur le bouton tel qu'il est saisi
         if (_selectedIndex >= 0) return true;
-        Notifier.Info($"Sélectionne d'abord une case pour {what}");
+        Notifier.Info(Loc.F($"Sélectionne d'abord une case pour {what}"));
         return false;
     }
 
     [RelayCommand]
     void Copy()
     {
-        if (!NeedSelection("la copier")) return;
-        if (_doc.Copy(Place, _selectedIndex)) { Notifier.Info("Copié"); NotifyHistory(); Properties.Show(Place, _selectedIndex); }
-        else Notifier.Info("Cette case est vide : rien à copier");
+        if (!NeedSelection(Loc.T("la copier"))) return;
+        if (_doc.Copy(Place, _selectedIndex)) { Notifier.Info(Loc.T("Copié")); NotifyHistory(); Properties.Show(Place, _selectedIndex); }
+        else Notifier.Info(Loc.T("Cette case est vide : rien à copier"));
     }
 
     [RelayCommand]
     void Cut()
     {
-        if (!NeedSelection("la couper")) return;
+        if (!NeedSelection(Loc.T("la couper"))) return;
         var r = _doc.Cut(Place, _selectedIndex);
-        if (r.Ok) Notifier.Success("Coupé : colle-le dans une autre case", "Annuler", () => _doc.Undo());
-        else Notifier.Info("Cette case est vide : rien à couper");
+        if (r.Ok) Notifier.Success(Loc.T("Coupé : colle-le dans une autre case"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Info(Loc.T("Cette case est vide : rien à couper"));
     }
 
     [RelayCommand]
     void Paste()
     {
         Properties.Flush();
-        if (!_doc.HasClipboard) { Notifier.Info("Le presse-papiers est vide : copie d'abord un bouton"); return; }
+        if (!_doc.HasClipboard) { Notifier.Info(Loc.T("Le presse-papiers est vide : copie d'abord un bouton")); return; }
         int target = TargetIndex();
         bool replacing = _doc.Get(Place, target) != null;
         var r = _doc.Paste(Place, target);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Collage impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Collage impossible")); return; }
         SelectIndex(target);
-        Notifier.Success(replacing ? "Collé (case remplacée)" : "Collé", replacing ? "Annuler" : null, replacing ? () => _doc.Undo() : null);
+        Notifier.Success(replacing ? Loc.T("Collé (case remplacée)") : Loc.T("Collé"), replacing ? Loc.T("Annuler") : null, replacing ? () => _doc.Undo() : null);
     }
 
     [RelayCommand]
     void Duplicate()
     {
-        if (!NeedSelection("la dupliquer")) return;
+        if (!NeedSelection(Loc.T("la dupliquer"))) return;
         var r = _doc.Duplicate(Place, _selectedIndex);
-        if (!r.Ok) { Notifier.Info("Cette case est vide : rien à dupliquer"); return; }
+        if (!r.Ok) { Notifier.Info(Loc.T("Cette case est vide : rien à dupliquer")); return; }
         SelectIndex(r.Index);
-        Notifier.Success("Bouton dupliqué");
+        Notifier.Success(Loc.T("Bouton dupliqué"));
     }
 
     /// <summary>
@@ -615,35 +615,35 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     public void DeleteSelection()
     {
-        if (!NeedSelection("la supprimer")) return;
+        if (!NeedSelection(Loc.T("la supprimer"))) return;
         var b = _doc.Get(Place, _selectedIndex);
-        if (b == null) { Notifier.Info("Cette case est déjà vide"); return; }
+        if (b == null) { Notifier.Info(Loc.T("Cette case est déjà vide")); return; }
         int count = b.IsFolder ? DeckDocument.AllButtons(b.Children ?? new()).Count() : 0;
         int idx = _selectedIndex;
         var r = _doc.ClearButton(Place, idx);
         if (!r.Ok) return;
         SelectIndex(idx);
-        Notifier.Success(DeletedText(b.IsFolder ? "Dossier" : "Bouton", b.Label, count), "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText(b.IsFolder ? Loc.T("Dossier") : Loc.T("Bouton"), b.Label, count), Loc.T("Annuler"), () => _doc.Undo());
         _shell.FocusSlot(idx);
     }
 
     /// <summary>Texte du bandeau après une suppression : « Dossier « Jeux » supprimé, avec 3 boutons ».</summary>
     internal static string DeletedText(string what, string name, int buttons)
     {
-        var text = string.IsNullOrWhiteSpace(name) ? $"{what} supprimé" : $"{what} « {name} » supprimé";
-        if (what == "Page") text = text.Replace("supprimé", "supprimée", StringComparison.Ordinal);
-        return buttons switch { 0 => text, 1 => text + ", avec 1 bouton", _ => $"{text}, avec {buttons} boutons" };
+        var text = string.IsNullOrWhiteSpace(name) ? Loc.F($"{what} supprimé") : Loc.F($"{what} « {name} » supprimé");
+        if (what == Loc.T("Page")) text = text.Replace(Loc.T("supprimé"), Loc.T("supprimée"), StringComparison.Ordinal);
+        return buttons switch { 0 => text, 1 => text + Loc.T(", avec 1 bouton"), _ => Loc.F($"{text}, avec {buttons} boutons") };
     }
 
     /// <summary>Crée un dossier dans la case sélectionnée, ou dans la première case libre.</summary>
     public void CreateFolderHere()
     {
         int target = TargetIndex();
-        if (_doc.Get(Place, target) != null) { Notifier.Info("Choisis une case vide pour créer un dossier"); return; }
+        if (_doc.Get(Place, target) != null) { Notifier.Info(Loc.T("Choisis une case vide pour créer un dossier")); return; }
         var r = _doc.CreateFolder(Place, target);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Création impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Création impossible")); return; }
         SelectIndex(target);
-        Notifier.Success("Dossier créé : double-clique pour l'ouvrir");
+        Notifier.Success(Loc.T("Dossier créé : double-clique pour l'ouvrir"));
         _shell.FocusTitle();
     }
 
@@ -652,7 +652,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     void ResetButton()
     {
-        if (!NeedSelection("la réinitialiser")) return;
+        if (!NeedSelection(Loc.T("la réinitialiser"))) return;
         Properties.ResetAppearance();
     }
 
@@ -666,7 +666,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         Properties.MarkSaved();
         _persistence.Flush();
         if (QuickEdit) _shell.Close();
-        else Notifier.Success("Modifications enregistrées");
+        else Notifier.Success(Loc.T("Modifications enregistrées"));
     }
 
     /// <summary>
@@ -678,11 +678,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         bool reverted = Properties.RevertToBaseline();
         if (QuickEdit) _shell.Close();
-        else if (reverted) Notifier.Info("Modifications annulées");
+        else if (reverted) Notifier.Info(Loc.T("Modifications annulées"));
     }
 
-    [RelayCommand] void RenameButton() { if (NeedSelection("modifier son titre")) _shell.FocusTitle(); }
-    [RelayCommand] void ShowProperties() { if (NeedSelection("voir ses propriétés")) _shell.FocusProperties(); }
+    [RelayCommand] void RenameButton() { if (NeedSelection(Loc.T("modifier son titre"))) _shell.FocusTitle(); }
+    [RelayCommand] void ShowProperties() { if (NeedSelection(Loc.T("voir ses propriétés"))) _shell.FocusProperties(); }
 
     /// <summary>
     /// Sélectionne la case voisine (flèches du clavier) sans rien déplacer ; sans sélection, la première case. Au bord de la grille, rien ne change.
@@ -708,12 +708,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         int pos = _selectedIndex + Offset;
         int col = pos % Columns, row = pos / Columns;
         int ncol = col + dx, nrow = row + dy;
-        if (ncol < 0 || ncol >= Columns || nrow < 0 || nrow >= Rows) { Notifier.Info("Bord de la grille atteint"); return; }
+        if (ncol < 0 || ncol >= Columns || nrow < 0 || nrow >= Rows) { Notifier.Info(Loc.T("Bord de la grille atteint")); return; }
         int target = nrow * Columns + ncol - Offset;
         if (target < 0) return;
         if (_doc.Get(Place, _selectedIndex) == null) return;
         var r = _doc.MoveButton(Place, _selectedIndex, Place, target);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Déplacement impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Déplacement impossible")); return; }
         SelectIndex(target);
         _shell.FocusSlot(target);
     }
@@ -723,26 +723,26 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Ajoute une action du catalogue dans la case visée, sinon sélectionnée, sinon la première libre.</summary>
     public void AddCatalogAction(CatalogAction action, int? targetIndex = null)
     {
-        if (Profile.Pages[_page].IsWeb) { Notifier.Info("Cette page affiche une page web : remets-la en grille (Page › Afficher une grille de boutons) pour y ajouter des boutons"); return; }
+        if (Profile.Pages[_page].IsWeb) { Notifier.Info(Loc.T("Cette page affiche une page web : remets-la en grille (Page › Afficher une grille de boutons) pour y ajouter des boutons")); return; }
         Properties.Flush();
         int target = targetIndex ?? (_selectedIndex >= 0 && _doc.Get(Place, _selectedIndex) == null ? _selectedIndex : FirstFree());
         bool replacing = _doc.Get(Place, target) != null;
         var button = action.CreateButton();
-        var r = _doc.PutButton(Place, target, button, $"Ajouter « {action.Name} »");
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Ajout impossible"); return; }
+        var r = _doc.PutButton(Place, target, button, Loc.F($"Ajouter « {action.Name} »"));
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Ajout impossible")); return; }
         _doc.AddRecent(action.Id);
         SelectIndex(target);
         var errors = ActionValidator.Validate(button, _doc.Config, Profile).Where(i => i.Severity == Severity.Error).ToList();
         if (errors.Count > 0)
         {
             // L'action doit être complétée (raccourci, chemin…) : on amène l'utilisateur sur le champ à remplir
-            Notifier.Info($"« {action.Name} » ajouté : complète ses réglages sous la grille");
+            Notifier.Info(Loc.F($"« {action.Name} » ajouté : complète ses réglages sous la grille"));
             _shell.FocusProperties();
         }
         else if (_integrations.CatalogStatus(action.Actions) is { } status)
             // Intégration pas prête : le bouton est posé, et le bandeau mène à son réglage en un geste (AUDIT-3 2.5)
-            Notifier.Info($"« {action.Name} » ajouté. Son intégration est {status.ToLowerInvariant()} : il marchera une fois réglée", "Paramètres", () => _windows.OpenSettings("integrations"));
-        else Notifier.Success($"« {action.Name} » ajouté", replacing ? "Annuler" : null, replacing ? () => _doc.Undo() : null);
+            Notifier.Info(Loc.F($"« {action.Name} » ajouté. Son intégration est {status.ToLowerInvariant()} : il marchera une fois réglée"), Loc.T("Paramètres"), () => _windows.OpenSettings("integrations"));
+        else Notifier.Success(Loc.F($"« {action.Name} » ajouté"), replacing ? Loc.T("Annuler") : null, replacing ? () => _doc.Undo() : null);
     }
 
     /// <summary>Entrée dans la recherche du catalogue : ajoute la première action trouvée à la case visée et vide la recherche.</summary>
@@ -765,21 +765,21 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     async System.Threading.Tasks.Task AddPage()
     {
-        var name = await _shell.PromptAsync("Nouvelle page", "Nom de la page", $"Page {Profile.Pages.Count + 1}", "Créer");
+        var name = await _shell.PromptAsync(Loc.T("Nouvelle page"), Loc.T("Nom de la page"), Loc.F($"Page {Profile.Pages.Count + 1}"), Loc.T("Créer"));
         if (name == null) return;
         var r = _doc.AddPage(_profile, name);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Création impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Création impossible")); return; }
         SwitchPage(r.Index);
-        Notifier.Success("Page ajoutée");
+        Notifier.Success(Loc.T("Page ajoutée"));
     }
 
     /// <summary>Demande un nouveau nom de page.</summary>
     public async System.Threading.Tasks.Task RenamePageAsync(PageTabViewModel page)
     {
-        var name = await _shell.PromptAsync("Renommer la page", "Nouveau nom", page.Name, "Renommer");
+        var name = await _shell.PromptAsync(Loc.T("Renommer la page"), Loc.T("Nouveau nom"), page.Name, Loc.T("Renommer"));
         if (name == null) return;
         var r = _doc.RenamePage(_profile, page.Index, name);
-        if (!r.Ok && r.Message != "Nom inchangé") Notifier.Error(r.Message ?? "Renommage impossible");
+        if (!r.Ok && r.Message != Loc.T("Nom inchangé")) Notifier.Error(r.Message ?? Loc.T("Renommage impossible"));
     }
 
     /// <summary>
@@ -788,53 +788,53 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// </summary>
     public async System.Threading.Tasks.Task SetPageWebAsync(PageTabViewModel page)
     {
-        var text = await _shell.PromptAsync("Page web", "Adresse de la page (https://…)", page.Url ?? "https://", "Afficher");
+        var text = await _shell.PromptAsync(Loc.T("Page web"), Loc.T("Adresse de la page (https://…)"), page.Url ?? "https://", Loc.T("Afficher"));
         if (string.IsNullOrWhiteSpace(text)) return;
         var r = _doc.SetPageWeb(_profile, page.Index, text);
-        if (r.Ok) Notifier.Success("La page affiche maintenant la page web", "Annuler", () => _doc.Undo());
-        else if (r.Message != "Inchangé") Notifier.Error(r.Message ?? "Adresse refusée");
+        if (r.Ok) Notifier.Success(Loc.T("La page affiche maintenant la page web"), Loc.T("Annuler"), () => _doc.Undo());
+        else if (r.Message != Loc.T("Inchangé")) Notifier.Error(r.Message ?? Loc.T("Adresse refusée"));
     }
 
     /// <summary>Remet la page en grille de boutons (ses boutons réapparaissent).</summary>
     public void SetPageGrid(PageTabViewModel page)
     {
         var r = _doc.SetPageWeb(_profile, page.Index, null);
-        if (r.Ok) Notifier.Success("Page remise en grille de boutons", "Annuler", () => _doc.Undo());
+        if (r.Ok) Notifier.Success(Loc.T("Page remise en grille de boutons"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Duplique la page.</summary>
     public void DuplicatePage(PageTabViewModel page)
     {
         var r = _doc.DuplicatePage(_profile, page.Index);
-        if (r.Ok) { SwitchPage(r.Index); Notifier.Success("Page dupliquée"); }
+        if (r.Ok) { SwitchPage(r.Index); Notifier.Success(Loc.T("Page dupliquée")); }
     }
 
     /// <summary>Masque ou affiche la page dans les onglets du deck.</summary>
     public void TogglePageHidden(PageTabViewModel page)
     {
         var r = _doc.SetPageHidden(_profile, page.Index, !page.Hidden);
-        if (r.Ok) Notifier.Info(page.Hidden ? "Page affichée dans les onglets du deck" : "Page masquée : accessible par une action « Page »");
+        if (r.Ok) Notifier.Info(page.Hidden ? Loc.T("Page affichée dans les onglets du deck") : Loc.T("Page masquée : accessible par une action « Page »"));
     }
 
     /// <summary>Affiche ou masque le badge de notifications de la page web (annulable).</summary>
     public void TogglePageBadge(PageTabViewModel page)
     {
         var r = _doc.SetPageBadgeEnabled(_profile, page.Index, !page.BadgeEnabled);
-        if (r.Ok) Notifier.Success(page.BadgeEnabled ? "Badge de la page masqué" : "Badge de la page affiché", "Annuler", () => _doc.Undo());
+        if (r.Ok) Notifier.Success(page.BadgeEnabled ? Loc.T("Badge de la page masqué") : Loc.T("Badge de la page affiché"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Règle l'interaction de la page web avec la souris et le doigt (annulable).</summary>
     public void SetPageWebInput(PageTabViewModel page, string mode)
     {
         var r = _doc.SetPageWebInput(_profile, page.Index, mode);
-        if (r.Ok) Notifier.Success("Interaction : " + WebInputModes.All.First(m => m.Mode == WebInputModes.Normalize(mode)).Label, "Annuler", () => _doc.Undo());
+        if (r.Ok) Notifier.Success(Loc.T("Interaction : ") + WebInputModes.All.First(m => m.Mode == WebInputModes.Normalize(mode)).Label, Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Exclut la page web du total de non lus (pastille de la barre des tâches) ou l'y remet (annulable).</summary>
     public void TogglePageBadgeExcluded(PageTabViewModel page)
     {
         var r = _doc.SetPageBadgeExcluded(_profile, page.Index, !page.BadgeExcludeFromTotal);
-        if (r.Ok) Notifier.Success(page.BadgeExcludeFromTotal ? "Page reprise dans le total" : "Page exclue du total", "Annuler", () => _doc.Undo());
+        if (r.Ok) Notifier.Success(page.BadgeExcludeFromTotal ? Loc.T("Page reprise dans le total") : Loc.T("Page exclue du total"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Déplace la page de <paramref name="delta"/> rangs.</summary>
@@ -847,12 +847,12 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     /// <summary>Supprime la page sans confirmation ; annulable depuis le bandeau (AUDIT-3 2.2).</summary>
     public System.Threading.Tasks.Task DeletePageAsync(PageTabViewModel page)
     {
-        if (Profile.Pages.Count <= 1) { Notifier.Info("Un profil doit garder au moins une page"); return System.Threading.Tasks.Task.CompletedTask; }
+        if (Profile.Pages.Count <= 1) { Notifier.Info(Loc.T("Un profil doit garder au moins une page")); return System.Threading.Tasks.Task.CompletedTask; }
         int n = DeckDocument.AllButtons(Profile.Pages[page.Index].Buttons).Count();
         var r = _doc.DeletePage(_profile, page.Index);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return System.Threading.Tasks.Task.CompletedTask; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Suppression impossible")); return System.Threading.Tasks.Task.CompletedTask; }
         SwitchPage(Math.Min(_page, Profile.Pages.Count - 1));
-        Notifier.Success(DeletedText("Page", page.Name, n), "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText(Loc.T("Page"), page.Name, n), Loc.T("Annuler"), () => _doc.Undo());
         return System.Threading.Tasks.Task.CompletedTask;
     }
 
@@ -861,31 +861,31 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [RelayCommand]
     async System.Threading.Tasks.Task NewProfile()
     {
-        var name = await _shell.PromptAsync("Nouveau profil", "Nom du profil", "Nouveau profil", "Créer");
+        var name = await _shell.PromptAsync(Loc.T("Nouveau profil"), Loc.T("Nom du profil"), Loc.T("Nouveau profil"), Loc.T("Créer"));
         if (name == null) return;
         var cur = Profile;
         var r = _doc.AddProfile(name, cur.Columns, cur.Rows);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Création impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Création impossible")); return; }
         SwitchProfile(_doc.Config.Profiles[r.Index].Name);
-        Notifier.Success("Profil créé");
+        Notifier.Success(Loc.T("Profil créé"));
     }
 
     /// <summary>Crée un profil à partir d'un modèle livré et l'affiche dans l'éditeur ; annulable.</summary>
     public void NewProfileFromTemplate(ProfileTemplate template)
     {
         var r = _doc.AddImportedProfile(template.Build());
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Création impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Création impossible")); return; }
         SwitchProfile(_doc.Config.Profiles[r.Index].Name);
-        Notifier.Success($"Profil « {template.Name} » créé", "Annuler", () => _doc.Undo());
+        Notifier.Success(Loc.F($"Profil « {template.Name} » créé"), Loc.T("Annuler"), () => _doc.Undo());
     }
     /// <summary>Demande un nouveau nom de profil.</summary>
     public async System.Threading.Tasks.Task RenameProfileAsync(string name)
     {
-        var newName = await _shell.PromptAsync("Renommer le profil", "Nouveau nom", name, "Renommer");
+        var newName = await _shell.PromptAsync(Loc.T("Renommer le profil"), Loc.T("Nouveau nom"), name, Loc.T("Renommer"));
         if (newName == null) return;
         bool wasEdited = name.Equals(_profile, StringComparison.OrdinalIgnoreCase);
         var r = _doc.RenameProfile(name, newName);
-        if (!r.Ok) { if (r.Message != "Nom inchangé") Notifier.Error(r.Message ?? "Renommage impossible"); return; }
+        if (!r.Ok) { if (r.Message != Loc.T("Nom inchangé")) Notifier.Error(r.Message ?? Loc.T("Renommage impossible")); return; }
         if (wasEdited) { _profile = newName.Trim(); RefreshAll(); }
     }
 
@@ -893,17 +893,17 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void MoveProfile(string name, int delta)
     {
         var r = _doc.MoveProfile(name, delta);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Déplacement impossible"); return; }
-        Notifier.Success("Profil déplacé", "Annuler", () => _doc.Undo());
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Déplacement impossible")); return; }
+        Notifier.Success(Loc.T("Profil déplacé"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Duplique le profil.</summary>
     public void DuplicateProfile(string name)
     {
         var r = _doc.DuplicateProfile(name);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Duplication impossible"); return; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Duplication impossible")); return; }
         SwitchProfile(_doc.Config.Profiles[r.Index].Name);
-        Notifier.Success("Profil dupliqué");
+        Notifier.Success(Loc.T("Profil dupliqué"));
     }
 
     /// <summary>Supprime le profil sans confirmation ; annulable depuis le bandeau (AUDIT-3 2.2).</summary>
@@ -911,20 +911,20 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         var p = _doc.FindProfile(name);
         if (p == null) return System.Threading.Tasks.Task.CompletedTask;
-        if (_doc.Config.Profiles.Count <= 1) { Notifier.Info("Il faut garder au moins un profil"); return System.Threading.Tasks.Task.CompletedTask; }
+        if (_doc.Config.Profiles.Count <= 1) { Notifier.Info(Loc.T("Il faut garder au moins un profil")); return System.Threading.Tasks.Task.CompletedTask; }
         int n = p.Pages.Sum(pg => DeckDocument.AllButtons(pg.Buttons).Count());
         bool wasEdited = p.Name.Equals(_profile, StringComparison.OrdinalIgnoreCase);
         var r = _doc.DeleteProfile(name);
-        if (!r.Ok) { Notifier.Error(r.Message ?? "Suppression impossible"); return System.Threading.Tasks.Task.CompletedTask; }
+        if (!r.Ok) { Notifier.Error(r.Message ?? Loc.T("Suppression impossible")); return System.Threading.Tasks.Task.CompletedTask; }
         if (wasEdited) SwitchProfile(_doc.ActiveProfile.Name);
-        Notifier.Success(DeletedText("Profil", p.Name, n), "Annuler", () => _doc.Undo());
+        Notifier.Success(DeletedText(Loc.T("Profil"), p.Name, n), Loc.T("Annuler"), () => _doc.Undo());
         return System.Threading.Tasks.Task.CompletedTask;
     }
 
     /// <summary>Affiche ce profil sur le deck.</summary>
     public void SetActive(string name)
     {
-        if (_doc.SetActiveProfile(name)) Notifier.Success($"« {name} » est maintenant le profil affiché sur le deck");
+        if (_doc.SetActiveProfile(name)) Notifier.Success(Loc.F($"« {name} » est maintenant le profil affiché sur le deck"));
     }
 
     /// <summary>Associe le profil à un programme (choisi parmi les fenêtres ouvertes ou saisi).</summary>
@@ -933,13 +933,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var p = _doc.FindProfile(name);
         if (p == null) return;
         var running = string.Join(", ", _platform.Windows.OpenProcessNames().Take(8));
-        var app = await _shell.PromptAsync("Application associée",
-            "Nom du programme (ex. chrome). Le profil s'affiche seul quand il est au premier plan. Laisse vide pour retirer l'association."
-            + (running.Length > 0 ? $"\nOuverts en ce moment : {running}" : ""), p.AppMatch ?? "", "Enregistrer");
+        var app = await _shell.PromptAsync(Loc.T("Application associée"),
+            Loc.T("Nom du programme (ex. chrome). Le profil s'affiche seul quand il est au premier plan. Laisse vide pour retirer l'association.")
+            + (running.Length > 0 ? Loc.F($"\nOuverts en ce moment : {running}") : ""), p.AppMatch ?? "", Loc.T("Enregistrer"));
         if (app == null) return;
         var r = _doc.SetProfileApp(name, app);
-        if (!r.Ok) { if (r.Message != "Inchangé") Notifier.Error(r.Message ?? "Association impossible"); return; }
-        Notifier.Success(string.IsNullOrWhiteSpace(app) ? "Association retirée" : $"Profil associé à « {app.Trim()} »");
+        if (!r.Ok) { if (r.Message != Loc.T("Inchangé")) Notifier.Error(r.Message ?? Loc.T("Association impossible")); return; }
+        Notifier.Success(string.IsNullOrWhiteSpace(app) ? Loc.T("Association retirée") : Loc.F($"Profil associé à « {app.Trim()} »"));
     }
 
     /// <summary>Exporte le profil en .streamdak.</summary>
@@ -948,14 +948,14 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         var p = _doc.FindProfile(name);
         if (p == null) return;
         var safe = string.Concat(p.Name.Select(c => Array.IndexOf(System.IO.Path.GetInvalidFileNameChars(), c) >= 0 ? '_' : c));
-        var path = _shell.PickSaveFile("Exporter le profil", ProfilePackage.DialogFilter, safe + ProfilePackage.Extension);
+        var path = _shell.PickSaveFile(Loc.T("Exporter le profil"), ProfilePackage.DialogFilter, safe + ProfilePackage.Extension);
         if (path != null) TransferService.ExportProfile(p, path);
     }
 
     [RelayCommand]
     async System.Threading.Tasks.Task ImportProfile()
     {
-        var path = _shell.PickOpenFile("Importer un profil", ProfilePackage.DialogFilter);
+        var path = _shell.PickOpenFile(Loc.T("Importer un profil"), ProfilePackage.DialogFilter);
         if (path == null) return;
         var name = await TransferService.ImportProfileAsync(_shell, _doc, path);
         if (name != null) SwitchProfile(name);

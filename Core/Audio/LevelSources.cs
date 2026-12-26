@@ -36,8 +36,8 @@ public sealed class WindowsLevelSource : ILevelSource
         {
             lock (_gate)
                 return (_flow ?? _query.Flow) == AudioFlow.Capture
-                    ? "Niveau d'entrée Windows (pas le gain de la carte)"
-                    : "Volume Windows du périphérique (pas Sonar)";
+                    ? Loc.T("Niveau d'entrée Windows (pas le gain de la carte)")
+                    : Loc.T("Volume Windows du périphérique (pas Sonar)");
         }
     }
     /// <inheritdoc/>
@@ -54,7 +54,7 @@ public sealed class WindowsLevelSource : ILevelSource
         var device = _query.Resolve(_audio.Endpoints());
         _id = device.Id;
         _flow = device.Flow;
-        _title = (device.Flow == AudioFlow.Capture ? "Entrée · " : "Sortie · ") + Short(device.Name);   // une carte son a souvent une entrée et une sortie du même nom
+        _title = (device.Flow == AudioFlow.Capture ? Loc.T("Entrée · ") : Loc.T("Sortie · ")) + Short(device.Name);   // une carte son a souvent une entrée et une sortie du même nom
         return device.Id;
     }
 
@@ -90,7 +90,7 @@ public sealed class WindowsLevelSource : ILevelSource
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException or System.Runtime.InteropServices.COMException)
         {
-            problem = ex is System.Runtime.InteropServices.COMException ? "Périphérique audio injoignable" : ex.Message;
+            problem = ex is System.Runtime.InteropServices.COMException ? Loc.T("Périphérique audio injoignable") : ex.Message;
             return null;
         }
     }
@@ -139,9 +139,9 @@ public sealed class DiscordLevelSource : ILevelSource, IDisposable
     }
 
     /// <inheritdoc/>
-    public string Title => _input ? "Discord · Micro" : "Discord · Sortie";
+    public string Title => _input ? Loc.T("Discord · Micro") : Loc.T("Discord · Sortie");
     /// <inheritdoc/>
-    public string Controls => _input ? "Volume d'entrée de Discord (pas Windows)" : "Volume de sortie de Discord (pas Windows)";
+    public string Controls => _input ? Loc.T("Volume d'entrée de Discord (pas Windows)") : Loc.T("Volume de sortie de Discord (pas Windows)");
     /// <inheritdoc/>
     public string Icon => _input ? "Mic24" : "Headphones24";
     /// <inheritdoc/>
@@ -165,23 +165,23 @@ public sealed class DiscordLevelSource : ILevelSource, IDisposable
     {
         problem = "";
         var discord = _integrations.Find(Id);
-        if (discord == null) { problem = "Le connecteur Discord est indisponible"; return null; }
-        if (!_integrations.IsEnabled(Id)) { problem = "Active Discord dans Paramètres › Intégrations"; return null; }
+        if (discord == null) { problem = Loc.T("Le connecteur Discord est indisponible"); return null; }
+        if (!_integrations.IsEnabled(Id)) { problem = Loc.T("Active Discord dans Paramètres › Intégrations"); return null; }
         if (discord.State != ConnectionState.Connected)
         {
-            problem = discord.State == ConnectionState.Error && discord.Error != null ? discord.Error : "Connexion à Discord…";
+            problem = discord.State == ConnectionState.Error && discord.Error != null ? discord.Error : Loc.T("Connexion à Discord…");
             return null;
         }
         if (!int.TryParse(_integrations.GetValue($"{Id}.{(_input ? "input" : "output")}.volume"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var volume))
         {
-            problem = "Discord n'a pas encore donné ses réglages vocaux";
+            problem = Loc.T("Discord n'a pas encore donné ses réglages vocaux");
             return null;
         }
         bool? muted = _integrations.GetValue($"{Id}.{(_input ? "mute" : "deaf")}") is { } m ? m == "true" : null;
         return new LevelReading(Math.Clamp(volume, 0, 100), muted);
     }
 
-    IIntegration Connected() => _integrations.Find(Id) is { State: ConnectionState.Connected } discord ? discord : throw new InvalidOperationException("Discord n'est pas connecté");
+    IIntegration Connected() => _integrations.Find(Id) is { State: ConnectionState.Connected } discord ? discord : throw new InvalidOperationException(Loc.T("Discord n'est pas connecté"));
 
     /// <inheritdoc/>
     public Task SetLevelAsync(int percent) =>

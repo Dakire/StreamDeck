@@ -95,7 +95,7 @@ public partial class WebWidgetView : UserControl
         _openFailures = 0;
         if (shown) Unmount();   // la liste réutilise la vue pour une autre tuile : son cadre est rangé, celui de la nouvelle tuile est repris
         Attach();
-        if (shown && IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
+        if (shown && IsLoaded) FireAndForget.Run(MountAsync(), Loc.T("Ouverture d'une page web"));
     }
 
     void Attach()
@@ -129,7 +129,7 @@ public partial class WebWidgetView : UserControl
             {
                 Unmount();   // le cadre mort est libéré, un neuf prend sa place
                 Attach();
-                if (IsLoaded) FireAndForget.Run(MountAsync(), "Ouverture d'une page web");
+                if (IsLoaded) FireAndForget.Run(MountAsync(), Loc.T("Ouverture d'une page web"));
             }
             else Web?.CoreWebView2?.Reload();
         }
@@ -163,7 +163,7 @@ public partial class WebWidgetView : UserControl
     {
         if (_frame != null) return;
         Attach();
-        FireAndForget.Run(MountAsync(), "Ouverture d'une page web");   // une erreur imprévue est journalisée, jamais fatale
+        FireAndForget.Run(MountAsync(), Loc.T("Ouverture d'une page web"));   // une erreur imprévue est journalisée, jamais fatale
     }
 
     /// <summary>Affiche le cadre de la tuile : celui qui était rangé (page déjà chargée), sinon un nouveau qui charge la page.</summary>
@@ -208,10 +208,10 @@ public partial class WebWidgetView : UserControl
             frame.Dead = true;            // jamais ouvert : ni rechargé ni repris au retour, un cadre neuf le remplace
             if (ex is WebView2RuntimeNotFoundException)
             {
-                frame.Vm?.Fail("Le composant WebView2 de Microsoft est introuvable : installe-le depuis microsoft.com/edge/webview2, puis touche « Recharger ».");
+                frame.Vm?.Fail(Loc.T("Le composant WebView2 de Microsoft est introuvable : installe-le depuis microsoft.com/edge/webview2, puis touche « Recharger »."));
                 return;
             }
-            frame.Vm?.Fail("La page n'a pas pu s'ouvrir : nouvel essai automatique, ou touche « Recharger ».");
+            frame.Vm?.Fail(Loc.T("La page n'a pas pu s'ouvrir : nouvel essai automatique, ou touche « Recharger »."));
             if (ReferenceEquals(_frame, frame)) await RetryLaterAsync(frame, WebNotificationWatcher.OpenRetryDelay(++_openFailures));
         }
     }
@@ -242,9 +242,9 @@ public partial class WebWidgetView : UserControl
         settings.IsGeneralAutofillEnabled = false;
         settings.IsPasswordAutosaveEnabled = false;
         settings.AreDefaultScriptDialogsEnabled = false;    // alert, confirm, prompt : dans le dialogue du deck, jamais une fenêtre (AUDIT-3 7.1)
-        core.ScriptDialogOpening += (_, a) => FireAndForget.Run(OnScriptDialogAsync(frame, a), "boîte de la page web");
-        core.LaunchingExternalUriScheme += (_, a) => FireAndForget.Run(OnExternalSchemeAsync(frame, a), "lien vers un programme");
-        core.BasicAuthenticationRequested += (_, a) => FireAndForget.Run(OnBasicAuthenticationAsync(frame, a), "identifiants de la page web");
+        core.ScriptDialogOpening += (_, a) => FireAndForget.Run(OnScriptDialogAsync(frame, a), Loc.T("boîte de la page web"));
+        core.LaunchingExternalUriScheme += (_, a) => FireAndForget.Run(OnExternalSchemeAsync(frame, a), Loc.T("lien vers un programme"));
+        core.BasicAuthenticationRequested += (_, a) => FireAndForget.Run(OnBasicAuthenticationAsync(frame, a), Loc.T("identifiants de la page web"));
         core.FrameNavigationStarting += (_, a) =>
         {
             // Cadres internes (iframes) : même filtre que le cadre principal (AUDIT-3 7.3)
@@ -285,13 +285,13 @@ public partial class WebWidgetView : UserControl
             if (a.ProcessFailedKind is not (CoreWebView2ProcessFailedKind.BrowserProcessExited or CoreWebView2ProcessFailedKind.RenderProcessExited
                 or CoreWebView2ProcessFailedKind.RenderProcessUnresponsive or CoreWebView2ProcessFailedKind.FrameRenderProcessExited)) return;
             if (a.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited) frame.Dead = true;
-            frame.Vm?.Fail("La page a cessé de répondre : touche « Recharger ».");
+            frame.Vm?.Fail(Loc.T("La page a cessé de répondre : touche « Recharger »."));
         };
         core.NavigationCompleted += (_, a) =>
         {
             Log.Info($"Widget page web : chargement terminé succès={a.IsSuccess} erreur={a.WebErrorStatus} http={a.HttpStatusCode}");
             if (a.IsSuccess) frame.Vm?.Recover();
-            else if (a.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) frame.Vm?.Fail("La page n'a pas pu être chargée : vérifie l'adresse et la connexion.");
+            else if (a.WebErrorStatus != CoreWebView2WebErrorStatus.OperationCanceled) frame.Vm?.Fail(Loc.T("La page n'a pas pu être chargée : vérifie l'adresse et la connexion."));
         };
     }
 
@@ -314,15 +314,15 @@ public partial class WebWidgetView : UserControl
             switch (a.Kind)
             {
                 case CoreWebView2ScriptDialogKind.Alert:
-                    await show(DeckDialogViewModel.Information($"Message de {host}", message));
+                    await show(DeckDialogViewModel.Information(Loc.F($"Message de {host}"), message));
                     a.Accept();
                     break;
                 case CoreWebView2ScriptDialogKind.Confirm:
                 case CoreWebView2ScriptDialogKind.Beforeunload:
-                    if (await show(DeckDialogViewModel.Confirmation($"{host} demande", message, "OK", danger: false)) != null) a.Accept();
+                    if (await show(DeckDialogViewModel.Confirmation(Loc.F($"{host} demande"), message, "OK", danger: false)) != null) a.Accept();
                     break;
                 case CoreWebView2ScriptDialogKind.Prompt:
-                    if (await show(DeckDialogViewModel.Input($"{host} demande", message, a.DefaultText ?? "", "OK", allowEmpty: true)) is { } text)
+                    if (await show(DeckDialogViewModel.Input(Loc.F($"{host} demande"), message, a.DefaultText ?? "", "OK", allowEmpty: true)) is { } text)
                     {
                         a.ResultText = text;
                         a.Accept();
@@ -351,7 +351,7 @@ public partial class WebWidgetView : UserControl
         if (!WebPagePolicy.MayLaunch(target, a.InitiatingOrigin, frame.Source, out var app) || frame.Vm is not { DialogRequested: { } show } vm)
         {
             Log.Info($"Widget page web : lien vers un programme ({target.Scheme}:) depuis {HostOf(a.InitiatingOrigin)} refusé");
-            Notifier.Info("Ce lien ouvre un programme : refusé dans le deck");
+            Notifier.Info(Loc.T("Ce lien ouvre un programme : refusé dans le deck"));
             return;
         }
         var deferral = a.GetDeferral();
@@ -360,7 +360,7 @@ public partial class WebWidgetView : UserControl
             var key = frame.Source.Host + "|" + target.Scheme;
             if (!ConfirmedApps.Contains(key))
             {
-                if (await show(DeckDialogViewModel.Confirmation($"Ouvrir {app} ?", $"{frame.Source.Host} veut ouvrir {app}.", $"Ouvrir {app}", danger: false)) == null) return;
+                if (await show(DeckDialogViewModel.Confirmation(Loc.F($"Ouvrir {app} ?"), Loc.F($"{frame.Source.Host} veut ouvrir {app}."), Loc.F($"Ouvrir {app}"), danger: false)) == null) return;
                 ConfirmedApps.Add(key);
             }
             Log.Info($"Widget page web : {app} ouvert depuis {frame.Source.Host}");
@@ -388,7 +388,7 @@ public partial class WebWidgetView : UserControl
                 return;
             }
             var host = HostOf(a.Uri);
-            var box = DeckDialogViewModel.Credentials($"Connexion à {host}", string.IsNullOrWhiteSpace(a.Challenge) ? "Ce site demande un identifiant." : $"Ce site demande un identifiant ({a.Challenge}).");
+            var box = DeckDialogViewModel.Credentials(Loc.F($"Connexion à {host}"), string.IsNullOrWhiteSpace(a.Challenge) ? Loc.T("Ce site demande un identifiant.") : Loc.F($"Ce site demande un identifiant ({a.Challenge})."));
             if (await show(box) is { } user)
             {
                 a.Response.UserName = user;

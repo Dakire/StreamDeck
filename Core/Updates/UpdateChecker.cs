@@ -40,10 +40,10 @@ public sealed class UpdateChecker
     /// </summary>
     public async Task<UpdateCheck> CheckAsync(SemVer current, UpdateSettings settings, UpdateState state, CancellationToken cancellation)
     {
-        if (settings.Repository is not { } repo) return new UpdateCheck(UpdateStatus.Disabled, null, "Aucun dépôt de mises à jour n'est configuré (update.json : owner, repo).");
+        if (settings.Repository is not { } repo) return new UpdateCheck(UpdateStatus.Disabled, null, Loc.T("Aucun dépôt de mises à jour n'est configuré (update.json : owner, repo)."));
         var now = _utcNow();
         if (state.NextAllowedUtc is { } wait && wait > now)
-            return new UpdateCheck(UpdateStatus.Error, null, $"La limite de requêtes de GitHub est atteinte : réessaie vers {wait.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}.");
+            return new UpdateCheck(UpdateStatus.Error, null, Loc.F($"La limite de requêtes de GitHub est atteinte : réessaie vers {wait.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}."));
 
         string channel = settings.Beta ? "beta" : "stable", repoName = $"{repo.Owner}/{repo.Repo}".ToLowerInvariant();
         bool sameRequest = state.ETag != null && state.ETagChannel == channel && state.ETagRepo == repoName && state.CachedBody != null;
@@ -68,16 +68,16 @@ public sealed class UpdateChecker
             {
                 state.LastCheckUtc = now;
                 state.ETag = state.CachedBody = null;
-                return new UpdateCheck(UpdateStatus.UpToDate, null, "Aucune version publiée pour l'instant.");
+                return new UpdateCheck(UpdateStatus.UpToDate, null, Loc.T("Aucune version publiée pour l'instant."));
             }
             if (response.StatusCode is HttpStatusCode.Forbidden or HttpStatusCode.TooManyRequests)
             {
                 var until = RateLimitReset(response, now);
                 state.NextAllowedUtc = until;
-                return new UpdateCheck(UpdateStatus.Error, null, $"La limite de requêtes de GitHub est atteinte : réessaie vers {until.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}.");
+                return new UpdateCheck(UpdateStatus.Error, null, Loc.F($"La limite de requêtes de GitHub est atteinte : réessaie vers {until.ToLocalTime().ToString("HH:mm", CultureInfo.CurrentCulture)}."));
             }
             if (!response.IsSuccessStatusCode)
-                return new UpdateCheck(UpdateStatus.Error, null, $"GitHub a répondu {(int)response.StatusCode} : réessaie plus tard.");
+                return new UpdateCheck(UpdateStatus.Error, null, Loc.F($"GitHub a répondu {(int)response.StatusCode} : réessaie plus tard."));
 
             var body = await ReadBoundedAsync(response, timeout.Token);
             var result = Evaluate(current, settings, repo, body, fromCache: false);
@@ -90,30 +90,30 @@ public sealed class UpdateChecker
         }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            return new UpdateCheck(UpdateStatus.Error, null, "GitHub ne répond pas (délai dépassé) : vérifie ta connexion.");
+            return new UpdateCheck(UpdateStatus.Error, null, Loc.T("GitHub ne répond pas (délai dépassé) : vérifie ta connexion."));
         }
         catch (HttpRequestException ex)
         {
             Log.Warn($"Mises à jour : réseau indisponible ({ex.Message})");
-            return new UpdateCheck(UpdateStatus.Error, null, "Impossible de joindre GitHub : vérifie ta connexion.");
+            return new UpdateCheck(UpdateStatus.Error, null, Loc.T("Impossible de joindre GitHub : vérifie ta connexion."));
         }
         catch (Exception ex) when (ex is JsonException or InvalidOperationException or FormatException or IOException)
         {
             Log.Warn($"Mises à jour : réponse illisible ({ex.Message})");
-            return new UpdateCheck(UpdateStatus.Error, null, "La réponse de GitHub est illisible.");
+            return new UpdateCheck(UpdateStatus.Error, null, Loc.T("La réponse de GitHub est illisible."));
         }
     }
 
     static UpdateCheck Evaluate(SemVer current, UpdateSettings settings, UpdateRepo repo, string body, bool fromCache)
     {
         var release = GitHubReleases.Newest(JsonNode.Parse(body), repo, settings.Beta);
-        if (release == null) return new UpdateCheck(UpdateStatus.UpToDate, null, "Aucune version publiée pour l'instant.", fromCache);
+        if (release == null) return new UpdateCheck(UpdateStatus.UpToDate, null, Loc.T("Aucune version publiée pour l'instant."), fromCache);
         return release.Version > current ? new UpdateCheck(UpdateStatus.Available, release, null, fromCache) : new UpdateCheck(UpdateStatus.UpToDate, release, null, fromCache);
     }
 
     static async Task<string> ReadBoundedAsync(HttpResponseMessage response, CancellationToken cancellation)
     {
-        if (response.Content.Headers.ContentLength > GitHubReleases.MaxResponseBytes) throw new InvalidOperationException("Réponse trop volumineuse");
+        if (response.Content.Headers.ContentLength > GitHubReleases.MaxResponseBytes) throw new InvalidOperationException(Loc.T("Réponse trop volumineuse"));
         await using var stream = await response.Content.ReadAsStreamAsync(cancellation);
         using var buffer = new MemoryStream();
         var chunk = new byte[16 * 1024];
@@ -121,7 +121,7 @@ public sealed class UpdateChecker
         while ((read = await stream.ReadAsync(chunk, cancellation)) > 0)
         {
             buffer.Write(chunk, 0, read);
-            if (buffer.Length > GitHubReleases.MaxResponseBytes) throw new InvalidOperationException("Réponse trop volumineuse");
+            if (buffer.Length > GitHubReleases.MaxResponseBytes) throw new InvalidOperationException(Loc.T("Réponse trop volumineuse"));
         }
         return Encoding.UTF8.GetString(buffer.GetBuffer(), 0, (int)buffer.Length);
     }

@@ -13,7 +13,7 @@ public sealed class MediaAction : BackgroundActionHandler
     protected override void Run(DeckAction action, StepContext context)
     {
         if (!ActionValidator.MediaKeys.Contains(action.Value.ToLowerInvariant()))
-            throw new ArgumentException($"Touche média inconnue : « {action.Value} »");
+            throw new ArgumentException(Loc.F($"Touche média inconnue : « {action.Value} »"));
         context.Services.Platform.Keyboard.SendHotkey(action.Value);
     }
 }

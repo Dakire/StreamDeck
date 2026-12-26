@@ -49,35 +49,35 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
     public override string Icon => "TableSimple24";
     /// <inheritdoc/>
     public override string Help =>
-        "1) Console Google Cloud : crée un projet, active les API Google Sheets, Docs et Calendar. 2) Écran de consentement : type « Externe », puis passe le projet en « Production » (sinon Google invalide la connexion tous les 7 jours). 3) Identifiants : crée un ID client « Application de bureau », copie son identifiant et son secret ici. 4) Clique sur « Se connecter à Google » et accepte l'écran « application non vérifiée » (Paramètres avancés › Accéder à…).";
+        Loc.T("1) Console Google Cloud : crée un projet, active les API Google Sheets, Docs et Calendar. 2) Écran de consentement : type « Externe », puis passe le projet en « Production » (sinon Google invalide la connexion tous les 7 jours). 3) Identifiants : crée un ID client « Application de bureau », copie son identifiant et son secret ici. 4) Clique sur « Se connecter à Google » et accepte l'écran « application non vérifiée » (Paramètres avancés › Accéder à…).");
     /// <inheritdoc/>
     protected override string DefaultBaseUrl => "https://www.googleapis.com";
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("clientid", "ID client OAuth", SettingKind.Text, null, "Se termine par .apps.googleusercontent.com."),
-        new SettingField("clientsecret", "Secret client", SettingKind.Secret, null, "Celui de l'ID client « Application de bureau »."),
-        new SettingField("token", "Autorisation", SettingKind.Secret, null, "Remplie par le bouton « Se connecter à Google »."),
-        new SettingField("spreadsheet", "Feuille de calcul", SettingKind.Text, null, "Identifiant du tableur (la partie longue de son adresse, entre /d/ et /edit)."),
-        new SettingField("range", "Plage d'ajout", SettingKind.Text, "A:A", "Où ajouter les lignes ; avec le nom de l'onglet si besoin (Feuille 1!A:C)."),
-        new SettingField("document", "Document", SettingKind.Text, null, "Identifiant du document Google Docs (entre /d/ et /edit)."),
+        new SettingField("clientid", Loc.T("ID client OAuth"), SettingKind.Text, null, Loc.T("Se termine par .apps.googleusercontent.com.")),
+        new SettingField("clientsecret", Loc.T("Secret client"), SettingKind.Secret, null, Loc.T("Celui de l'ID client « Application de bureau ».")),
+        new SettingField("token", Loc.T("Autorisation"), SettingKind.Secret, null, Loc.T("Remplie par le bouton « Se connecter à Google ».")),
+        new SettingField("spreadsheet", Loc.T("Feuille de calcul"), SettingKind.Text, null, Loc.T("Identifiant du tableur (la partie longue de son adresse, entre /d/ et /edit).")),
+        new SettingField("range", Loc.T("Plage d'ajout"), SettingKind.Text, "A:A", Loc.T("Où ajouter les lignes ; avec le nom de l'onglet si besoin (Feuille 1!A:C).")),
+        new SettingField("document", Loc.T("Document"), SettingKind.Text, null, Loc.T("Identifiant du document Google Docs (entre /d/ et /edit).")),
     };
 
     /// <inheritdoc/>
-    public string PairLabel => "Se connecter à Google";
+    public string PairLabel => Loc.T("Se connecter à Google");
     /// <inheritdoc/>
-    public string PairHelp => "Renseigne l'ID client et le secret, puis clique : ton navigateur s'ouvre pour autoriser StreamDak (3 minutes).";
+    public string PairHelp => Loc.T("Renseigne l'ID client et le secret, puis clique : ton navigateur s'ouvre pour autoriser StreamDak (3 minutes).");
     /// <inheritdoc/>
     public string PairedSecretField => "token";
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("sheet-append", "Ajouter une ligne (Sheets)", "Ajoute une ligne au tableur ; {date}, {time} et {datetime} sont remplacés.", "valeurs séparées par « ; » (Café;{datetime})", true, null, "TableSimple24", "#107C41"),
-        new IntegrationCommand("sheet-set", "Écrire une cellule (Sheets)", "Écrit une valeur dans une cellule.", "« cellule=valeur » (B2=Terminé)", true, null, "TableEdit24", "#107C41"),
-        new IntegrationCommand("doc-append", "Ajouter du texte (Docs)", "Ajoute un paragraphe à la fin du document ; {date}, {time} et {datetime} sont remplacés.", "le texte", true, null, "DocumentEdit24", "#185ABD"),
-        new IntegrationCommand("calendar-add", "Événement (Agenda)", "Crée un événement en langage naturel dans l'agenda principal.", "« Dentiste demain à 15h »", true, null, "CalendarAdd24", "#1A73E8"),
+        new IntegrationCommand("sheet-append", Loc.T("Ajouter une ligne (Sheets)"), Loc.T("Ajoute une ligne au tableur ; {date}, {time} et {datetime} sont remplacés."), Loc.T("valeurs séparées par « ; » (Café;{datetime})"), true, null, "TableSimple24", "#107C41"),
+        new IntegrationCommand("sheet-set", Loc.T("Écrire une cellule (Sheets)"), Loc.T("Écrit une valeur dans une cellule."), Loc.T("« cellule=valeur » (B2=Terminé)"), true, null, "TableEdit24", "#107C41"),
+        new IntegrationCommand("doc-append", Loc.T("Ajouter du texte (Docs)"), Loc.T("Ajoute un paragraphe à la fin du document ; {date}, {time} et {datetime} sont remplacés."), Loc.T("le texte"), true, null, "DocumentEdit24", "#185ABD"),
+        new IntegrationCommand("calendar-add", Loc.T("Événement (Agenda)"), Loc.T("Crée un événement en langage naturel dans l'agenda principal."), Loc.T("« Dentiste demain à 15h »"), true, null, "CalendarAdd24", "#1A73E8"),
     };
 
     /// <inheritdoc/>
@@ -98,7 +98,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
         _spreadsheet = settings.Get("spreadsheet");
         _range = settings.Get("range", "A:A");
         _document = settings.Get("document");
-        if (_clientId.Length == 0 || _clientSecret.Length == 0) throw new InvalidOperationException("Renseigne l'ID client et le secret de ton projet Google Cloud");
+        if (_clientId.Length == 0 || _clientSecret.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne l'ID client et le secret de ton projet Google Cloud"));
         _accessToken = "";
         _accessExpiry = DateTime.MinValue;
         await EnsureAccessTokenAsync(cancellation);   // vérifie que l'autorisation est encore valable
@@ -191,7 +191,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             {
                 ["client_id"] = _clientId, ["client_secret"] = _clientSecret, ["refresh_token"] = Token, ["grant_type"] = "refresh_token",
             }, cancellation);
-            _accessToken = reply["access_token"]?.ToString() ?? throw new InvalidOperationException("Google n'a pas renvoyé de jeton d'accès");
+            _accessToken = reply["access_token"]?.ToString() ?? throw new InvalidOperationException(Loc.T("Google n'a pas renvoyé de jeton d'accès"));
             _accessExpiry = DateTime.UtcNow.AddSeconds(reply["expires_in"]?.GetValue<int>() ?? 3600);
         }
         finally { _refresh.Release(); }
@@ -203,8 +203,8 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
         using var http = new HttpClient { Timeout = TokenTimeout };
         HttpResponseMessage response;
         try { response = await http.PostAsync(url, new FormUrlEncodedContent(form), cancellation); }
-        catch (HttpRequestException ex) { throw new InvalidOperationException($"Google est injoignable : {ex.Message}", ex); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException("Google ne répond pas (délai dépassé)"); }
+        catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.F($"Google est injoignable : {ex.Message}"), ex); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Google ne répond pas (délai dépassé)")); }
         using (response)
         {
             var text = await response.Content.ReadAsStringAsync(cancellation);
@@ -214,9 +214,9 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             var error = json?["error"]?.ToString();
             throw new InvalidOperationException(error switch
             {
-                "invalid_grant" => "L'autorisation Google a expiré ou été révoquée : clique de nouveau sur « Se connecter à Google » (un projet resté en mode Test l'invalide au bout de 7 jours)",
-                "invalid_client" => "Google refuse l'ID client ou le secret : vérifie-les dans la console Google Cloud",
-                _ => $"Google : {json?["error_description"] ?? error ?? ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)}",
+                "invalid_grant" => Loc.T("L'autorisation Google a expiré ou été révoquée : clique de nouveau sur « Se connecter à Google » (un projet resté en mode Test l'invalide au bout de 7 jours)"),
+                "invalid_client" => Loc.T("Google refuse l'ID client ou le secret : vérifie-les dans la console Google Cloud"),
+                _ => Loc.F($"Google : {json?["error_description"] ?? error ?? ((int)response.StatusCode).ToString(CultureInfo.InvariantCulture)}"),
             });
         }
     }
@@ -226,7 +226,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
     {
         var clientId = settings.Get("clientid");
         var secret = settings.Secret("clientsecret");
-        if (clientId.Length == 0 || secret.Length == 0) throw new InvalidOperationException("Renseigne d'abord l'ID client et le secret de ton projet Google Cloud");
+        if (clientId.Length == 0 || secret.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne d'abord l'ID client et le secret de ton projet Google Cloud"));
         _apiUrl = settings.GetLocalOverride("apiurl", "").TrimEnd('/');
 
         var verifier = Base64Url(RandomNumberGenerator.GetBytes(48));
@@ -249,7 +249,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
         try { await OpenBrowser(url); code = await waiting; }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
-            throw new InvalidOperationException("Aucune réponse de Google dans les 3 minutes : réessaie et accepte l'autorisation dans le navigateur");
+            throw new InvalidOperationException(Loc.T("Aucune réponse de Google dans les 3 minutes : réessaie et accepte l'autorisation dans le navigateur"));
         }
 
         var reply = await PostFormAsync(TokenUrl(), new Dictionary<string, string>
@@ -258,7 +258,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             ["grant_type"] = "authorization_code", ["code_verifier"] = verifier,
         }, cancellation);
         return reply["refresh_token"]?.ToString()
-            ?? throw new InvalidOperationException("Google n'a pas renvoyé d'autorisation durable : révoque l'accès de StreamDak sur myaccount.google.com/permissions puis recommence");
+            ?? throw new InvalidOperationException(Loc.T("Google n'a pas renvoyé d'autorisation durable : révoque l'accès de StreamDak sur myaccount.google.com/permissions puis recommence"));
     }
 
     static HttpListener StartLoopback(out int port)
@@ -285,15 +285,15 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             string? code = query["code"], error = query["error"];
             bool valid = query["state"] == state && (code != null || error != null);
             var page = valid
-                ? (error == null ? "StreamDak est connecté à Google. Tu peux fermer cet onglet." : "Connexion refusée. Tu peux fermer cet onglet.")
-                : "Requête ignorée.";
+                ? (error == null ? Loc.T("StreamDak est connecté à Google. Tu peux fermer cet onglet.") : Loc.T("Connexion refusée. Tu peux fermer cet onglet."))
+                : Loc.T("Requête ignorée.");
             var bytes = Encoding.UTF8.GetBytes($"<!doctype html><meta charset=\"utf-8\"><title>StreamDak</title><p style=\"font:16px Segoe UI\">{WebUtility.HtmlEncode(page)}</p>");
             context.Response.ContentType = "text/html; charset=utf-8";
             context.Response.ContentLength64 = bytes.Length;
             await context.Response.OutputStream.WriteAsync(bytes, cancellation);
             context.Response.Close();
             if (!valid) continue;   // un autre programme a frappé à la porte (mauvais « state ») : on continue d'attendre
-            if (error != null) throw new InvalidOperationException(error == "access_denied" ? "Tu as refusé l'autorisation dans le navigateur" : $"Google : {error}");
+            if (error != null) throw new InvalidOperationException(error == "access_denied" ? Loc.T("Tu as refusé l'autorisation dans le navigateur") : Loc.F($"Google : {error}"));
             return code!;
         }
     }
@@ -316,24 +316,24 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
         {
             case "sheet-append":
             {
-                var cells = Expand(RequireArgument(argument, "les valeurs séparées par « ; »"), Now()).Split(';', StringSplitOptions.TrimEntries);
-                var id = Need(_spreadsheet, "la feuille de calcul");
+                var cells = Expand(RequireArgument(argument, Loc.T("les valeurs séparées par « ; »")), Now()).Split(';', StringSplitOptions.TrimEntries);
+                var id = Need(_spreadsheet, Loc.T("la feuille de calcul"));
                 var url = $"{Sheets()}/v4/spreadsheets/{Uri.EscapeDataString(id)}/values/{Uri.EscapeDataString(_range)}:append?valueInputOption=USER_ENTERED&insertDataOption=INSERT_ROWS";
                 await SendAsync(HttpMethod.Post, url, new JsonObject { ["values"] = new JsonArray(new JsonArray(cells.Select(c => (JsonNode?)JsonValue.Create(c)).ToArray())) }, cancellation);
-                return $"Ligne ajoutée ({cells.Length} cellule{(cells.Length > 1 ? "s" : "")})";
+                return Loc.F($"Ligne ajoutée ({cells.Length} cellule{(cells.Length > 1 ? "s" : "")})");
             }
             case "sheet-set":
             {
-                var (cell, value) = SplitPair(argument, "cellule=valeur");
-                var id = Need(_spreadsheet, "la feuille de calcul");
+                var (cell, value) = SplitPair(argument, Loc.T("cellule=valeur"));
+                var id = Need(_spreadsheet, Loc.T("la feuille de calcul"));
                 var url = $"{Sheets()}/v4/spreadsheets/{Uri.EscapeDataString(id)}/values/{Uri.EscapeDataString(cell)}?valueInputOption=USER_ENTERED";
                 await SendAsync(HttpMethod.Put, url, new JsonObject { ["values"] = new JsonArray(new JsonArray(JsonValue.Create(Expand(value, Now())))) }, cancellation);
                 return $"{cell} = {value}";
             }
             case "doc-append":
             {
-                var text = Expand(RequireArgument(argument, "le texte"), Now());
-                var id = Need(_document, "le document");
+                var text = Expand(RequireArgument(argument, Loc.T("le texte")), Now());
+                var id = Need(_document, Loc.T("le document"));
                 var body = new JsonObject
                 {
                     ["requests"] = new JsonArray(new JsonObject
@@ -342,18 +342,18 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
                     }),
                 };
                 await SendAsync(HttpMethod.Post, $"{Docs()}/v1/documents/{Uri.EscapeDataString(id)}:batchUpdate", body, cancellation);
-                return "Texte ajouté au document";
+                return Loc.T("Texte ajouté au document");
             }
             case "calendar-add":
             {
-                var text = RequireArgument(argument, "l'événement");
+                var text = RequireArgument(argument, Loc.T("l'événement"));
                 var created = await SendAsync(HttpMethod.Post, $"{Calendar()}/calendars/primary/events/quickAdd?text={Uri.EscapeDataString(text)}", null, cancellation);
-                return $"Événement créé : {created["summary"] ?? text}";
+                return Loc.F($"Événement créé : {created["summary"] ?? text}");
             }
-            default: throw new ArgumentException($"Commande Google inconnue : « {command} »");
+            default: throw new ArgumentException(Loc.F($"Commande Google inconnue : « {command} »"));
         }
     }
 
     static string Need(string value, string what) =>
-        value.Length > 0 ? value : throw new InvalidOperationException($"Renseigne {what} dans les réglages Google Workspace");
+        value.Length > 0 ? value : throw new InvalidOperationException(Loc.F($"Renseigne {what} dans les réglages Google Workspace"));
 }

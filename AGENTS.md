@@ -52,7 +52,8 @@ Ajouter ou adapter un test pour tout changement de logique (`Core/`, `Services/`
 ## Style de code
 
 - C# moderne (file-scoped namespaces, `record`, pattern matching), indentation 4 espaces.
-- Textes de l'interface et commentaires en français, identifiants en anglais.
+- Textes de l'interface et commentaires en français, identifiants en anglais. Tout texte affiché passe par `Loc.T` / `Loc.F` / `{l:Tr '…'}` et reçoit sa traduction
+  dans chaque `Core/Languages/<code>.json` (ADR 0047) ; ne jamais comparer un texte affiché à un texte en dur.
 - Changements ciblés : ne pas reformater ni renommer en dehors du sujet de la tâche.
 
 ## Direction UI en cours

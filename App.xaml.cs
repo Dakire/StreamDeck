@@ -38,6 +38,9 @@ public partial class App : Application
         if (!TakeSingleInstance(options)) { Shutdown(); return; }
         try
         {
+            // Avant tout le reste : catalogues et textes fixes sont lus une seule fois (ADR 0047)
+            Loc.Use(Loc.Choose(Environment.GetEnvironmentVariable(Loc.Variable), ConfigStore.PeekLanguage(), System.Globalization.CultureInfo.CurrentUICulture));
+            System.Globalization.CultureInfo.CurrentCulture = System.Globalization.CultureInfo.DefaultThreadCurrentCulture = Loc.Culture;
             _services = AppHost.Build(options);   // configuration, thème et sauvegarde automatique avant la création des fenêtres
             base.OnStartup(e);
             // Fenêtre créée ici plutôt que par StartupUri : StartupUri s'appliquerait aussi dans l'hôte de tests
@@ -124,13 +127,13 @@ public partial class App : Application
 
     /// <summary>Message humain d'un échec au démarrage : ce qui s'est passé, où regarder, quoi faire (pas de message technique brut, AUDIT-3 4.1).</summary>
     internal static string StartupFailureMessage(string configDir, bool reportWritten) =>
-        "StreamDak n'a pas pu démarrer.\n\n"
-        + (reportWritten ? $"Un rapport sans secret a été enregistré dans {CrashReport.DirectoryIn(configDir)}, " : "")
-        + $"le détail est dans streamdak.log ({configDir}).\n\n"
-        + "Relance StreamDak. Si l'erreur revient, restaure une sauvegarde de config.json (dossier backups) ou joins ces fichiers à ton signalement.";
+        Loc.T("StreamDak n'a pas pu démarrer.\n\n")
+        + (reportWritten ? Loc.F($"Un rapport sans secret a été enregistré dans {CrashReport.DirectoryIn(configDir)}, ") : "")
+        + Loc.F($"le détail est dans streamdak.log ({configDir}).\n\n")
+        + Loc.T("Relance StreamDak. Si l'erreur revient, restaure une sauvegarde de config.json (dossier backups) ou joins ces fichiers à ton signalement.");
 
     /// <summary>Message humain d'une erreur inattendue de l'interface : le deck continue, le détail est dans le journal (AUDIT-3 4.1).</summary>
-    internal const string UnexpectedErrorMessage = "Une erreur inattendue s'est produite, le deck continue de fonctionner. Le détail est dans Paramètres › Diagnostic.";
+    internal static string UnexpectedErrorMessage => Loc.T("Une erreur inattendue s'est produite, le deck continue de fonctionner. Le détail est dans Paramètres › Diagnostic.");
 
     /// <summary>
     /// Plantage fatal (exception hors du thread d'interface) : journal vidé, rapport local écrit, et dernière tentative d'enregistrer la modification
@@ -156,8 +159,8 @@ public partial class App : Application
         {
             if (CrashReport.LatestUnread(ConfigStore.Dir) is not { } report) return;
             var read = CrashReport.MarkRead(ConfigStore.Dir, report);
-            Notifier.Post(new Notice("StreamDak s'est arrêté brutalement lors de la dernière session. Un rapport sans secret a été enregistré.", NoticeKind.Warning,
-                "Voir le rapport", () => OpenInExplorer(read)));
+            Notifier.Post(new Notice(Loc.T("StreamDak s'est arrêté brutalement lors de la dernière session. Un rapport sans secret a été enregistré."), NoticeKind.Warning,
+                Loc.T("Voir le rapport"), () => OpenInExplorer(read)));
         }
         catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { Log.Warn("Rapport de plantage illisible : " + ex.Message); }
     }
@@ -165,7 +168,7 @@ public partial class App : Application
     static void OpenInExplorer(string file)
     {
         try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("explorer.exe", $"/select,\"{file}\"") { UseShellExecute = true }); }
-        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Notifier.Error("Impossible d'ouvrir le dossier du rapport"); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or InvalidOperationException) { Notifier.Error(Loc.T("Impossible d'ouvrir le dossier du rapport")); }
     }
 
     /// <summary>Une erreur d'interface ne doit pas faire perdre le deck : on la consigne et on continue.</summary>
@@ -179,7 +182,7 @@ public partial class App : Application
             if (ShouldNotify(e.Exception.GetType().FullName + e.Exception.Message, Environment.TickCount64))
             {
                 var windows = _services?.GetService<IAppWindows>();
-                Notifier.Post(new Notice(UnexpectedErrorMessage, NoticeKind.Error, windows == null ? null : "Diagnostic", windows == null ? null : () => windows.OpenSettings("diagnostic")));
+                Notifier.Post(new Notice(UnexpectedErrorMessage, NoticeKind.Error, windows == null ? null : Loc.T("Diagnostic"), windows == null ? null : () => windows.OpenSettings("diagnostic")));
             }
         }
         catch (Exception ex)

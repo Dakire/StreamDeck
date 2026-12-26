@@ -40,7 +40,7 @@ public static class LevelShapes
     /// <summary>Formes dans l'ordre de l'éditeur.</summary>
     public static readonly IReadOnlyList<(LevelShape Shape, string Label)> All = new[]
     {
-        (LevelShape.Wheel, "Roue"), (LevelShape.VerticalSlider, "Curseur vertical"), (LevelShape.HorizontalSlider, "Curseur horizontal"),
+        (LevelShape.Wheel, Loc.T("Roue")), (LevelShape.VerticalSlider, Loc.T("Curseur vertical")), (LevelShape.HorizontalSlider, Loc.T("Curseur horizontal")),
     };
 }
 
@@ -168,7 +168,7 @@ public sealed class LevelSender
             }
             try { await _send(next); }
             // Un délai dépassé arrive en annulation : c'est un échec comme un autre, pas la fin silencieuse de la boucle (IsBusy resterait vrai pour toujours)
-            catch (OperationCanceledException) { _failed(new TimeoutException("Le périphérique audio ne répond pas")); }
+            catch (OperationCanceledException) { _failed(new TimeoutException(Loc.T("Le périphérique audio ne répond pas"))); }
             catch (Exception ex) { _failed(ex); }
             try { await _delay(MinInterval); }
             catch (Exception ex) { _failed(ex); lock (_gate) _running = false; return; }
@@ -262,7 +262,7 @@ public static class LevelOptions
     public const string DefaultMixer = "sonar:game,sonar:chatRender,sonar:media,sonar:aux,sonar:chatCapture";
 
     /// <summary>Cibles Discord : (nom, libellé).</summary>
-    public static readonly IReadOnlyList<(string Target, string Label)> DiscordTargets = new[] { ("input", "Micro"), ("output", "Sortie") };
+    public static readonly IReadOnlyList<(string Target, string Label)> DiscordTargets = new[] { ("input", Loc.T("Micro")), ("output", Loc.T("Sortie")) };
 
     /// <summary>Icône Fluent d'un canal Sonar.</summary>
     public static string ChannelIcon(string channel) => channel.ToLowerInvariant() switch
@@ -284,18 +284,18 @@ public static class LevelOptions
     /// Identifiants stables (<c>sonar.slider.game</c>…).
     /// </summary>
     public static IReadOnlyList<CatalogAction> SonarSliderEntries() =>
-        SonarChannels.Select(c => new CatalogAction($"sonar.slider.{c.Channel}", "Sonar", $"Curseur : {c.Label}",
-                $"Curseur vertical tactile du canal Sonar « {c.Label} » : glisser pour régler le volume, toucher l'icône pour couper.", ChannelIcon(c.Channel), "#2563EB",
-                Array.Empty<DeckAction>(), null, false, $"sonar curseur slider volume {c.Label}", $"Sonar {c.Label}", WidgetTypes.Level, null,
+        SonarChannels.Select(c => new CatalogAction($"sonar.slider.{c.Channel}", "Sonar", Loc.F($"Curseur : {c.Label}"),
+                Loc.F($"Curseur vertical tactile du canal Sonar « {c.Label} » : glisser pour régler le volume, toucher l'icône pour couper."), ChannelIcon(c.Channel), "#2563EB",
+                Array.Empty<DeckAction>(), null, false, Loc.F($"sonar curseur slider volume {c.Label}"), $"Sonar {c.Label}", WidgetTypes.Level, null,
                 new Dictionary<string, string> { [Source] = $"sonar:{c.Channel}", [Shape] = LevelShapes.KeyOf(LevelShape.VerticalSlider)! }, 1, 2))
-            .Append(new CatalogAction("sonar.mixer", "Sonar", "Mélangeur Sonar", "Un curseur par canal Sonar (jeu, discussion, média, aux, micro), côte à côte.", "Options24", "#2563EB",
-                Array.Empty<DeckAction>(), null, false, "sonar mélangeur mixer curseurs", "Mélangeur Sonar", WidgetTypes.Mixer, null, null, 3, 2))
+            .Append(new CatalogAction("sonar.mixer", "Sonar", Loc.T("Mélangeur Sonar"), Loc.T("Un curseur par canal Sonar (jeu, discussion, média, aux, micro), côte à côte."), "Options24", "#2563EB",
+                Array.Empty<DeckAction>(), null, false, Loc.T("sonar mélangeur mixer curseurs"), Loc.T("Mélangeur Sonar"), WidgetTypes.Mixer, null, null, 3, 2))
             .ToList();
 
     /// <summary>Canaux Sonar proposés dans l'éditeur, dans l'ordre : (nom canonique, libellé).</summary>
     public static readonly IReadOnlyList<(string Channel, string Label)> SonarChannels = new[]
     {
-        ("master", "Principal"), ("game", "Jeu"), ("chatRender", "Discussion"), ("media", "Média"), ("aux", "Aux"), ("chatCapture", "Micro"),
+        ("master", Loc.T("Principal")), ("game", Loc.T("Jeu")), ("chatRender", Loc.T("Discussion")), ("media", Loc.T("Média")), ("aux", Loc.T("Aux")), ("chatCapture", Loc.T("Micro")),
     };
 
     /// <summary>Libellé d'un canal Sonar.</summary>

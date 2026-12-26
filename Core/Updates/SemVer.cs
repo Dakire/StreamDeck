@@ -56,7 +56,7 @@ public sealed partial class SemVer : IComparable<SemVer>, IEquatable<SemVer>
 
     /// <summary>Lit une version ou lève <see cref="FormatException"/>.</summary>
     public static SemVer Parse(string text) =>
-        TryParse(text, out var v) ? v : throw new FormatException($"Version illisible : « {text} »");
+        TryParse(text, out var v) ? v : throw new FormatException(Loc.F($"Version illisible : « {text} »"));
 
     // identifiants de pré-version : chiffres sans zéro initial, ou lettres, chiffres et tirets
     [GeneratedRegex(@"^[vV]?(?<maj>\d{1,9})\.(?<min>\d{1,9})(?:\.(?<pat>\d{1,9}))?(?:-(?<pre>(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*)(?:\.(?:0|[1-9]\d*|\d*[A-Za-z-][0-9A-Za-z-]*))*))?(?:\+[0-9A-Za-z.-]+)?$", RegexOptions.CultureInvariant, matchTimeoutMilliseconds: 200)]

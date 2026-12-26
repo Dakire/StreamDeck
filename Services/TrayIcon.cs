@@ -17,11 +17,11 @@ public sealed class TrayIcon : IDisposable
     /// <summary>Icône dont les entrées passent par <paramref name="shell"/> (même chemin que l'API locale).</summary>
     public TrayIcon(IApiShell shell)
     {
-        _menu.Items.Add("Afficher le deck", null, (_, _) => shell.ShowDeck());
-        _menu.Items.Add("Modifier le deck", null, (_, _) => shell.OpenEditor());
-        _menu.Items.Add("Paramètres", null, (_, _) => shell.OpenSettings());
+        _menu.Items.Add(Loc.T("Afficher le deck"), null, (_, _) => shell.ShowDeck());
+        _menu.Items.Add(Loc.T("Modifier le deck"), null, (_, _) => shell.OpenEditor());
+        _menu.Items.Add(Loc.T("Paramètres"), null, (_, _) => shell.OpenSettings());
         _menu.Items.Add(new ToolStripSeparator());
-        _menu.Items.Add("Quitter StreamDak", null, (_, _) => System.Windows.Application.Current.Shutdown());
+        _menu.Items.Add(Loc.T("Quitter StreamDak"), null, (_, _) => System.Windows.Application.Current.Shutdown());
         _icon = new NotifyIcon
         {
             Text = "StreamDak",

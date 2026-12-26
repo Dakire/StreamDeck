@@ -1,6 +1,6 @@
 # Matrice de parité fonctionnelle
 
-État au 25 décembre 2026 (2.1.5). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
+État au 25 décembre 2026 (2.1.6). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
 Les tests cités sont dans `tests/StreamDak.Tests`.
 
 ## P0 — Version opérationnelle

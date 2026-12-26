@@ -52,7 +52,7 @@ public sealed class SimulatedPlatform : IKeyboardService, IAppLauncher, IWindowS
     /// <inheritdoc/>
     public void SendHotkey(string combo)
     {
-        if (string.IsNullOrWhiteSpace(combo)) throw new ArgumentException("Raccourci vide");
+        if (string.IsNullOrWhiteSpace(combo)) throw new ArgumentException(Loc.T("Raccourci vide"));
         Record("hotkey " + combo);
     }
 
@@ -103,7 +103,7 @@ public sealed class SimulatedPlatform : IKeyboardService, IAppLauncher, IWindowS
     /// <inheritdoc/>
     public AudioEndpointState ReadEndpoint(string id)
     {
-        if (AudioEndpoints.All(e => e.Id != id)) throw new InvalidOperationException("Ce périphérique audio n'est plus disponible");
+        if (AudioEndpoints.All(e => e.Id != id)) throw new InvalidOperationException(Loc.T("Ce périphérique audio n'est plus disponible"));
         lock (_endpointStates) return _endpointStates.TryGetValue(id, out var state) ? state : new AudioEndpointState(50, false);
     }
 

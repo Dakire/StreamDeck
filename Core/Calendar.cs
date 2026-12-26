@@ -35,7 +35,7 @@ public static class CalendarFeed
             if (item == null || item["status"]?.ToString() == "cancelled") continue;
             var start = item["start"];
             var end = item["end"];
-            var title = item["summary"]?.ToString() is { Length: > 0 } s ? s : "(sans titre)";
+            var title = item["summary"]?.ToString() is { Length: > 0 } s ? s : Loc.T("(sans titre)");
             if (start?["dateTime"]?.ToString() is { } startText && DateTimeOffset.TryParse(startText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var startAt))
             {
                 var endAt = end?["dateTime"]?.ToString() is { } endText && DateTimeOffset.TryParse(endText, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed) ? parsed : startAt;
@@ -105,7 +105,7 @@ public static class AgendaFormatter
         {
             var shownDay = e.Start < now.Date ? now.Date : e.Start.Date;   // un événement commencé avant aujourd'hui compte pour aujourd'hui
             var label = DayLabel(shownDay, now, culture);
-            lines.Add(new AgendaLine(label == lastDay ? "" : label, e.AllDay ? "Journée" : e.Start.ToString("HH:mm", culture), e.Title, !e.AllDay && e.Start <= now && e.End > now));
+            lines.Add(new AgendaLine(label == lastDay ? "" : label, e.AllDay ? Loc.T("Journée") : e.Start.ToString("HH:mm", culture), e.Title, !e.AllDay && e.Start <= now && e.End > now));
             lastDay = label;
         }
         return lines;
@@ -114,9 +114,9 @@ public static class AgendaFormatter
     /// <summary>« Aujourd'hui », « Demain » ou « Lundi 26 ».</summary>
     public static string DayLabel(DateTime day, DateTime now, CultureInfo culture)
     {
-        if (day.Date == now.Date) return "Aujourd'hui";
-        if (day.Date == now.Date.AddDays(1)) return "Demain";
-        var text = day.ToString("dddd d", culture);
+        if (day.Date == now.Date) return Loc.T("Aujourd'hui");
+        if (day.Date == now.Date.AddDays(1)) return Loc.T("Demain");
+        var text = day.ToString(Loc.T("dddd d"), culture);
         return text.Length == 0 ? text : char.ToUpper(text[0], culture) + text[1..];
     }
 }

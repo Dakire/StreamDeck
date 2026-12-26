@@ -123,7 +123,7 @@ public sealed class SonarMixerProvider : IAudioMixerProvider, IDisposable
     public event Action? Changed { add => _changed += value; remove => _changed -= value; }
 
     static MixerChannel Build(string channel, string label) => new(channel, label, LevelOptions.ChannelIcon(channel),
-        channel.Equals("chatCapture", StringComparison.OrdinalIgnoreCase) ? "Micro dans le mélangeur Sonar (pas le gain de la carte)" : "Mélangeur Sonar (pas le volume Windows)");
+        channel.Equals("chatCapture", StringComparison.OrdinalIgnoreCase) ? Loc.T("Micro dans le mélangeur Sonar (pas le gain de la carte)") : Loc.T("Mélangeur Sonar (pas le volume Windows)"));
 
     /// <inheritdoc/>
     public MixerChannel Describe(string channel) =>
@@ -145,23 +145,23 @@ public sealed class SonarMixerProvider : IAudioMixerProvider, IDisposable
     {
         problem = "";
         var sonar = _integrations.Find(ConnectorId);
-        if (sonar == null) { problem = "Le connecteur Sonar est indisponible"; return null; }
-        if (!_integrations.IsEnabled(ConnectorId)) { problem = "Active Sonar dans Paramètres › Intégrations"; return null; }
+        if (sonar == null) { problem = Loc.T("Le connecteur Sonar est indisponible"); return null; }
+        if (!_integrations.IsEnabled(ConnectorId)) { problem = Loc.T("Active Sonar dans Paramètres › Intégrations"); return null; }
         if (sonar.State != ConnectionState.Connected)
         {
-            problem = sonar.State == ConnectionState.Error && sonar.Error != null ? sonar.Error : "Connexion à Sonar…";
+            problem = sonar.State == ConnectionState.Error && sonar.Error != null ? sonar.Error : Loc.T("Connexion à Sonar…");
             return null;
         }
         if (!int.TryParse(_integrations.GetValue($"{ConnectorId}.{channel}.volume"), NumberStyles.Integer, CultureInfo.InvariantCulture, out var percent))
         {
-            problem = $"Sonar n'expose pas le canal « {channel} » (commande Diagnostic)";
+            problem = Loc.F($"Sonar n'expose pas le canal « {channel} » (commande Diagnostic)");
             return null;
         }
         bool? muted = _integrations.GetValue($"{ConnectorId}.{channel}.muted") is { } m ? m == "true" : null;
         return new LevelReading(Math.Clamp(percent, 0, 100), muted);
     }
 
-    IIntegration Connected() => _integrations.Find(ConnectorId) is { State: ConnectionState.Connected } sonar ? sonar : throw new InvalidOperationException("Sonar n'est pas connecté");
+    IIntegration Connected() => _integrations.Find(ConnectorId) is { State: ConnectionState.Connected } sonar ? sonar : throw new InvalidOperationException(Loc.T("Sonar n'est pas connecté"));
 
     /// <inheritdoc/>
     public Task SetLevelAsync(string channel, int percent, CancellationToken cancellation = default) =>

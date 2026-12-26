@@ -10,10 +10,10 @@ namespace StreamDak;
 public sealed class WeatherWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("weather", "Météo", "Température et conditions actuelles d'une ville (service Open-Meteo, sans compte).",
+    public static readonly WidgetInfo Description = new("weather", Loc.T("Météo"), Loc.T("Température et conditions actuelles d'une ville (service Open-Meteo, sans compte)."),
         "WeatherSunny24", "#0E7490", 2, 1, new[] { WidgetSize.One, WidgetSize.Wide, WidgetSize.Large }, new[]
         {
-            new WidgetOption("city", "Ville", "Lyon", "Le nom de la ville est envoyé à geocoding-api.open-meteo.com pour trouver sa position."),
+            new WidgetOption("city", Loc.T("Ville"), "Lyon", Loc.T("Le nom de la ville est envoyé à geocoding-api.open-meteo.com pour trouver sa position.")),
         }, RefreshSeconds: 900);
 
     const string GeocodingUrl = "https://geocoding-api.open-meteo.com/v1/search";
@@ -46,46 +46,46 @@ public sealed class WeatherWidget : IWidget
         if (!WidgetFormat.TryGetNumber(current, "temperature_2m", out var temperature)) return null;
         WidgetFormat.TryGetNumber(current, "weather_code", out var code);
         var detail = Describe((int)code);
-        if (WidgetFormat.TryGetNumber(current, "wind_speed_10m", out var wind)) detail += $" · vent {wind.ToString("0", culture)} km/h";
+        if (WidgetFormat.TryGetNumber(current, "wind_speed_10m", out var wind)) detail += Loc.F($" · vent {wind.ToString("0", culture)} km/h");
         return new WidgetReading($"{temperature.ToString("0", culture)} °C", city + "\n" + detail);
     }
 
     /// <summary>Texte d'un code météo OMM (WMO) de l'API.</summary>
     public static string Describe(int code) => code switch
     {
-        0 => "Ciel dégagé",
-        1 => "Plutôt dégagé",
-        2 => "Partiellement nuageux",
-        3 => "Couvert",
-        45 or 48 => "Brouillard",
-        >= 51 and <= 57 => "Bruine",
-        >= 61 and <= 67 => "Pluie",
-        >= 71 and <= 77 => "Neige",
-        >= 80 and <= 82 => "Averses",
-        85 or 86 => "Averses de neige",
-        95 => "Orage",
-        96 or 99 => "Orage et grêle",
-        _ => "Conditions inconnues",
+        0 => Loc.T("Ciel dégagé"),
+        1 => Loc.T("Plutôt dégagé"),
+        2 => Loc.T("Partiellement nuageux"),
+        3 => Loc.T("Couvert"),
+        45 or 48 => Loc.T("Brouillard"),
+        >= 51 and <= 57 => Loc.T("Bruine"),
+        >= 61 and <= 67 => Loc.T("Pluie"),
+        >= 71 and <= 77 => Loc.T("Neige"),
+        >= 80 and <= 82 => Loc.T("Averses"),
+        85 or 86 => Loc.T("Averses de neige"),
+        95 => Loc.T("Orage"),
+        96 or 99 => Loc.T("Orage et grêle"),
+        _ => Loc.T("Conditions inconnues"),
     };
 
     /// <inheritdoc/>
     public async Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
         var city = context.Option("city");
-        if (city.Length == 0) throw new InvalidOperationException("Indique une ville dans les propriétés");
-        if (city.Length > 80) throw new InvalidOperationException("Nom de ville trop long");
+        if (city.Length == 0) throw new InvalidOperationException(Loc.T("Indique une ville dans les propriétés"));
+        if (city.Length > 80) throw new InvalidOperationException(Loc.T("Nom de ville trop long"));
 
         if (context.State.TryGetValue(PlaceKey, out var cached) && cached is Place known && known.Query == city) { /* position déjà trouvée */ }
         else
         {
             var found = await WidgetFormat.GetJsonAsync(context, new Uri($"{GeocodingUrl}?name={Uri.EscapeDataString(city)}&count=1&language=fr&format=json"), cancellation);
-            known = ParsePlace(city, found) ?? throw new InvalidOperationException($"Ville introuvable : « {city} »");
+            known = ParsePlace(city, found) ?? throw new InvalidOperationException(Loc.F($"Ville introuvable : « {city} »"));
             context.State[PlaceKey] = known;
         }
         var url = string.Create(CultureInfo.InvariantCulture,
             $"{ForecastUrl}?latitude={known.Latitude:0.####}&longitude={known.Longitude:0.####}&current=temperature_2m,weather_code,wind_speed_10m&timezone=auto");
         var forecast = await WidgetFormat.GetJsonAsync(context, new Uri(url), cancellation);
-        return ParseCurrent(known.Name, forecast, context.Culture) ?? throw new InvalidOperationException("Réponse météo incomplète");
+        return ParseCurrent(known.Name, forecast, context.Culture) ?? throw new InvalidOperationException(Loc.T("Réponse météo incomplète"));
     }
 }
 
@@ -93,7 +93,7 @@ public sealed class WeatherWidget : IWidget
 public sealed class NextEventWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("nextevent", "Prochain événement", "Le prochain événement de ton agenda Google (intégration Google Workspace).",
+    public static readonly WidgetInfo Description = new("nextevent", Loc.T("Prochain événement"), Loc.T("Le prochain événement de ton agenda Google (intégration Google Workspace)."),
         "CalendarClock24", "#1A73E8", 2, 1, new[] { WidgetSize.One, WidgetSize.Wide, WidgetSize.Large }, null, RefreshSeconds: 60);
 
     const string GoogleId = "google";
@@ -106,11 +106,11 @@ public sealed class NextEventWidget : IWidget
     {
         if (context.GetValue($"{GoogleId}.{CalendarFeed.ErrorKey}") is { Length: > 0 } error) throw new InvalidOperationException(error);
         var json = context.GetValue($"{GoogleId}.{CalendarFeed.EventsKey}")
-            ?? throw new InvalidOperationException("Connecte Google Workspace dans Paramètres › Intégrations pour voir ton agenda");
+            ?? throw new InvalidOperationException(Loc.T("Connecte Google Workspace dans Paramètres › Intégrations pour voir ton agenda"));
         var next = AgendaFormatter.Upcoming(CalendarFeed.Parse(json), context.Now(), 14, 1, context.Culture);
-        if (next.Count == 0) return Task.FromResult(new WidgetReading("Rien de prévu", "Aucun événement dans les 14 jours"));
+        if (next.Count == 0) return Task.FromResult(new WidgetReading(Loc.T("Rien de prévu"), Loc.T("Aucun événement dans les 14 jours")));
         var line = next[0];
-        var when = line.IsNow ? "En cours" : line.Day + " · " + line.When;
+        var when = line.IsNow ? Loc.T("En cours") : line.Day + " · " + line.When;
         return Task.FromResult(new WidgetReading(line.Title, when, null, line.IsNow ? WidgetLevel.Good : WidgetLevel.Normal));
     }
 }

@@ -19,7 +19,7 @@ public sealed class SimulatedHotkeyService : IHotkeyService
     /// <inheritdoc/>
     public HotkeyResult Register(int id, string combo)
     {
-        if (Taken.Contains(combo)) return new HotkeyResult(false, "Déjà utilisé par une autre application");
+        if (Taken.Contains(combo)) return new HotkeyResult(false, Loc.T("Déjà utilisé par une autre application"));
         _registered[id] = combo;
         return new HotkeyResult(true);
     }

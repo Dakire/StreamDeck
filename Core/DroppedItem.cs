@@ -19,15 +19,15 @@ public static class DroppedItem
     {
         button = new DeckButton();
         path = path?.Trim().Trim('"');
-        if (string.IsNullOrEmpty(path)) { error = "Rien à ajouter : dépose un fichier, un dossier ou une adresse"; return false; }
+        if (string.IsNullOrEmpty(path)) { error = Loc.T("Rien à ajouter : dépose un fichier, un dossier ou une adresse"); return false; }
         if (path.IndexOfAny(Path.GetInvalidPathChars()) >= 0 || !Path.IsPathRooted(path))
         {
-            error = "Ce chemin n'est pas valide : dépose le fichier depuis l'Explorateur";
+            error = Loc.T("Ce chemin n'est pas valide : dépose le fichier depuis l'Explorateur");
             return false;
         }
 
         bool isDir = Directory.Exists(path);
-        if (!isDir && !File.Exists(path)) { error = "Ce fichier est introuvable : il a peut-être été déplacé"; return false; }
+        if (!isDir && !File.Exists(path)) { error = Loc.T("Ce fichier est introuvable : il a peut-être été déplacé"); return false; }
 
         if (!isDir && string.Equals(Path.GetExtension(path), ".url", StringComparison.OrdinalIgnoreCase)
             && ReadInternetShortcut(path) is { } target && TryFromUrl(target, out button, out error))
@@ -54,7 +54,7 @@ public static class DroppedItem
         if (value.StartsWith("www.", StringComparison.OrdinalIgnoreCase)) value = "https://" + value;
         if (!Uri.TryCreate(value, UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https") || uri.Host.Length == 0)
         {
-            error = "Cette adresse n'est pas valide : elle doit commencer par https://";
+            error = Loc.T("Cette adresse n'est pas valide : elle doit commencer par https://");
             return false;
         }
         var host = uri.Host.StartsWith("www.", StringComparison.OrdinalIgnoreCase) ? uri.Host[4..] : uri.Host;
@@ -75,7 +75,7 @@ public static class DroppedItem
             return TryFromUrl(t, out button, out error);
         if (t.Length > 0 && Path.IsPathRooted(t)) return TryFromPath(t, out button, out error);
         button = new DeckButton();
-        error = "Ce texte n'est ni une adresse web ni un fichier : dépose un lien (https://…), un fichier ou un dossier";
+        error = Loc.T("Ce texte n'est ni une adresse web ni un fichier : dépose un lien (https://…), un fichier ou un dossier");
         return false;
     }
 

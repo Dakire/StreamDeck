@@ -1,10 +1,12 @@
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
+using System.Text.RegularExpressions;
 
 namespace StreamDak.Remote;
 
 /// <summary>Fichiers de la page du téléphone, incorporés à l'assembly : rien n'est lu sur le disque, aucun chemin reçu n'est ouvert.</summary>
-static class RemotePages
+static partial class RemotePages
 {
     /// <summary>Fichier servi.</summary>
     public sealed record Page(string Type, byte[] Body);
@@ -27,6 +29,15 @@ static class RemotePages
         using var stream = typeof(RemotePages).Assembly.GetManifestResourceStream("StreamDak.Remote.Web." + name) ?? throw new FileNotFoundException(name);
         using var memory = new MemoryStream();
         stream.CopyTo(memory);
-        return new Page(type, memory.ToArray());
+        if (type.StartsWith("image/", System.StringComparison.Ordinal)) return new Page(type, memory.ToArray());
+        return new Page(type, Encoding.UTF8.GetBytes(Translate(Encoding.UTF8.GetString(memory.ToArray()), script: name.EndsWith(".js", System.StringComparison.Ordinal))));
     }
+
+    [GeneratedRegex(@"\[\[(.+?)\]\]", RegexOptions.CultureInvariant)]
+    internal static partial Regex Token();
+
+    /// <summary>Remplace chaque <c>[[texte français]]</c> par sa traduction, et <c>{lang}</c> par le code de la langue. Dans un script, le texte est dans une chaîne entre apostrophes.</summary>
+    internal static string Translate(string source, bool script) =>
+        Token().Replace(source, m => script ? Loc.T(m.Groups[1].Value).Replace("\\", "\\\\", System.StringComparison.Ordinal).Replace("'", "\\'", System.StringComparison.Ordinal) : Loc.T(m.Groups[1].Value))
+            .Replace("{lang}", Loc.Current, System.StringComparison.Ordinal);
 }

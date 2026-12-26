@@ -104,7 +104,7 @@ public sealed class WidgetRegistry
         _byId = new Dictionary<string, IWidget>(StringComparer.OrdinalIgnoreCase);
         foreach (var widget in widgets)
             if (!_byId.TryAdd(widget.Info.Id, widget))
-                throw new InvalidOperationException($"Deux widgets portent l'identifiant « {widget.Info.Id} »");
+                throw new InvalidOperationException(Loc.F($"Deux widgets portent l'identifiant « {widget.Info.Id} »"));
     }
 
     /// <summary>Tous les widgets, dans l'ordre d'enregistrement.</summary>

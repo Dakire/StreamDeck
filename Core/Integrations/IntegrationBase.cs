@@ -148,5 +148,5 @@ public abstract class IntegrationBase : IIntegration
 
     /// <summary>Texte d'erreur pour une commande qui exige un argument.</summary>
     protected static string RequireArgument(string? argument, string what) =>
-        string.IsNullOrWhiteSpace(argument) ? throw new ArgumentException($"Indique {what}") : argument.Trim();
+        string.IsNullOrWhiteSpace(argument) ? throw new ArgumentException(Loc.F($"Indique {what}")) : argument.Trim();
 }

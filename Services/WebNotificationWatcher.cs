@@ -422,7 +422,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
     void LogReading(Session session, Uri? page, string? title, int? count)
     {
         var masked = new string((title ?? "").Select(c => char.IsLetter(c) ? '·' : c).ToArray());
-        var line = $"{page?.Host ?? "?"} · titre « {(masked.Length > 60 ? masked[..60] + "…" : masked)} » · compteur {(count?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "inconnu")}";
+        var line = Loc.F($"{page?.Host ?? "?"} · titre « {(masked.Length > 60 ? masked[..60] + "…" : masked)} » · compteur {(count?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? "inconnu")}");
         if (_logged.TryGetValue(session.Provider.Id, out var before) && before == line) return;
         _logged[session.Provider.Id] = line;
         Log.Info($"Notifications : {session.Provider.Name} : {line}");
@@ -433,7 +433,7 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
     /// </summary>
     void LogSelector(Session session, int count, int candidates)
     {
-        var how = session.Provider is NotificationProvider { Selector: null, UnreadLabels: true } ? "libellés non lus" : "sélecteur";
+        var how = session.Provider is NotificationProvider { Selector: null, UnreadLabels: true } ? Loc.T("libellés non lus") : Loc.T("sélecteur");
         var line = $"{how} · candidats {(candidates < 0 ? "?" : candidates.ToString(System.Globalization.CultureInfo.InvariantCulture))} · retenu {count}";
         if (_loggedSelector.TryGetValue(session.Provider.Id, out var before) && before == line) { WarnIfSilent(session); return; }
         _loggedSelector[session.Provider.Id] = line;

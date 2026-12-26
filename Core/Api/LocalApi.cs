@@ -66,11 +66,11 @@ public sealed class LocalApi
         JsonObject reply;
         try
         {
-            if (JsonNode.Parse(line) is not JsonObject request) reply = Fail("La requête doit être un objet JSON");
+            if (JsonNode.Parse(line) is not JsonObject request) reply = Fail(Loc.T("La requête doit être un objet JSON"));
             else reply = await DispatchAsync(request, cancellation);
         }
-        catch (JsonException) { reply = Fail("JSON invalide"); }
-        catch (OperationCanceledException) { reply = Fail("Interrompu"); }
+        catch (JsonException) { reply = Fail(Loc.T("JSON invalide")); }
+        catch (OperationCanceledException) { reply = Fail(Loc.T("Interrompu")); }
         catch (Exception ex)
         {
             Log.Warn($"API locale : {ex.Message}");
@@ -90,20 +90,20 @@ public sealed class LocalApi
             case "values": return Ok(Values());
             case "profile":
                 var profileName = _shell.Read(() => _doc.FindProfile(Arg("name")) is { } found && found.Name.Equals(Arg("name"), StringComparison.OrdinalIgnoreCase) ? found.Name : null);
-                if (profileName == null) return Fail($"Profil introuvable : {Arg("name")}");
+                if (profileName == null) return Fail(Loc.F($"Profil introuvable : {Arg("name")}"));
                 _shell.Navigator.SwitchProfile(profileName);
                 return Ok();
             case "page":
-                if (Arg("name").Length == 0) return Fail("Indique le nom de la page");
+                if (Arg("name").Length == 0) return Fail(Loc.T("Indique le nom de la page"));
                 _shell.Navigator.GoToPage(Arg("name"));
                 return Ok();
             case "run": return await RunAsync(request, cancellation);
             case "show": _shell.ShowDeck(); return Ok();
             case "edit": _shell.OpenEditor(); return Ok();
             case "settings": _shell.OpenSettings(); return Ok();
-            case "too-large": return Fail("Requête trop grande");
-            case null: return Fail("Indique la commande (« cmd »)");
-            default: return Fail($"Commande inconnue : « {cmd} »");
+            case "too-large": return Fail(Loc.T("Requête trop grande"));
+            case null: return Fail(Loc.T("Indique la commande (« cmd »)"));
+            default: return Fail(Loc.F($"Commande inconnue : « {cmd} »"));
         }
     }
 
@@ -131,10 +131,10 @@ public sealed class LocalApi
         var steps = new List<DeckAction>();
         if (request["actions"] is JsonArray array) steps.AddRange(array.Select(n => n.Deserialize<DeckAction>(ConfigStore.Options)!));
         else if (request["action"] is JsonObject single) steps.Add(single.Deserialize<DeckAction>(ConfigStore.Options)!);
-        else return Fail("Indique « action » (un objet) ou « actions » (une liste) : {\"type\":\"hotkey\",\"value\":\"ctrl+c\"}");
-        if (steps.Count == 0 || steps.Count > 20) return Fail("Entre 1 et 20 actions");
+        else return Fail(Loc.T("Indique « action » (un objet) ou « actions » (une liste) : {\"type\":\"hotkey\",\"value\":\"ctrl+c\"}"));
+        if (steps.Count == 0 || steps.Count > 20) return Fail(Loc.T("Entre 1 et 20 actions"));
 
-        var button = new DeckButton { Label = "API locale", Actions = steps };
+        var button = new DeckButton { Label = Loc.T("API locale"), Actions = steps };
         var issues = _shell.Read(() => ActionValidator.Validate(button, _doc.Config, _doc.ActiveProfile).Where(i => i.Severity == Severity.Error).ToList());
         if (issues.Count > 0) return Fail(issues[0].Message);
 

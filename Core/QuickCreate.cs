@@ -19,15 +19,15 @@ public static class QuickCreate
     /// <summary>Modèles du menu d'une case vide, dans l'ordre d'affichage.</summary>
     public static readonly IReadOnlyList<QuickTemplate> Templates = new QuickTemplate[]
     {
-        new("Raccourci clavier", "key.hotkey", "Keyboard24"),
-        new("Lancer une application", "app.launch", "Rocket24"),
-        new("Ouvrir un site", "web.url", "Link24"),
-        new("Volume / muet", "audio.mute", "SpeakerMute24"),
-        new("Média : lecture / pause", "media.playpause", "Play24"),
-        new("Média : suivant", "media.next", "Next24"),
-        new("Script", "auto.script", "Flash24"),
-        new("Dossier", "nav.folder", "Folder24"),
-        new("Page", "nav.page", "Document24"),
+        new(Loc.T("Raccourci clavier"), "key.hotkey", "Keyboard24"),
+        new(Loc.T("Lancer une application"), "app.launch", "Rocket24"),
+        new(Loc.T("Ouvrir un site"), "web.url", "Link24"),
+        new(Loc.T("Volume / muet"), "audio.mute", "SpeakerMute24"),
+        new(Loc.T("Média : lecture / pause"), "media.playpause", "Play24"),
+        new(Loc.T("Média : suivant"), "media.next", "Next24"),
+        new(Loc.T("Script"), "auto.script", "Flash24"),
+        new(Loc.T("Dossier"), "nav.folder", "Folder24"),
+        new(Loc.T("Page"), "nav.page", "Document24"),
     };
 
     /// <summary>Suggestions avant toute saisie : favoris, récents, puis les modèles du menu ; sans doublon, au plus <paramref name="max"/>.</summary>

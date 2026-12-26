@@ -69,8 +69,8 @@ public partial class MainViewModel
         var label = _doc.Get(place, index)!.Label;
         CancelLift();
         var result = _doc.ClearButton(place, index);
-        if (!result.Ok) { Notifier.Error(result.Message ?? "Suppression impossible"); return; }
-        Notifier.Success(string.IsNullOrWhiteSpace(label) ? "Bouton supprimé" : $"« {label} » supprimé", "Annuler", () => _doc.Undo());
+        if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Suppression impossible")); return; }
+        Notifier.Success(string.IsNullOrWhiteSpace(label) ? Loc.T("Bouton supprimé") : Loc.F($"« {label} » supprimé"), Loc.T("Annuler"), () => _doc.Undo());
     }
 
     /// <summary>Dépose la touche soulevée sur une case (déplacement, échange ou rangement dans un dossier) puis termine le geste.</summary>
@@ -109,6 +109,6 @@ public partial class MainViewModel
 
     partial void OnIsOverTrashChanged(bool value)
     {
-        if (value) DragHint = "Supprimer le bouton";
+        if (value) DragHint = Loc.T("Supprimer le bouton");
     }
 }

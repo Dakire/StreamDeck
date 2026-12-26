@@ -37,9 +37,9 @@ public static class ConfigNormalizer
         if (cfg.Version < CurrentVersion)
         {
             if (cfg.Profiles.Count == 0)
-                cfg.Profiles.Add(new DeckProfile { Name = "Principal", Pages = cfg.Pages ?? new List<DeckPage>() });
+                cfg.Profiles.Add(new DeckProfile { Name = Loc.T("Principal"), Pages = cfg.Pages ?? new List<DeckPage>() });
             else if (cfg.Pages is { Count: > 0 })
-                warnings.Add("La clé « Pages » est ignorée parce que « Profiles » est présente.");
+                warnings.Add(Loc.T("La clé « Pages » est ignorée parce que « Profiles » est présente."));
             cfg.Pages = null;
             cfg.Version = CurrentVersion;
             migrated = true;
@@ -47,21 +47,21 @@ public static class ConfigNormalizer
         else if (cfg.Pages != null)
         {
             if (cfg.Pages.Count > 0 && cfg.Profiles.Count == 0)
-                cfg.Profiles.Add(new DeckProfile { Name = "Principal", Pages = cfg.Pages });
+                cfg.Profiles.Add(new DeckProfile { Name = Loc.T("Principal"), Pages = cfg.Pages });
             else if (cfg.Pages.Count > 0)
-                warnings.Add("La clé « Pages » est ignorée parce que « Profiles » est présente.");
+                warnings.Add(Loc.T("La clé « Pages » est ignorée parce que « Profiles » est présente."));
             cfg.Pages = null;
         }
 
-        if (cfg.Profiles.Count == 0) cfg.Profiles.Add(new DeckProfile { Name = "Principal" });
+        if (cfg.Profiles.Count == 0) cfg.Profiles.Add(new DeckProfile { Name = Loc.T("Principal") });
 
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int n = 0;
         foreach (var profile in cfg.Profiles)
         {
             n++;
-            if (string.IsNullOrWhiteSpace(profile.Name)) profile.Name = $"Profil {n}";
-            profile.Name = Unique(profile.Name.Trim(), names, warnings, "profil");
+            if (string.IsNullOrWhiteSpace(profile.Name)) profile.Name = Loc.F($"Profil {n}");
+            profile.Name = Unique(profile.Name.Trim(), names, warnings, Loc.T("profil"));
             profile.Columns = Math.Clamp(profile.Columns, 0, 20);
             profile.Rows = Math.Clamp(profile.Rows, 0, 20);
             if (string.IsNullOrWhiteSpace(profile.AppMatch)) profile.AppMatch = null;
@@ -76,6 +76,7 @@ public static class ConfigNormalizer
         if (cfg.Monitor < -1) cfg.Monitor = -1;
         if (string.IsNullOrWhiteSpace(cfg.MonitorDevice)) cfg.MonitorDevice = null;
         cfg.LogLevel = LogLevels.Normalize(cfg.LogLevel);
+        cfg.Language = Loc.Normalize(cfg.Language);
         if (cfg.RemotePort is < 1024 or > 65535) cfg.RemotePort = 0;   // port par défaut
         cfg.Columns = Math.Clamp(cfg.Columns, 0, 20);
         cfg.Rows = Math.Clamp(cfg.Rows, 0, 20);
@@ -125,17 +126,17 @@ public static class ConfigNormalizer
     static void NormalizePages(DeckProfile profile, List<string> warnings)
     {
         profile.Pages ??= new List<DeckPage>();
-        if (profile.Pages.Count == 0) profile.Pages.Add(new DeckPage { Name = "Page 1" });
+        if (profile.Pages.Count == 0) profile.Pages.Add(new DeckPage { Name = Loc.T("Page 1") });
         var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         int n = 0;
         foreach (var page in profile.Pages)
         {
             n++;
-            if (string.IsNullOrWhiteSpace(page.Name)) page.Name = $"Page {n}";
-            page.Name = Unique(page.Name.Trim(), names, warnings, "page");
+            if (string.IsNullOrWhiteSpace(page.Name)) page.Name = Loc.F($"Page {n}");
+            page.Name = Unique(page.Name.Trim(), names, warnings, Loc.T("page"));
             page.Buttons = NormalizeButtons(page.Buttons, 0, warnings);
             if (page.Kind != null && PageKinds.Normalize(page.Kind) == null)
-                warnings.Add($"Type de page inconnu « {page.Kind} » sur « {page.Name} » : affichée comme une grille de boutons.");
+                warnings.Add(Loc.F($"Type de page inconnu « {page.Kind} » sur « {page.Name} » : affichée comme une grille de boutons."));
             page.Kind = PageKinds.Normalize(page.Kind);
             page.Url = page.Kind == null || string.IsNullOrWhiteSpace(page.Url) ? null : page.Url.Trim();   // l'adresse n'a de sens que pour une page web
             page.Zoom = page.Kind == null ? 0 : WebZoom.ForStorage(page.Zoom);
@@ -190,7 +191,7 @@ public static class ConfigNormalizer
                     // Rien ne se perd : le contenu est remonté à la fin de ce dossier (les positions existantes ne bougent pas)
                     var moved = Flatten(b.Children);
                     if (moved.Count > 0) (overflow ??= new List<DeckButton>()).AddRange(moved);
-                    warnings.Add($"Dossier « {b.Label} » trop profond : ses {moved.Count} bouton(s) ont été remontés dans le dossier qui le contient.");
+                    warnings.Add(Loc.F($"Dossier « {b.Label} » trop profond : ses {moved.Count} bouton(s) ont été remontés dans le dossier qui le contient."));
                     b.Children = new List<DeckButton>();
                 }
                 else b.Children = NormalizeButtons(b.Children, depth + 1, warnings);
@@ -247,7 +248,7 @@ public static class ConfigNormalizer
         {
             result = $"{name} ({i++})";
         }
-        if (result != name) warnings?.Add($"Nom de {kind} en double : « {name} » renommé en « {result} ».");
+        if (result != name) warnings?.Add(Loc.F($"Nom de {Loc.T(kind)} en double : « {name} » renommé en « {result} »."));
         return result;
     }
 }

@@ -36,14 +36,14 @@ public sealed record ServiceTarget(string Name, Uri? Uri, string Host, int Port)
         }
         if (text.StartsWith("http://", StringComparison.OrdinalIgnoreCase) || text.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
         {
-            if (!WidgetTypes.IsWebAddress(text, out var uri)) throw new FormatException($"Adresse non valide : « {Short(text)} »");
+            if (!WidgetTypes.IsWebAddress(text, out var uri)) throw new FormatException(Loc.F($"Adresse non valide : « {Short(text)} »"));
             return new ServiceTarget(name ?? uri.Host, uri, uri.Host, uri.Port);
         }
         int colon = text.LastIndexOf(':');
         if (colon > 0 && int.TryParse(text[(colon + 1)..], NumberStyles.None, CultureInfo.InvariantCulture, out var port) && port is >= 1 and <= 65535
             && WidgetFormat.IsHostName(text[..colon]))
             return new ServiceTarget(name ?? text, null, text[..colon], port);
-        throw new FormatException($"« {Short(text)} » : indique une adresse http(s) ou hôte:port (nas.local:445)");
+        throw new FormatException(Loc.F($"« {Short(text)} » : indique une adresse http(s) ou hôte:port (nas.local:445)"));
     }
 
     static string Short(string text) => text.Length <= 60 ? text : text[..57] + "…";
@@ -53,10 +53,10 @@ public sealed record ServiceTarget(string Name, Uri? Uri, string Host, int Port)
 public sealed class ServiceStatusWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("status", "État des services", "Vérifie des pages web (HTTP) ou des ports (RDP, SSH, NAS…) : en ligne ou hors ligne.",
+    public static readonly WidgetInfo Description = new("status", Loc.T("État des services"), Loc.T("Vérifie des pages web (HTTP) ou des ports (RDP, SSH, NAS…) : en ligne ou hors ligne."),
         "ShieldCheckmark24", "#B45309", 2, 1, new[] { WidgetSize.One, WidgetSize.Wide, WidgetSize.Large }, new[]
         {
-            new WidgetOption("targets", "Cibles", "https://intranet.local; NAS=nas.local:445", "Adresse http(s) ou hôte:port, séparées par un point-virgule ; « Nom=cible » pour nommer (8 au plus). Une page est en ligne si elle répond avec un code inférieur à 500."),
+            new WidgetOption("targets", Loc.T("Cibles"), "https://intranet.local; NAS=nas.local:445", Loc.T("Adresse http(s) ou hôte:port, séparées par un point-virgule ; « Nom=cible » pour nommer (8 au plus). Une page est en ligne si elle répond avec un code inférieur à 500.")),
         }, RefreshSeconds: 30);
 
     /// <summary>Délai d'une vérification.</summary>
@@ -99,7 +99,7 @@ public sealed class ServiceStatusWidget : IWidget
     public async Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
         var items = WidgetFormat.SplitList(context.Option("targets").Replace(" =", "=", StringComparison.Ordinal).Replace("= ", "=", StringComparison.Ordinal));
-        if (items.Count == 0) throw new InvalidOperationException("Indique au moins une cible (https://… ou hôte:port)");
+        if (items.Count == 0) throw new InvalidOperationException(Loc.T("Indique au moins une cible (https://… ou hôte:port)"));
         List<ServiceTarget> targets;
         try { targets = items.Select(ServiceTarget.Parse).ToList(); }
         catch (FormatException ex) { throw new InvalidOperationException(ex.Message, ex); }
@@ -108,7 +108,7 @@ public sealed class ServiceStatusWidget : IWidget
         int up = results.Count(r => r.Up);
         var down = results.Where(r => !r.Up).Select(r => r.Target.Name).ToList();
         var level = up == results.Length ? WidgetLevel.Good : up == 0 ? WidgetLevel.Danger : WidgetLevel.Warning;
-        var detail = down.Count == 0 ? "Tout est en ligne" : string.Join("\n", down.Select(n => n + " · hors ligne"));
+        var detail = down.Count == 0 ? Loc.T("Tout est en ligne") : string.Join("\n", down.Select(n => n + Loc.T(" · hors ligne")));
         return new WidgetReading($"{up}/{results.Length}", detail, null, level);
     }
 }
@@ -117,13 +117,13 @@ public sealed class ServiceStatusWidget : IWidget
 public sealed class CounterWidget : IWidget
 {
     /// <summary>Description.</summary>
-    public static readonly WidgetInfo Description = new("counter", "Compteur", "Affiche un nombre lu dans une réponse JSON : tickets ouverts, alertes, file d'attente. Adresse sans authentification.",
+    public static readonly WidgetInfo Description = new("counter", Loc.T("Compteur"), Loc.T("Affiche un nombre lu dans une réponse JSON : tickets ouverts, alertes, file d'attente. Adresse sans authentification."),
         "NumberSymbol24", "#9F1239", 1, 1, new[] { WidgetSize.One, WidgetSize.Wide }, new[]
         {
-            new WidgetOption("url", "Adresse de l'API", "https://", "Réponse JSON en GET, sans identifiant (réseau local, ou adresse dédiée). Aucun jeton n'est enregistré."),
-            new WidgetOption("path", "Chemin du nombre", "total", "Propriétés séparées par un point : data.open_tickets, items.0.count."),
-            new WidgetOption("label", "Libellé", "tickets ouverts", "Texte sous le nombre."),
-            new WidgetOption("warn", "Alerte à partir de", "10", "Le nombre passe en alerte à partir de cette valeur (vide : jamais)."),
+            new WidgetOption("url", Loc.T("Adresse de l'API"), "https://", Loc.T("Réponse JSON en GET, sans identifiant (réseau local, ou adresse dédiée). Aucun jeton n'est enregistré.")),
+            new WidgetOption("path", Loc.T("Chemin du nombre"), "total", Loc.T("Propriétés séparées par un point : data.open_tickets, items.0.count.")),
+            new WidgetOption("label", Loc.T("Libellé"), Loc.T("tickets ouverts"), Loc.T("Texte sous le nombre.")),
+            new WidgetOption("warn", Loc.T("Alerte à partir de"), "10", Loc.T("Le nombre passe en alerte à partir de cette valeur (vide : jamais).")),
         }, RefreshSeconds: 120);
 
     /// <inheritdoc/>
@@ -132,11 +132,11 @@ public sealed class CounterWidget : IWidget
     /// <inheritdoc/>
     public async Task<WidgetReading> ReadAsync(WidgetContext context, CancellationToken cancellation)
     {
-        if (!WidgetTypes.IsWebAddress(context.Option("url"), out var uri)) throw new InvalidOperationException("Renseigne l'adresse de l'API (https://…)");
+        if (!WidgetTypes.IsWebAddress(context.Option("url"), out var uri)) throw new InvalidOperationException(Loc.T("Renseigne l'adresse de l'API (https://…)"));
         var path = context.Option("path");
-        if (path.Length == 0) throw new InvalidOperationException("Indique le chemin du nombre dans la réponse (data.total)");
+        if (path.Length == 0) throw new InvalidOperationException(Loc.T("Indique le chemin du nombre dans la réponse (data.total)"));
         JsonNode? json = await WidgetFormat.GetJsonAsync(context, uri, cancellation);
-        if (!WidgetFormat.TryGetNumber(json, path, out var number)) throw new InvalidOperationException($"Aucun nombre à « {path} » dans la réponse");
+        if (!WidgetFormat.TryGetNumber(json, path, out var number)) throw new InvalidOperationException(Loc.F($"Aucun nombre à « {path} » dans la réponse"));
         bool warn = double.TryParse(context.Option("warn"), NumberStyles.Float, CultureInfo.InvariantCulture, out var threshold) && number >= threshold;
         return new WidgetReading(number.ToString("#,##0.##", context.Culture), context.Option("label"), null, warn ? WidgetLevel.Danger : WidgetLevel.Normal);
     }

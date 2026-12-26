@@ -19,7 +19,7 @@ public partial class MainViewModel
     WidgetTileViewModel CreateWidgetTile(DeckButton def, Place place, int index)
     {
         var edit = new RelayCommand(() => OpenTileMenu(place, index));            // clic droit, appui long
-        string name = WidgetTypes.Find(def.Widget)?.Name ?? "Widget";
+        string name = WidgetTypes.Find(def.Widget)?.Name ?? Loc.T("Widget");
         WidgetTileViewModel tile = def.Widget switch
         {
             _ when _widgets.Find(def.Widget) is { } data => CreateDataWidget(data, def, edit, name),
@@ -54,7 +54,7 @@ public partial class MainViewModel
         var source = StreamDak.Audio.LevelSources.Create(def.Option(StreamDak.Audio.LevelOptions.Source), _integrations, _engine.Context.Platform.Audio);
         return _live.Track(new LevelWidgetViewModel(source, StreamDak.Audio.LevelShapes.Parse(def.Option(StreamDak.Audio.LevelOptions.Shape)), a => _ui.BeginInvoke(a), resetLevel: ResetLevelOf(def))
         {
-            Button = def, Edit = edit, AccessibleName = source == null ? name : $"{name} : {source.Title}",
+            Button = def, Edit = edit, AccessibleName = source == null ? name : Loc.F($"{name} : {source.Title}"),
             ErrorReported = message => SetStatus(message),
         });
     }
@@ -94,7 +94,7 @@ public partial class MainViewModel
         {
             int stored = WebZoom.ForStorage(z);
             if (_doc.Get(place, index) is { } button) button.SetOption(WidgetOptionKeys.Zoom, stored > 0 ? stored.ToString(System.Globalization.CultureInfo.InvariantCulture) : null);
-        }, "Zoom du widget web");
+        }, Loc.T("Zoom du widget web"));
         web.TypingRequested = on => SetTyping(on ? web : null, on);
         web.BrowserRequested = OpenInBrowser;
         web.DialogRequested = ShowDialogAsync;
@@ -109,7 +109,7 @@ public partial class MainViewModel
         catch (Exception ex) when (ex is InvalidOperationException or System.ComponentModel.Win32Exception or System.IO.IOException)
         {
             Log.Warn("Ouverture dans le navigateur impossible : " + ex.Message);
-            SetStatus("Impossible d'ouvrir le navigateur");
+            SetStatus(Loc.T("Impossible d'ouvrir le navigateur"));
         }
     }
 
@@ -156,16 +156,16 @@ public partial class MainViewModel
     {
         var none = Array.Empty<AgendaEntry>();
         var google = _integrations.Find(GoogleId);
-        if (google == null || !_integrations.IsEnabled(GoogleId)) { agenda.Show(none, "Active Google Workspace dans Paramètres › Intégrations pour voir ton agenda"); return; }
+        if (google == null || !_integrations.IsEnabled(GoogleId)) { agenda.Show(none, Loc.T("Active Google Workspace dans Paramètres › Intégrations pour voir ton agenda")); return; }
         if (google.State != ConnectionState.Connected)
         {
-            agenda.Show(none, google.State == ConnectionState.Error && google.Error != null ? google.Error : "Connexion à Google en cours…");
+            agenda.Show(none, google.State == ConnectionState.Error && google.Error != null ? google.Error : Loc.T("Connexion à Google en cours…"));
             return;
         }
         if (_integrations.GetValue($"{GoogleId}.{CalendarFeed.ErrorKey}") is { Length: > 0 } error) { agenda.Show(none, error); return; }
         var lines = AgendaFormatter.Upcoming(CalendarFeed.Parse(_integrations.GetValue($"{GoogleId}.{CalendarFeed.EventsKey}")), DateTime.Now,
             agenda.Button.OptionInt(WidgetOptionKeys.Days, 7, 1, 60), agenda.Button.OptionInt(WidgetOptionKeys.Count, 4, 1, 20));
-        if (lines.Count == 0) agenda.Show(none, "Aucun événement à venir");
+        if (lines.Count == 0) agenda.Show(none, Loc.T("Aucun événement à venir"));
         else agenda.Show(lines.Select(l => new AgendaEntry(l.When, l.Title, l.Day, l.IsNow)).ToList(), "");
     }
 
@@ -180,21 +180,21 @@ public partial class MainViewModel
     void RefreshSystem(SystemMeterWidgetViewModel meter)
     {
         var sys = _integrations.Find(SystemMeter.IntegrationId);
-        if (sys == null) { meter.ShowStatus("Le connecteur Système Windows est indisponible"); return; }
+        if (sys == null) { meter.ShowStatus(Loc.T("Le connecteur Système Windows est indisponible")); return; }
         if (!_integrations.IsEnabled(SystemMeter.IntegrationId))
         {
-            meter.ShowStatus("Activation du connecteur Système Windows…");
+            meter.ShowStatus(Loc.T("Activation du connecteur Système Windows…"));
             EnableSystemIntegration();
             return;
         }
         if (sys.State != ConnectionState.Connected)
         {
-            meter.ShowStatus(sys.State == ConnectionState.Error && sys.Error != null ? sys.Error : "Première mesure en cours…");
+            meter.ShowStatus(sys.State == ConnectionState.Error && sys.Error != null ? sys.Error : Loc.T("Première mesure en cours…"));
             return;
         }
         string? Value(string key) => _integrations.GetValue($"{SystemMeter.IntegrationId}.{key}");
         var reading = meter.IsRam ? SystemMeter.Ram(Value("ram.used"), Value("ram.total")) : SystemMeter.Cpu(Value("cpu"));
-        if (reading == null) meter.ShowStatus("Première mesure en cours…");
+        if (reading == null) meter.ShowStatus(Loc.T("Première mesure en cours…"));
         else meter.Show(reading);
     }
 
@@ -206,7 +206,7 @@ public partial class MainViewModel
         _ui.BeginInvoke(DispatcherPriority.Background, () =>
         {
             if (!_integrations.IsEnabled(SystemMeter.IntegrationId))
-                _doc.UpdateSettings(c => (c.Integrations ??= new())[SystemMeter.IntegrationId] = new IntegrationConfig { Enabled = true }, "Système Windows");
+                _doc.UpdateSettings(c => (c.Integrations ??= new())[SystemMeter.IntegrationId] = new IntegrationConfig { Enabled = true }, Loc.T("Système Windows"));
             _systemEnableRequested = false;
         });
     }

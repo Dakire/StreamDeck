@@ -113,8 +113,8 @@ internal static class WindowFocus
     /// <summary>Programme au premier plan et son élévation, pour le journal (« Game (administrateur) »).</summary>
     public static string ForegroundDescription()
     {
-        var name = ForegroundProcessName() ?? "aucun ou StreamDak";
-        return ForegroundIsElevated() ? name + " (administrateur)" : name;
+        var name = ForegroundProcessName() ?? Loc.T("aucun ou StreamDak");
+        return ForegroundIsElevated() ? name + Loc.T(" (administrateur)") : name;
     }
 
 

@@ -50,7 +50,7 @@ public sealed class RemoteIdentity : IDisposable
             store.Set(ServerKey, null);
             using var created = CreateAuthority(now);
             store.Set(AuthorityKey, Convert.ToBase64String(created.Export(X509ContentType.Pkcs12)));
-            authority = Load(store, AuthorityKey, X509KeyStorageFlags.EphemeralKeySet) ?? throw new CryptographicException("Autorité de la télécommande illisible");
+            authority = Load(store, AuthorityKey, X509KeyStorageFlags.EphemeralKeySet) ?? throw new CryptographicException(Loc.T("Autorité de la télécommande illisible"));
         }
 
         // Clé rangée par Windows et effacée à la libération : Schannel refuse une clé éphémère pour un serveur
@@ -61,7 +61,7 @@ public sealed class RemoteIdentity : IDisposable
             server?.Dispose();
             using var created = CreateServer(authority, addresses.Concat(covered).Append(IPAddress.Loopback).Distinct().Take(MaxAddresses), now);
             store.Set(ServerKey, Convert.ToBase64String(created.Export(X509ContentType.Pkcs12)));
-            server = Load(store, ServerKey, X509KeyStorageFlags.DefaultKeySet) ?? throw new CryptographicException("Certificat de la télécommande illisible");
+            server = Load(store, ServerKey, X509KeyStorageFlags.DefaultKeySet) ?? throw new CryptographicException(Loc.T("Certificat de la télécommande illisible"));
         }
         return new RemoteIdentity(authority, server);
     }

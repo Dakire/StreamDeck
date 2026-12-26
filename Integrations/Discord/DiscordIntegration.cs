@@ -73,39 +73,39 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     public override string Icon => "Headset24";
     /// <inheritdoc/>
     public override string Help =>
-        "Contrôle Discord sans raccourci clavier, même réduit ou derrière un jeu : micro, sourdine, volumes, quitter le salon vocal ; les voyants suivent Discord en direct. " +
+        Loc.T("Contrôle Discord sans raccourci clavier, même réduit ou derrière un jeu : micro, sourdine, volumes, quitter le salon vocal ; les voyants suivent Discord en direct. " +
         "1) Sur discord.com/developers/applications, crée une application (« New Application ») ; dans OAuth2, copie le Client ID et le Client Secret, et ajoute la redirection http://localhost. " +
         "2) Colle-les ci-dessous, active l'intégration, puis clique « Autoriser dans Discord » et accepte dans la fenêtre de Discord. " +
-        "Discord réserve ces droits au propriétaire de l'application (et à ses testeurs) : c'est ton application, pour ton compte. Le client de bureau Discord doit être lancé sur ce PC.";
+        "Discord réserve ces droits au propriétaire de l'application (et à ses testeurs) : c'est ton application, pour ton compte. Le client de bureau Discord doit être lancé sur ce PC.");
 
     /// <inheritdoc/>
-    public string PairLabel => "Autoriser dans Discord";
+    public string PairLabel => Loc.T("Autoriser dans Discord");
     /// <inheritdoc/>
-    public string PairHelp => "Discord doit être lancé sur ce PC. Une fenêtre d'autorisation s'ouvre dans Discord : accepte-la (2 minutes). Elle peut mettre une minute à apparaître : Discord fait patienter les connexions rapprochées.";
+    public string PairHelp => Loc.T("Discord doit être lancé sur ce PC. Une fenêtre d'autorisation s'ouvre dans Discord : accepte-la (2 minutes). Elle peut mettre une minute à apparaître : Discord fait patienter les connexions rapprochées.");
     /// <inheritdoc/>
     public string PairedSecretField => TokenField;
 
     /// <inheritdoc/>
     public override IReadOnlyList<SettingField> Fields { get; } = new[]
     {
-        new SettingField("clientid", "Client ID de ton application", SettingKind.Text, null, "OAuth2 › Client ID, sur discord.com/developers/applications (ce n'est pas un secret)."),
-        new SettingField("clientsecret", "Client Secret", SettingKind.Secret, null, "OAuth2 › Client Secret (« Reset Secret » pour l'afficher). Chiffré pour ton compte Windows."),
-        new SettingField("redirect", "Redirection OAuth2", SettingKind.Text, "http://localhost", "Doit figurer dans OAuth2 › Redirects de l'application."),
-        new SettingField(TokenField, "Jeton d'accès", SettingKind.Secret, null, "Rempli par « Autoriser dans Discord ». Vide-le pour retirer l'autorisation."),
+        new SettingField("clientid", Loc.T("Client ID de ton application"), SettingKind.Text, null, Loc.T("OAuth2 › Client ID, sur discord.com/developers/applications (ce n'est pas un secret).")),
+        new SettingField("clientsecret", "Client Secret", SettingKind.Secret, null, Loc.T("OAuth2 › Client Secret (« Reset Secret » pour l'afficher). Chiffré pour ton compte Windows.")),
+        new SettingField("redirect", Loc.T("Redirection OAuth2"), SettingKind.Text, "http://localhost", Loc.T("Doit figurer dans OAuth2 › Redirects de l'application.")),
+        new SettingField(TokenField, Loc.T("Jeton d'accès"), SettingKind.Secret, null, Loc.T("Rempli par « Autoriser dans Discord ». Vide-le pour retirer l'autorisation.")),
     };
 
     /// <inheritdoc/>
     public override IReadOnlyList<IntegrationCommand> Commands { get; } = new[]
     {
-        new IntegrationCommand("togglemute", "Micro : couper / rétablir", "Coupe ou rétablit ton micro dans Discord ; le voyant est plein quand il est coupé.", null, false, "mute", "MicOff24", "#4752C4"),
-        new IntegrationCommand("mute", "Micro : couper", "Coupe ton micro dans Discord.", null, false, "mute", "MicOff24", "#4752C4"),
-        new IntegrationCommand("unmute", "Micro : rétablir", "Rétablit ton micro dans Discord.", null, false, null, "Mic24", "#4752C4"),
-        new IntegrationCommand("toggledeafen", "Sourdine : activer / désactiver", "Coupe ou rétablit le son et le micro (sourdine) ; le voyant est plein en sourdine.", null, false, "deaf", "HeadphonesSoundWave24", "#4752C4"),
-        new IntegrationCommand("deafen", "Sourdine : activer", "Met Discord en sourdine (son et micro coupés).", null, false, "deaf", "Headphones24", "#4752C4"),
-        new IntegrationCommand("undeafen", "Sourdine : désactiver", "Sort de la sourdine.", null, false, null, "Headphones24", "#4752C4"),
-        new IntegrationCommand("inputvolume", "Volume du micro (Discord)", "Règle le volume d'entrée de Discord (0 à 100), ou le change de +5 / -5.", "un niveau (0 à 100) ou +5 / -5", true, null, "Mic24", "#4752C4"),
-        new IntegrationCommand("outputvolume", "Volume de sortie (Discord)", "Règle le volume de sortie de Discord (0 à 200), ou le change de +10 / -10.", "un niveau (0 à 200) ou +10 / -10", true, null, "Speaker224", "#4752C4"),
-        new IntegrationCommand("leave", "Quitter le salon vocal", "Quitte le salon vocal en cours.", null, false, "voice", "CallEnd24", "#BE123C"),
+        new IntegrationCommand("togglemute", Loc.T("Micro : couper / rétablir"), Loc.T("Coupe ou rétablit ton micro dans Discord ; le voyant est plein quand il est coupé."), null, false, "mute", "MicOff24", "#4752C4"),
+        new IntegrationCommand("mute", Loc.T("Micro : couper"), Loc.T("Coupe ton micro dans Discord."), null, false, "mute", "MicOff24", "#4752C4"),
+        new IntegrationCommand("unmute", Loc.T("Micro : rétablir"), Loc.T("Rétablit ton micro dans Discord."), null, false, null, "Mic24", "#4752C4"),
+        new IntegrationCommand("toggledeafen", Loc.T("Sourdine : activer / désactiver"), Loc.T("Coupe ou rétablit le son et le micro (sourdine) ; le voyant est plein en sourdine."), null, false, "deaf", "HeadphonesSoundWave24", "#4752C4"),
+        new IntegrationCommand("deafen", Loc.T("Sourdine : activer"), Loc.T("Met Discord en sourdine (son et micro coupés)."), null, false, "deaf", "Headphones24", "#4752C4"),
+        new IntegrationCommand("undeafen", Loc.T("Sourdine : désactiver"), Loc.T("Sort de la sourdine."), null, false, null, "Headphones24", "#4752C4"),
+        new IntegrationCommand("inputvolume", Loc.T("Volume du micro (Discord)"), Loc.T("Règle le volume d'entrée de Discord (0 à 100), ou le change de +5 / -5."), Loc.T("un niveau (0 à 100) ou +5 / -5"), true, null, "Mic24", "#4752C4"),
+        new IntegrationCommand("outputvolume", Loc.T("Volume de sortie (Discord)"), Loc.T("Règle le volume de sortie de Discord (0 à 200), ou le change de +10 / -10."), Loc.T("un niveau (0 à 200) ou +10 / -10"), true, null, "Speaker224", "#4752C4"),
+        new IntegrationCommand("leave", Loc.T("Quitter le salon vocal"), Loc.T("Quitte le salon vocal en cours."), null, false, "voice", "CallEnd24", "#BE123C"),
     };
 
     // ---------------------------------------------------------------- connexion
@@ -142,7 +142,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         _clientId = settings.Get("clientid");
         _clientSecret = settings.Secret("clientsecret").Trim();
         _redirect = settings.Get("redirect", "http://localhost");
-        if (_clientId.Length == 0) throw new InvalidOperationException("Renseigne le Client ID de ton application Discord (voir l'aide de l'intégration)");
+        if (_clientId.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne le Client ID de ton application Discord (voir l'aide de l'intégration)"));
         var stored = settings.Secret(TokenField).Trim();
         lock (_gate)
         {
@@ -152,7 +152,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         }
     }
 
-    const string AuthorizeFirst = "Clique « Autoriser dans Discord » dans Paramètres › Intégrations › Discord";
+    static string AuthorizeFirst => Loc.T("Clique « Autoriser dans Discord » dans Paramètres › Intégrations › Discord");
 
     /// <summary>Reprend la connexion laissée par l'autorisation, si elle est encore ouverte et pour la même application ; sinon null.</summary>
     DiscordIpc? TakeParked()
@@ -186,7 +186,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     async Task<DiscordIpc> OpenAsync(CancellationToken cancellation)
     {
         var ipc = await DiscordIpc.OpenAsync(PipePrefix, cancellation)
-                  ?? throw new InvalidOperationException("Discord n'est pas lancé sur ce PC (canal local introuvable)");
+                  ?? throw new InvalidOperationException(Loc.T("Discord n'est pas lancé sur ce PC (canal local introuvable)"));
         try
         {
             using var timeout = Linked(cancellation, HandshakeTimeout);
@@ -196,12 +196,12 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested)
         {
             await ipc.DisposeAsync();
-            throw new TimeoutException("Discord ne répond pas : vérifie qu'il est ouvert et que tu y es connecté, puis réessaie dans une minute");
+            throw new TimeoutException(Loc.T("Discord ne répond pas : vérifie qu'il est ouvert et que tu y es connecté, puis réessaie dans une minute"));
         }
         catch (DiscordRpcException ex)
         {
             await ipc.DisposeAsync();
-            throw new InvalidOperationException(ex.Code == 4000 ? "Discord refuse ce Client ID : vérifie-le" : "Discord refuse la connexion : " + ex.Message, ex);
+            throw new InvalidOperationException(ex.Code == 4000 ? Loc.T("Discord refuse ce Client ID : vérifie-le") : Loc.T("Discord refuse la connexion : ") + ex.Message, ex);
         }
         catch
         {
@@ -225,13 +225,13 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         await ExchangeAsync(new Dictionary<string, string> { ["grant_type"] = "refresh_token", ["refresh_token"] = refresh }, cancellation);
         lock (_gate) access = _access;
         try { await ipc.RequestAsync("AUTHENTICATE", new JsonObject { ["access_token"] = access }, cancellation); }
-        catch (DiscordRpcException ex) { throw new InvalidOperationException("Discord refuse l'autorisation : clique de nouveau « Autoriser dans Discord » (" + ex.Message + ")", ex); }
+        catch (DiscordRpcException ex) { throw new InvalidOperationException(Loc.T("Discord refuse l'autorisation : clique de nouveau « Autoriser dans Discord » (") + ex.Message + ")", ex); }
     }
 
     /// <summary>Échange un code ou un jeton de rafraîchissement contre des jetons ; retient le jeton d'accès et publie le nouveau jeton de rafraîchissement.</summary>
     async Task<string> ExchangeAsync(Dictionary<string, string> grant, CancellationToken cancellation)
     {
-        if (_clientSecret.Length == 0) throw new InvalidOperationException("Renseigne le Client Secret de ton application Discord");
+        if (_clientSecret.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne le Client Secret de ton application Discord"));
         grant["client_id"] = _clientId;
         grant["client_secret"] = _clientSecret;
         if (_redirect.Length > 0) grant["redirect_uri"] = _redirect;
@@ -240,7 +240,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         using var timeout = Linked(cancellation, TimeSpan.FromSeconds(10));
         HttpResponseMessage response;
         try { response = await http.PostAsync(TokenEndpoint, content, timeout.Token); }
-        catch (HttpRequestException ex) { throw new InvalidOperationException("Discord (discord.com) est injoignable : vérifie la connexion Internet", ex); }
+        catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.T("Discord (discord.com) est injoignable : vérifie la connexion Internet"), ex); }
         using (response)
         {
             var body = await response.Content.ReadAsStringAsync(timeout.Token);
@@ -250,7 +250,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
             {
                 var error = reply?["error_description"]?.ToString() ?? reply?["error"]?.ToString() ?? $"HTTP {(int)response.StatusCode}";
                 if (grant["grant_type"] == "refresh_token") lock (_gate) { _refresh = null; _access = null; }
-                throw new InvalidOperationException("Discord refuse l'autorisation (" + error + ") : vérifie le Client Secret et la redirection, puis clique « Autoriser dans Discord »");
+                throw new InvalidOperationException(Loc.T("Discord refuse l'autorisation (") + error + Loc.T(") : vérifie le Client Secret et la redirection, puis clique « Autoriser dans Discord »"));
             }
             var refresh = reply["refresh_token"]?.ToString() ?? "";
             int seconds = reply["expires_in"] is JsonValue v && v.TryGetValue(out int s) ? s : 3600;
@@ -294,7 +294,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         _clientId = settings.Get("clientid");
         _clientSecret = settings.Secret("clientsecret").Trim();
         _redirect = settings.Get("redirect", "http://localhost");
-        if (_clientId.Length == 0 || _clientSecret.Length == 0) throw new InvalidOperationException("Renseigne d'abord le Client ID et le Client Secret de ton application Discord");
+        if (_clientId.Length == 0 || _clientSecret.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne d'abord le Client ID et le Client Secret de ton application Discord"));
         var clientId = _clientId;
         var ipc = await OpenAsync(cancellation);
         try
@@ -320,14 +320,14 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         {
             data = await ipc.RequestAsync("AUTHORIZE", new JsonObject { ["client_id"] = _clientId, ["scopes"] = new JsonArray(Scopes.Select(s => (JsonNode)s).ToArray()) }, wait.Token);
         }
-        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException("Pas de réponse dans Discord : relance l'autorisation et accepte-la dans la fenêtre de Discord"); }
-        catch (DiscordRpcException ex) { throw new InvalidOperationException("Autorisation refusée par Discord : " + ex.Message, ex); }
+        catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw new TimeoutException(Loc.T("Pas de réponse dans Discord : relance l'autorisation et accepte-la dans la fenêtre de Discord")); }
+        catch (DiscordRpcException ex) { throw new InvalidOperationException(Loc.T("Autorisation refusée par Discord : ") + ex.Message, ex); }
         var code = data["code"]?.ToString();
-        if (string.IsNullOrEmpty(code)) throw new InvalidOperationException("Discord n'a pas donné de code d'autorisation");
+        if (string.IsNullOrEmpty(code)) throw new InvalidOperationException(Loc.T("Discord n'a pas donné de code d'autorisation"));
         lock (_gate) { if (_refresh != null) _retired.Add(_refresh); _refresh = null; }
         var refresh = await ExchangeAsync(new Dictionary<string, string> { ["grant_type"] = "authorization_code", ["code"] = code }, cancellation);
         Log.Info("Discord : StreamDak autorisé");
-        return refresh.Length > 0 ? refresh : throw new InvalidOperationException("Discord n'a pas donné de jeton de rafraîchissement");
+        return refresh.Length > 0 ? refresh : throw new InvalidOperationException(Loc.T("Discord n'a pas donné de jeton de rafraîchissement"));
     }
 
     // ---------------------------------------------------------------- état
@@ -377,31 +377,31 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
     {
         DiscordIpc ipc;
-        lock (_gate) ipc = _ipc ?? throw new InvalidOperationException("Discord n'est pas connecté");
+        lock (_gate) ipc = _ipc ?? throw new InvalidOperationException(Loc.T("Discord n'est pas connecté"));
         using var timeout = Linked(cancellation);
         switch (command.ToLowerInvariant())
         {
-            case "togglemute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = !Flag("mute") }, Flag("mute") ? "Micro rétabli" : "Micro coupé", timeout.Token);
-            case "mute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = true }, "Micro coupé", timeout.Token);
-            case "unmute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = false }, "Micro rétabli", timeout.Token);
-            case "toggledeafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = !Flag("deaf") }, Flag("deaf") ? "Sourdine désactivée" : "Sourdine activée", timeout.Token);
-            case "deafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = true }, "Sourdine activée", timeout.Token);
-            case "undeafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = false }, "Sourdine désactivée", timeout.Token);
+            case "togglemute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = !Flag("mute") }, Flag("mute") ? Loc.T("Micro rétabli") : Loc.T("Micro coupé"), timeout.Token);
+            case "mute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = true }, Loc.T("Micro coupé"), timeout.Token);
+            case "unmute": return await SetVoiceAsync(ipc, new JsonObject { ["mute"] = false }, Loc.T("Micro rétabli"), timeout.Token);
+            case "toggledeafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = !Flag("deaf") }, Flag("deaf") ? Loc.T("Sourdine désactivée") : Loc.T("Sourdine activée"), timeout.Token);
+            case "deafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = true }, Loc.T("Sourdine activée"), timeout.Token);
+            case "undeafen": return await SetVoiceAsync(ipc, new JsonObject { ["deaf"] = false }, Loc.T("Sourdine désactivée"), timeout.Token);
             case "inputvolume":
             {
                 int level = Level(argument, "input.volume", 100);
-                return await SetVoiceAsync(ipc, new JsonObject { ["input"] = new JsonObject { ["volume"] = level } }, $"Micro Discord à {level} %", timeout.Token);
+                return await SetVoiceAsync(ipc, new JsonObject { ["input"] = new JsonObject { ["volume"] = level } }, Loc.F($"Micro Discord à {level} %"), timeout.Token);
             }
             case "outputvolume":
             {
                 int level = Level(argument, "output.volume", 200);
-                return await SetVoiceAsync(ipc, new JsonObject { ["output"] = new JsonObject { ["volume"] = level } }, $"Sortie Discord à {level} %", timeout.Token);
+                return await SetVoiceAsync(ipc, new JsonObject { ["output"] = new JsonObject { ["volume"] = level } }, Loc.F($"Sortie Discord à {level} %"), timeout.Token);
             }
             case "leave":
-                if (!Flag("voice")) return "Tu n'es dans aucun salon vocal";
+                if (!Flag("voice")) return Loc.T("Tu n'es dans aucun salon vocal");
                 await Request(ipc, "SELECT_VOICE_CHANNEL", new JsonObject { ["channel_id"] = null, ["force"] = true }, timeout.Token);
-                return "Salon vocal quitté";
-            default: throw new ArgumentException($"Commande Discord inconnue : « {command} »");
+                return Loc.T("Salon vocal quitté");
+            default: throw new ArgumentException(Loc.F($"Commande Discord inconnue : « {command} »"));
         }
     }
 
@@ -415,16 +415,16 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     {
         try { return await ipc.RequestAsync(command, args, cancellation); }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { throw new TimeoutException("Discord ne répond pas"); }
-        catch (DiscordRpcException ex) when (ex.Code == 4006) { throw new InvalidOperationException("Discord refuse : droit manquant, clique de nouveau « Autoriser dans Discord »", ex); }
-        catch (DiscordRpcException ex) { throw new InvalidOperationException("Discord refuse : " + ex.Message, ex); }
+        catch (OperationCanceledException) { throw new TimeoutException(Loc.T("Discord ne répond pas")); }
+        catch (DiscordRpcException ex) when (ex.Code == 4006) { throw new InvalidOperationException(Loc.T("Discord refuse : droit manquant, clique de nouveau « Autoriser dans Discord »"), ex); }
+        catch (DiscordRpcException ex) { throw new InvalidOperationException(Loc.T("Discord refuse : ") + ex.Message, ex); }
     }
 
     /// <summary>Niveau absolu (« 60 ») ou relatif (« +5 », « -10 ») par rapport à la valeur publiée, borné de 0 à <paramref name="max"/>.</summary>
     int Level(string? argument, string key, int max)
     {
-        var text = RequireArgument(argument, $"un niveau (0 à {max}) ou +5 / -5").Replace("%", "", StringComparison.Ordinal).Trim();
-        if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n)) throw new ArgumentException($"Niveau illisible : « {argument} » (0 à {max}, ou +5 / -5)");
+        var text = RequireArgument(argument, Loc.F($"un niveau (0 à {max}) ou +5 / -5")).Replace("%", "", StringComparison.Ordinal).Trim();
+        if (!int.TryParse(text, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n)) throw new ArgumentException(Loc.F($"Niveau illisible : « {argument} » (0 à {max}, ou +5 / -5)"));
         bool relative = text.StartsWith('+') || text.StartsWith('-');
         int current = Values.TryGetValue(key, out var v) && int.TryParse(v, NumberStyles.Integer, CultureInfo.InvariantCulture, out var c) ? c : 0;
         return Math.Clamp(relative ? current + n : n, 0, max);
