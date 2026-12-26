@@ -17,6 +17,7 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
   Toute modification de contenu passe par ses méthodes (annulables) ou `UpdateSettings` (réglages, hors historique).
 - **Intégrations** : `Core/Integrations/` (`IIntegration`, `IntegrationManager`, `IntegrationAction`), un projet par connecteur dans
   `Integrations/<Nom>/` ; une étape de bouton = `{Type = id, Value = commande, Args = argument}`. Secrets en DPAPI (`ISecretStore`).
+  Plugins autorisés dans Paramètres › Plugins (`PluginInventory`, `PluginTrust.Authorize`, `PluginApi`, ADR 0051). `IPcInspector` : logiciels présents et pare-feu, lecture seule.
   Plugins locaux (`Core/Plugins`) et API locale par canal nommé (`Core/Api`). Voir ADR 0011 et 0012, `docs/integrations/`.
 - **Télécommande du téléphone** (ADR 0045) : `Core/Remote/` (serveur HTTPS maison, appairage, certificats, page web incorporée), `RemoteService` (allumage, réseau), `RemoteDeck` et
   `MainViewModel.Remote.cs` (vue envoyée, demandes en liste fermée). Éteinte par défaut, réseau local seulement.
@@ -24,6 +25,8 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
   conteneur en simulation). `ConfigPersistence` : sauvegarde automatique (300 ms, écriture atomique) et rechargement à chaud (ignore nos propres
   écritures) ; `AppearanceService` : thème / animations ; `IAppWindows` : éditeur et paramètres. Plus de localisateur statique.
 - **Langues** (ADR 0047) : texte français dans le code = clé (`Loc.T`, `Loc.F($"…")`, `{l:Tr '…'}` en XAML, `[[…]]` dans la page du téléphone), une langue = `Core/Languages/<code>.json`, fixée au démarrage. `TranslationTests` refuse un texte non traduit.
+- **Accueil** (ADR 0054) : `MainViewModel.Welcome.cs`, une boîte `DeckDialogViewModel.Step` par étape, modèles `PageTemplates` (Core). Proposé si `StartupResult.Welcome` (`ConfigStore.WasUsedBefore`).
+  Une étape doit tenir sans défiler en 640 × 420. Ne jamais allumer la télécommande d'ici.
 - **Journal** : façade `Log` (Core) branchée sur Serilog (`streamdak.log`) ; `ILogger<T>` pour les services injectés.
 - Deck : `MainWindow.xaml` + `MainViewModel` (profil, page, dossier, sous-page, menu) + `LayoutMetrics`. `MainWindow.xaml.cs` ne garde que
   Win32 et le placement (NOACTIVATE, plein écran multi-écran) et implémente `IShell`.
@@ -33,8 +36,12 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
   et affichés dans la feuille du deck. `Controls/TileFace` dessine un bouton partout (deck, grille, aperçu).
   Sélection multiple : `EditorViewModel.MultiSelect.cs` (mode *Sélectionner*, Ctrl / Maj + clic), opérations groupées de `DeckDocument` en une annulation (ADR 0040).
 - Paramètres : `SettingsWindow` (fenêtre gardée, ADR 0039) avec liste des sections (une seule affichée à la fois, toutes les correspondances pendant une recherche, `OpenSettings("section")` : ADR 0043), recherche et confirmations dans la fenêtre (`DeckDialogViewModel`, plus de `PromptWindow`).
+  Une vue par section dans `SettingsSections/` (`SettingsSectionView`), construite à son premier affichage ; styles communs dans `Themes/SettingsShared.xaml`.
   Un réglage = une `Controls/SettingRow` (icône, titre, explication, commande), sur fond `DeckCard` (ADR 0046). Icônes : `IconCatalog.CanDraw` (WPF-UI n'affiche pas les codes au-delà de U+FFFF).
 - Bascule à deux états : clé facultative `States` d'un bouton, logique dans `Core/ToggleStates.cs` ; état sans source dans `state.json`, jamais dans `config.json` (ADR 0042).
+- Répétitions et conditions : `Core/Actions/StepMacros.cs` (ADR 0049). Secrets des requêtes web chiffrés sur le disque, en clair en mémoire : `Core/ConfigSecrets.cs` ;
+  écrire le fichier par `ConfigStore.SerializeForDisk`, jamais `Serialize` (ADR 0050).
+- Deck au repos (ADR 0052) : `MainViewModel.Activity.cs` décide ; une nouvelle minuterie suit `IsActive`.
 - Pages web : aucune fenêtre WebView2 ; boîtes JavaScript et identifiants dans le dialogue du deck, programmes externes en liste fermée confirmée (`Core/WebPagePolicy.cs`, ADR 0041).
 - Mise à jour : `UpdateApplier` (script fixe) surveille le premier démarrage ; la nouvelle version doit appeler `UpdateService.ConfirmStarted` au premier rendu du deck,
   sinon elle est retirée (contrat entre versions, ADR 0038).
@@ -65,7 +72,7 @@ Contraintes à ne pas casser :
 - Hors « Toujours au premier plan », le deck se ramène devant lui-même sans s'activer (`MainWindow.ZOrder.cs`) : `HWND_TOP` et `HWND_NOTOPMOST` seuls sont ignorés par Windows.
 - Plein écran multi-écran par `SetWindowPos` en pixels physiques (les agrandissements demandés par Windows 11, `SC_MAXIMIZE`, y passent : ADR 0018).
 - Le mode édition, les sous-pages et le rechargement à chaud restent équivalents.
-- Le toucher est traité par le deck lui-même (`MainWindow.Touch.cs`) : pas de déplacement du curseur système ni de clic synthétique.
+- Le toucher est traité par le deck lui-même (`MainWindow.Touch.cs` ; gestes reconnus par `Services/TouchGestures.cs`, sans fenêtre et testé, effets dans `MainWindow.TouchSurface.cs`) : pas de déplacement du curseur système ni de clic synthétique.
 
 ## Conventions
 

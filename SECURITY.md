@@ -99,7 +99,7 @@ Limite connue : une personne déjà sur le même réseau peut s'interposer penda
 
 | Point | Constat |
 |---|---|
-| `Assembly.Load*` | seulement dans `PluginLoader` : DLL posées par l'utilisateur dans `%APPDATA%\StreamDak\plugins\<Nom>\<Nom>.dll`, un contexte de chargement par plugin. **Liste d'autorisation** `plugins\trusted.json` : l'empreinte SHA-256 des `*.dll` et du `.deps.json` est vérifiée **avant** le chargement, un plugin non listé ou modifié n'est pas chargé (ADR 0028) ; les octets hachés sont ceux qui sont chargés (`LoadFromStream`, ADR 0030). C'est du code de confiance : ne copier que des plugins de sources connues |
+| `Assembly.Load*` | seulement dans `PluginLoader` : DLL posées par l'utilisateur dans `%APPDATA%\StreamDak\plugins\<Nom>\<Nom>.dll`, un contexte de chargement par plugin. **Liste d'autorisation** `plugins\trusted.json` : l'empreinte SHA-256 des `*.dll` et du `.deps.json` est vérifiée **avant** le chargement, un plugin non listé ou modifié n'est pas chargé (ADR 0028) ; les octets hachés sont ceux qui sont chargés (`LoadFromStream`, ADR 0030) ; accord donné dans Paramètres › Plugins pour l'empreinte montrée, jamais d'office (ADR 0051). C'est du code de confiance : ne copier que des plugins de sources connues |
 | `Process.Start` | 8 sites : `WindowsPlatform.Open`/`RunScript` (actions), `GoogleIntegration` (ouvre l'URL d'autorisation dans le navigateur), `SettingsViewModel` (dossier, fichier de configuration, journal), mise à jour (script fixe). Aucun ne reçoit de texte venant du réseau |
 | Téléchargement puis exécution | **l'installateur d'une mise à jour**, jamais sans clic de l'utilisateur, après vérification SHA-256 et signature (voir « Mises à jour ») ; aucun autre |
 | API locale | canal nommé `PipeOptions.CurrentUserOnly` (aucun port TCP), JSON par ligne, commandes limitées (voir `docs/local-api.md`) |
@@ -173,7 +173,7 @@ Corrigé ensuite (même jour) :
 
 - **Webhooks et jetons masqués à l'export** (Q1, option 2) : dans un `.streamdak`, les URL de webhook Discord, Slack et Teams, les en-têtes `Authorization`,
   `X-Api-Key`, `Cookie` et les paramètres d'URL `token`, `key`, `secret`, `password`, `sig` sont remplacés par `A_RESSAISIR`. L'import le signale, le bouton
-  est marqué en erreur et l'action refuse de partir tant que la valeur n'est pas ressaisie. `config.json` local et les sauvegardes locales restent en clair.
+  est marqué en erreur et l'action refuse de partir tant que la valeur n'est pas ressaisie. Dans `config.json` et ses sauvegardes, ces valeurs sont chiffrées (DPAPI) depuis la 2.2.0 (ADR 0050).
 - **Pages web** : boîtes JavaScript, identifiants et liens vers des programmes passent par le deck ou sont refusés ; iframes filtrées (ADR 0041).
 - **Mises à jour** : retour arrière si la nouvelle version n'affiche pas son deck, version alors ignorée ; signature Azure préparée (ADR 0038).
 - **Rapports de plantage** locaux (`crashes\`, 5 au plus) : même filtre `LogRedactor` que le journal, rien n'est envoyé.
@@ -183,7 +183,7 @@ Corrigé ensuite (même jour) :
 1. **Signature de code** : l'exécutable et l'installateur ne sont pas signés (SmartScreen avertira). Azure Trusted Signing est préparé (`installer/sign.ps1`, `release.yml`, ADR 0038) : il faut un compte.
 2. **Historique git** : retirer les binaires `bin/Release/net9.0-windows/` des deux anciens commits demande une réécriture d'historique.
 3. **Plugins** : la liste d'autorisation protège d'un ajout à l'insu de l'utilisateur, pas d'un attaquant qui écrit déjà dans `%APPDATA%\StreamDak` (hors modèle de menace).
-4. **URL de webhook** (Discord, Slack…) : masquées à l'export depuis la v2.0, mais toujours en clair dans `config.json` et les sauvegardes locales. Un champ secret (DPAPI) changerait le format : à faire.
+4. **Adresses en clair** : les requêtes web sont chiffrées (ADR 0050), pas les adresses des pages web, des widgets et des actions « Lien web » ; une adresse privée à jeton y reste lisible dans `config.json`.
 5. **Journal** : `LogRedactor` est un filet par motifs ; il ne couvre ni les toasts ni les réponses de l'API locale. Le diagnostic copié le traverse.
 6. **Non vérifié ici** : le comportement de DPAPI sur un profil itinérant ou après changement de mot de passe Windows (le secret devient illisible
    et est ignoré avec un avertissement, sans valeur journalisée : il faut le ressaisir).

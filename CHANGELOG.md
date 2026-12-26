@@ -4,6 +4,50 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+## [2.2.0] — 2026-12-26
+
+### Ajouté
+- **Interface en allemand, en espagnol et en italien**, installateur et page du téléphone compris (Paramètres › Apparence › Langue).
+- **Accueil au premier lancement**, dans le deck : écran, thème, page prête à l'emploi, téléphone. Chaque étape peut être passée ; il se revoit dans Paramètres › À propos.
+- **Options d'une étape** : la répéter (2 à 100 fois, avec un délai), ou ne l'exécuter que si une application est au premier plan, un programme est lancé, une donnée d'intégration a une
+  valeur ou une bascule est dans l'état B.
+- **Arrêter une longue macro** : un nouvel appui sur sa touche, dès que le carré « arrêt » s'affiche. Même règle depuis le téléphone et le raccourci global.
+- **Paramètres › Plugins** : la liste des plugins trouvés, leur état et leur empreinte, avec un bouton *Autoriser* ; plus besoin de recopier une empreinte du journal. Un plugin peut se présenter
+  (nom, auteur, version, description), et un plugin fait pour une autre version est refusé avec une explication.
+- **Téléphone et pare-feu** : si le pare-feu de Windows bloque la télécommande, les paramètres le disent et expliquent quoi faire. StreamDak ne change jamais le pare-feu.
+- **Intégrations** : les logiciels présents sur le PC sont signalés.
+- **Installateur léger** : si .NET 10 manque, il propose d'ouvrir la page de téléchargement de Microsoft.
+- **Licence** : StreamDak est gratuit, mais propriétaire (tous droits réservés). L'installateur affiche le texte.
+
+### Modifié
+- **Mode édition** : *Annuler* et *Enregistrer* n'apparaissent que si la case a été modifiée ; *Quitter* s'appelle maintenant *Tout annuler*.
+- **Macros** : les étapes tiennent sur une ligne, seule celle que tu règles est dépliée.
+- **Catalogue plus court** : actions récentes en tête, intégrations non activées regroupées en bas ; « Applications cibles » devient « Raccourcis par logiciel ».
+- **Raccourcis affichés en clair** (« Ctrl + Maj + Échap ») ; la façon de les saisir ne change pas.
+- **Installation plus légère** : environ 55 Mo de moins une fois installé.
+- **Deck réduit, masqué ou session verrouillée** : les pages web ne se dessinent plus (le son continue) et les relevés s'arrêtent ; tout est à jour au retour. Un minuteur sonne à l'heure même
+  quand le deck est masqué.
+- **Plus rapide** : changement de page (presque deux fois), ouverture des paramètres (environ 40 % dans nos mesures), démarrage avec les badges de notifications.
+- **Messages d'échec des intégrations** : ils disent quoi faire (jeton expiré, droit manquant, limite atteinte, service en panne, appareil absent).
+- **Paramètres › Intégrations** : celles que tu utilises sont affichées en premier ; ton ordre est conservé.
+- **Page de départ** : un minuteur de 5 minutes remplace l'exemple de script PowerShell. Modèle Streaming OBS : les touches média ne demandent plus l'intégration Système Windows.
+
+### Sécurité
+- **Requêtes web chiffrées** dans `config.json` et ses sauvegardes : adresse, en-têtes et jetons ne se lisent plus que depuis ton compte Windows. Sur un autre PC ou un autre compte, ces champs
+  s'ouvrent vides, « à ressaisir ». Les adresses des pages web, des widgets et des liens restent en clair.
+- **Export** : les valeurs secrètes du second état d'une bascule et les jetons du corps d'une requête sont masqués aussi.
+- **Plugins** : plus aucun n'est autorisé d'office, même au premier démarrage.
+
+### Corrigé
+- **Modification perdue** quand StreamDak se fermait juste après une saisie.
+- **Second état d'une bascule** : ses actions sont contrôlées et annoncées à l'import, et suivent le nouveau nom d'une page ou d'un profil.
+- **Bascule** : quand aucune condition d'une macro n'est remplie, la touche le dit et la bascule garde son état.
+- **Toucher** : un second doigt posé ou relevé pendant un déplacement ne dépose plus la touche, et ne laisse plus la page décalée.
+
+### À savoir
+- **Revenir à la 2.1.6** : elle ouvre la configuration, mais ignore les répétitions et les conditions (une étape conditionnelle s'y exécute toujours) et les efface à la première
+  modification. Ses requêtes web chiffrées échouent, sans être perdues.
+
 ## [2.1.6] — 2026-12-25
 
 ### Ajouté

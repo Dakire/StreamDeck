@@ -6,7 +6,7 @@ Usage visé : perso, pro IT et gaming.
 Chaque bouton lance une ou plusieurs actions : raccourci clavier, saisie de texte, touche média,
 programme, script, URL, requête web (webhook), micro et volume, minuteur, changement de page ou de profil, délai,
 mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date, ou basculer entre deux états
-(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.1.5** ([nouveautés](CHANGELOG.md)).
+(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.2.0** ([nouveautés](CHANGELOG.md)).
 
 ![Le deck, thème sombre](docs/images/deck-dark.png)
 
@@ -27,6 +27,8 @@ Télécharge `StreamDak-<version>-self-contained-Setup.exe` (runtime .NET inclus
 désinstallation propre ; **tes profils restent dans `%AppData%\StreamDak`**, jamais dans le dossier d'installation. Détails, choix d'Inno Setup, signature : [Installation](docs/INSTALLATION.md).
 Paramètres › **Mises à jour** : *Rechercher des mises à jour*, notes de version, *Installer maintenant* / *Plus tard* / *Ignorer cette version*, canal bêta, vérification
 automatique (une fois par jour, même si StreamDak reste ouvert ; désactivable). Rien ne s'installe sans ton accord ; le fichier téléchargé est vérifié (SHA-256 de `checksums.txt`, signature) avant d'être lancé.
+Au premier lancement, un accueil en quatre étapes propose l'écran, le thème, une page prête à l'emploi et la télécommande du téléphone (éteinte par défaut). Tout peut être passé ;
+Paramètres › À propos › *Revoir l'accueil* le ramène sans rien effacer.
 Une mise à jour ne recoche ni le lancement avec Windows ni le raccourci du Bureau que tu as retirés. Si la nouvelle version n'affiche pas le deck dans les 90 s,
 l'ancienne est remise en place et relancée, et cette version n'est plus proposée (seule la suivante le sera).
 
@@ -107,19 +109,22 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 
 **Le mode édition** (il n'y a plus de fenêtre d'édition : tout se passe autour de la grille du deck)
 
-- Panneau d'**actions** à droite (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, 8 catégories repliables, favoris,
-  récentes ; une action d'intégration non connectée ou désactivée est signalée) et **propriétés** du bouton sous la grille,
+- Panneau d'**actions** à droite (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, actions récentes en tête, favoris,
+  catégories repliables, intégrations non activées regroupées en bas ; une action d'intégration non connectée ou désactivée est signalée) et **propriétés** du bouton sous la grille,
   comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page) s'affichent elles aussi dans le deck : plus de fenêtre qui s'ouvre
   derrière lui ou sur un autre écran. Supprimer un bouton, un dossier, une page ou un profil ne demande pas de confirmation : le bandeau propose *Annuler*.
 - Icônes : recherche en français (« micro », « dossier », « jeu ») ou en anglais, emoji par mots-clés, image importée recadrable au carré.
-- Dock en édition : annuler / rétablir (100 niveaux), *Page* (renommer, dupliquer, masquer, déplacer, supprimer la page), *Quitter* (sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
+- Dock en édition : annuler / rétablir (100 niveaux), *Page* (renommer, dupliquer, masquer, déplacer, supprimer la page), *Tout annuler* (sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
 - **Glisser une touche** (souris ou doigt) pour la déplacer : elle s'atténue, la case visée s'allume et une étiquette qui suit le pointeur dit ce que ferait le dépôt (déplacer, échanger, ranger dans le dossier).
   La pastille du profil ouvre ses options : changer de profil, format de la grille (3×2, 5×3, 6×3, 5×4, 8×4 ou automatique),
   renommer, dupliquer, exporter / importer (`.streamdak`), associer à une application, nouveau profil depuis un modèle, supprimer.
-- Propriétés : aperçu, titre, étapes multiples (ajout, ordre, suppression), validation en direct ; position du titre, icône Fluent /
+- Propriétés : aperçu, titre, étapes multiples (ajout, ordre, suppression), réduites à une ligne sauf celle qu'on règle, validation en direct ; position du titre, icône Fluent /
   emoji / texte, image importée et couleurs sont dans un bloc *Apparence* replié par défaut, avec réinitialisation de l'apparence.
   La saisie est un brouillon : l'aperçu suit chaque caractère, mais la configuration n'est écrite qu'à la validation, en une seule
-  modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant.
+  modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant ;
+  *Annuler* et *Enregistrer* n'apparaissent que si la case a été modifiée.
+- **Options de l'étape** : répète une étape, ou exécute-la seulement si une condition est remplie. Pour arrêter une longue macro, appuie de nouveau sur sa touche quand le
+  carré « arrêt » apparaît (après une seconde environ).
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
   deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. La liste de gauche ouvre une section à la fois ;
   la recherche (Ctrl + F ; « journal », « écran », sans accent) montre toutes celles qui correspondent ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
@@ -188,6 +193,7 @@ grille de boutons* pour revenir (les boutons de la page sont conservés). Les r�
 ### Télécommande sur téléphone
 
 Paramètres › Téléphone : active la télécommande, accepte la demande du pare-feu de Windows pour les réseaux privés, puis *Associer un téléphone* et scanne le QR code.
+Si le téléphone n'atteint pas le PC, la même page indique si le pare-feu bloque et quoi faire.
 Le téléphone (iPhone ou Android, sur le même réseau) affiche la page du deck, en direct, dans son navigateur ; la page peut être ajoutée à l'écran d'accueil.
 
 - Il peut appuyer sur les boutons affichés et changer de page, de profil ou de dossier. Il ne peut ni modifier le deck, ni lancer autre chose. Les widgets sont en lecture seule.
@@ -298,7 +304,7 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `Version` | Version du format (`2`) | `2` |
 | `Monitor` | Index de l'écran, `-1` = premier écran secondaire | `-1` |
 | `MonitorDevice` | Identifiant Windows de l'écran choisi (`\\.\DISPLAY2`), prioritaire sur `Monitor` dont l'index change au rebranchement ; facultatif | absent |
-| `Language` | Langue de l'interface : `fr` ou `en` ; absente = langue de Windows (anglais si elle n'est pas proposée). S'applique au prochain démarrage ; facultatif | absent |
+| `Language` | Langue de l'interface : `fr`, `en`, `de`, `es` ou `it` ; absente = langue de Windows (anglais si elle n'est pas proposée). S'applique au prochain démarrage ; facultatif | absent |
 | `LogLevel` | Niveau du journal : `debug` (détaillé) ou `warning` (court) ; absent = normal. La variable `STREAMDAK_LOG_LEVEL` reste prioritaire ; facultatif | absent |
 | `Fullscreen` | Plein écran sur l'écran cible | `true` |
 | `AlwaysOnTop` | Reste au-dessus des autres fenêtres | `false` |
@@ -417,8 +423,8 @@ animations coupées par le réglage StreamDak ou celui de Windows.
 ## Limites connues
 
 - Pas de périphérique matériel : StreamDak n'est pas un pilote de Stream Deck Elgato. Le « périphérique » est l'écran du deck.
-- Plugins : seulement du code local posé par l'utilisateur dans `plugins\` (jamais téléchargé), exécuté avec ses droits (voir `docs/plugins.md`).
-- Langues : français et anglais (Paramètres › Apparence › Langue). Le journal et les rapports de plantage restent en français.
+- Plugins : seulement du code local posé par l'utilisateur dans `plugins\` (jamais téléchargé), exécuté avec ses droits (voir `docs/plugins.md`), et seulement après ton accord dans Paramètres › Plugins.
+- Langues : français, anglais, allemand, espagnol et italien (Paramètres › Apparence › Langue). Le journal et les rapports de plantage restent en français.
 - Les profils par application se basent sur le nom du programme au premier plan, signalé par un événement Windows (un relevé de contrôle toutes les 5 s).
 - Le glisser-déposer tactile dépend de la prise en charge de Windows ; le presse-papiers interne et `Alt+flèches` / le menu *Déplacer* offrent des alternatives.
 - La touche Menu (ou Maj+F10) n'ouvre pas le menu d'une case : le deck ne prend jamais le focus clavier. Clic droit, appui long, ou bouton **Case** du dock en mode édition.
@@ -431,21 +437,21 @@ animations coupées par le réglage StreamDak ou celui de Windows.
 ## FAQ
 
 **Un raccourci n'arrive pas dans l'application.**
-- Vérifiez d'abord que l'application au premier plan n'est pas lancée en administrateur. Windows refuse la saisie simulée vers une
+- Vérifie d'abord que l'application au premier plan n'est pas lancée en administrateur. Windows refuse la saisie simulée vers une
   application élevée depuis une application qui ne l'est pas ; la touche passe en erreur avec ce message, et le journal le signale.
-- Discord : utilisez l'intégration Discord (aucune touche simulée) ; un raccourci Ctrl+Maj+M n'est qu'un raccourci *local* de Discord.
-- Sinon, placez une étape « Fenêtre au premier plan » avant le raccourci, suivie d'une pause d'environ 150 ms.
+- Discord : utilise l'intégration Discord (aucune touche simulée) ; un raccourci Ctrl+Maj+M n'est qu'un raccourci *local* de Discord.
+- Sinon, place une étape « Fenêtre au premier plan » avant le raccourci, suivie d'une pause d'environ 150 ms.
 
 **Le toucher agit sur le mauvais écran.**
-Le câble HDMI ne transporte que l'image. Associez le toucher au bon écran dans Paramètres Windows › Affichage ›
+Le câble HDMI ne transporte que l'image. Associe le toucher au bon écran dans Paramètres Windows › Affichage ›
 « Étalonner l'écran pour la saisie tactile ».
 
 **StreamDak dit que ma configuration est invalide.**
 Le fichier fautif est conservé sous `config.invalide-<date>.json` et StreamDak reprend la dernière sauvegarde valide (à défaut, une configuration par défaut).
-Corrigez le JSON, ou restaurez une sauvegarde depuis Paramètres › Sauvegardes.
+Corrige le JSON, ou restaure une sauvegarde depuis Paramètres › Sauvegardes.
 
 **Comment repartir de zéro ?**
-Quittez StreamDak et renommez `%APPDATA%\StreamDak\config.json`. Une configuration par défaut est créée au lancement
+Quitte StreamDak et renomme `%APPDATA%\StreamDak\config.json`. Une configuration par défaut est créée au lancement
 suivant.
 
 **Où trouver le journal ?**
@@ -454,13 +460,13 @@ Variables de diagnostic : `STREAMDAK_LOG_LEVEL=warning` ou `debug` (prioritaire 
 sont consignées d'elles-mêmes : fermeture des paramètres (durée par étape), menu de case de plus de 50 ms, touches refusées par Windows.
 
 **Comment essayer sans risque ?**
-Lancez `StreamDak.exe --simulate` : les actions s'affichent au lieu d'être exécutées. Ajoutez `STREAMDAK_DATA_DIR` pour
+Lance `StreamDak.exe --simulate` : les actions s'affichent au lieu d'être exécutées. Ajoute `STREAMDAK_DATA_DIR` pour
 utiliser un dossier de configuration jetable.
 
 ## Sécurité
 
-Les actions `script` et `launch` exécutent du code avec vos droits. N'importez que des fichiers de confiance : l'import liste ces actions et demande confirmation.
-Les arguments d'un script ne sont jamais assemblés en ligne de commande, les secrets sont chiffrés (DPAPI) et masqués dans le journal, aucune télémétrie.
+Les actions `script` et `launch` exécutent du code avec tes droits. N'importe que des fichiers de confiance : l'import liste ces actions et demande confirmation.
+Les arguments d'un script ne sont jamais assemblés en ligne de commande, les secrets, requêtes web comprises, sont chiffrés (DPAPI) et masqués dans le journal, aucune télémétrie.
 L'audit complet, ses résultats et ce qui reste à traiter sont dans [SECURITY.md](SECURITY.md).
 
 ## Licence

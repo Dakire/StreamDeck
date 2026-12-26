@@ -1,6 +1,6 @@
 # Matrice de parité fonctionnelle
 
-État au 25 décembre 2026 (2.1.6). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
+État au 26 décembre 2026 (2.2.0). **Fait** = implémenté et couvert par un test automatisé (sauf mention).
 Les tests cités sont dans `tests/StreamDak.Tests`.
 
 ## P0 — Version opérationnelle
@@ -21,7 +21,7 @@ Les tests cités sont dans `tests/StreamDak.Tests`.
 | Fonction | StreamDak | Écart / suite | Validation |
 |---|---|---|---|
 | Dossiers et pages | **Fait** : dossiers imbriqués (8 niveaux), pages masquées, sous-pages automatiques | — | `DeckDocumentTests` |
-| Macros / séquences | **Fait** : étapes ordonnées, pause, arrêt à la première erreur (étape signalée), délai maximal par étape, annulation | Répétitions et conditions : à faire | `ActionEngineTests` |
+| Macros / séquences | **Fait** : étapes ordonnées, pause, arrêt à la première erreur (étape signalée), délai maximal par étape, annulation, répétitions et conditions par étape, arrêt d'un nouvel appui (ADR 0049) | Étapes du second état d'une bascule : éditables seulement dans `config.json` | `ActionEngineTests` |
 | Retour d'exécution | **Fait** : anneau « en cours » après 250 ms, coche, alerte + message | — | `DeckTilesShowRunState…` |
 | Contrôle audio | **Fait** : touches média, micro (couper / rétablir / bascule), volume précis (Core Audio), choix du périphérique (`AudioDeviceAction`) | — | `ActionEngineTests` (simulé) ; manuel sur Windows |
 | Contrôle multimédia | **Fait** (touches média) | — | `ActionEngineTests` |
@@ -36,7 +36,7 @@ Les tests cités sont dans `tests/StreamDak.Tests`.
 
 | Fonction | StreamDak | Approche envisagée |
 |---|---|---|
-| Plugins | **Fait** (locaux) : assemblies du dossier `Plugins`, liste d'autorisation et empreinte (ADR 0011, 0030) | Manifeste JSON d'actions `script` paramétrées : à faire |
+| Plugins | **Fait** (locaux) : assemblies du dossier `Plugins`, liste d'autorisation et empreinte et accord dans les paramètres (ADR 0011, 0030, 0051) | Manifeste JSON d'actions `script` paramétrées : à faire |
 | États multiples (bascule) | **Fait** : deux états, appui ou valeur d'intégration suivie (clé `States`, ADR 0042) | Plus de deux états : non |
 | Sélection multiple (édition) | **Fait** : *Sélectionner* ou Ctrl / Maj + clic, actions groupées en une annulation (ADR 0040) | Glisser de groupe : non (décision) |
 | Télécommande sur téléphone | **Fait** : page chiffrée sur le réseau local, appairage par QR code, éteinte par défaut (ADR 0045) | — |
