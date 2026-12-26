@@ -24,8 +24,6 @@ public partial class TileFace : UserControl
     /// <summary>Rayon des coins (celui de la touche), repris par l'image et le dégradé du titre.</summary>
     public CornerRadius CornerRadius { get => (CornerRadius)GetValue(CornerRadiusProperty); set => SetValue(CornerRadiusProperty, value); }
 
-    static readonly Brush DimRing = Freeze(new SolidColorBrush(Color.FromArgb(0xB0, 0xFF, 0xFF, 0xFF)));
-    static readonly Brush DimLight = Freeze(new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xFF, 0xFF)));
 
     /// <summary>Ombre du titre posé sur une image : partagée et figée plutôt que recréée à chaque dessin de la face.</summary>
     static readonly System.Windows.Media.Effects.Effect TitleShadow = FreezeEffect(new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 6, ShadowDepth = 1, Opacity = 0.9 });
@@ -39,8 +37,6 @@ public partial class TileFace : UserControl
         SizeChanged += (_, _) => Render();
     }
 
-    static Brush Freeze(Brush b) { b.Freeze(); return b; }
-
     void Render()
     {
         // Pas encore mesuré : SizeChanged suit toujours la première mise en page et redessine à la bonne taille (évite un dessin à 100 × 100 inutile)
@@ -49,7 +45,7 @@ public partial class TileFace : UserControl
         if (f == null || f.IsBlank)
         {
             ImageLayer.Visibility = Scrim.Visibility = FaceContent.Visibility = FolderBadge.Visibility =
-                StepBadge.Visibility = ProgressTrack.Visibility = Visibility.Collapsed;
+                StepBadge.Visibility = NotifyBadge.Visibility = StateLed.Visibility = ActiveRing.Visibility = ProgressTrack.Visibility = Visibility.Collapsed;
             return;
         }
         FaceContent.Visibility = Visibility.Visible;
@@ -83,7 +79,7 @@ public partial class TileFace : UserControl
         if (!iconImage) IconImage.Source = null;
 
         if (iconImage) RenderIconImage(f, s, w, h, pad, titleSize, hasTitle, f.TitleMode);
-        if (stack) RenderStack(f, s, w, pad, titleSize, hasTitle);
+        if (stack) RenderStack(f, s, w, h, titleSize, hasTitle);
         if (display) RenderDisplay(f, s, w, pad, titleSize);
         if (overlay) RenderOverlay(f, s, w, h, pad, titleSize, hasTitle, mode);
 
@@ -93,7 +89,9 @@ public partial class TileFace : UserControl
         FolderBadge.Visibility = f.IsFolder ? Visibility.Visible : Visibility.Collapsed;
         FolderBadge.Width = FolderBadge.Height = badge;
         FolderBadge.CornerRadius = badgeRadius;
-        FolderBadge.Margin = new Thickness(0, 0, pad, pad);
+        FolderBadge.Margin = new Thickness(0, pad, pad, 0);
+        if (f.TitleMode == "top" && hasTitle) { FolderBadge.VerticalAlignment = VerticalAlignment.Bottom; FolderBadge.Margin = new Thickness(0, 0, pad, pad); }
+        else FolderBadge.VerticalAlignment = VerticalAlignment.Top;
         FolderGlyph.FontSize = badge * 0.7;
 
         // Badge de notifications : rond rouge au coin haut droit, plus large pour « 99+ » ; le badge d'étapes lui laisse la place
@@ -120,23 +118,24 @@ public partial class TileFace : UserControl
         StepText.FontSize = badge * 0.55;
         StepText.Text = f.Steps.ToString(CultureInfo.CurrentCulture);
 
-        // Voyant d'état : plein et vert quand la commande est active, simple anneau quand elle ne l'est pas
+        // Voyant d'état, au coin haut droit, à gauche des autres badges : plein quand la commande est active, simple anneau quand elle ne l'est pas.
+        // La touche active porte en plus un anneau et sa couleur pleine ; l'inactive est sombre (TileFaceData.From).
         StateLed.Visibility = f.State == null && !f.Unavailable ? Visibility.Collapsed : Visibility.Visible;
         StateLed.StrokeDashArray = f.Unavailable ? new DoubleCollection { 1.5, 1.5 } : null;   // pointillés : l'état ne tient pas qu'à la couleur
-        if (f.Unavailable)
+        bool active = f.State == true && !f.Unavailable;
+        ActiveRing.Visibility = active ? Visibility.Visible : Visibility.Collapsed;
+        if (StateLed.Visibility == Visibility.Visible)
         {
-            StateLed.Width = StateLed.Height = Math.Max(10, badge * 0.6);
-            StateLed.Margin = new Thickness(pad, pad, 0, 0);
-            StateLed.Stroke = TryFindResource("DeckDanger") as Brush ?? Brushes.IndianRed;
-            StateLed.Fill = Brushes.Transparent;
-        }
-        else if (f.State is { } on)
-        {
-            StateLed.Width = StateLed.Height = Math.Max(10, badge * 0.6);
-            StateLed.Margin = new Thickness(pad, pad, 0, 0);
-            var color = TryFindResource("DeckSuccess") as Brush ?? Brushes.LimeGreen;
-            StateLed.Stroke = on ? color : DimRing;
-            StateLed.Fill = on ? color : Brushes.Transparent;
+            double led = Math.Max(10, badge * 0.6), right = pad + (active ? 4 : 0);
+            if (notify) right += notifyHeight * (f.Badge!.Length > 2 ? 1.9 : 1.2);
+            if (f.Steps > 1 && !low) right += badge * 1.7;
+            if (f.IsFolder && !low) right += badge * 1.2;
+            StateLed.Width = StateLed.Height = led;
+            StateLed.Margin = new Thickness(0, pad + (active ? 4 : 0), right, 0);
+            StateLed.Stroke = f.Unavailable ? TryFindResource("DeckDanger") as Brush ?? Brushes.IndianRed : f.LabelBrush;
+            StateLed.Fill = active ? f.LabelBrush : Brushes.Transparent;
+            ActiveRing.BorderBrush = f.LabelBrush;
+            ActiveRing.CornerRadius = new CornerRadius(Math.Max(0, CornerRadius.TopLeft - 4));
         }
 
         // Barre de progression du minuteur, posée au bas de la touche
@@ -152,36 +151,38 @@ public partial class TileFace : UserControl
         }
     }
 
-    void RenderStack(TileFaceData f, double s, double w, double pad, double titleSize, bool hasTitle)
+    void RenderStack(TileFaceData f, double s, double w, double h, double titleSize, bool hasTitle)
     {
         bool showIcon = f.HasVisual;
-        double plate = s * (hasTitle ? 0.4 : 0.5);
-        Plate.Visibility = showIcon ? Visibility.Visible : Visibility.Collapsed;
-        Plate.Width = Plate.Height = plate;
-        // Média : pastille ronde ; navigation : pastille en contour (on lit tout de suite qu'elle mène ailleurs)
-        Plate.CornerRadius = new CornerRadius(f.Kind == TileKind.Media ? plate / 2 : plate * 0.28);
-        bool outline = f.Kind == TileKind.Navigation;
-        Plate.Background = outline ? DimLight : f.Plate;
-        Plate.BorderBrush = outline ? f.Plate : null;
-        Plate.BorderThickness = new Thickness(outline ? Math.Max(2, plate * 0.045) : 0);
+        double inset = Math.Max(8, s * 0.1);
+        double icon = s * (hasTitle ? 0.34 : 0.46);
+        titleSize *= 1.12;
+        // Sans titre, l'icône est seule : au milieu et plus grande
+        Glyph.HorizontalAlignment = hasTitle ? HorizontalAlignment.Left : HorizontalAlignment.Center;
+        Glyph.VerticalAlignment = hasTitle ? VerticalAlignment.Top : VerticalAlignment.Center;
+        Glyph.Margin = hasTitle ? new Thickness(inset - icon * 0.08, inset * 0.9, 0, 0) : new Thickness(0);   // l'icône Fluent a 8 % de vide autour du trait
+        Glyph.Visibility = showIcon ? Visibility.Visible : Visibility.Collapsed;
 
-        double icon = plate * 0.56;
         StackSymbol.Symbol = f.Symbol;
         StackSymbol.Foreground = f.Foreground;
         StackSymbol.FontSize = icon;
         StackSymbol.Visibility = f.HasSymbol ? Visibility.Visible : Visibility.Collapsed;
         StackIconText.Text = f.Icon;
         StackIconText.Foreground = f.Foreground;
-        StackIconText.FontSize = f.Icon.Length <= 2 ? icon : icon * 2.2 / Math.Max(2, f.Icon.Length);
+        double text = f.Icon.Length <= 2 ? icon * 0.86 : icon * 1.9 / Math.Max(2, f.Icon.Length);
+        StackIconText.FontSize = Math.Max(8, text);
         StackIconText.Visibility = f.HasIconText ? Visibility.Visible : Visibility.Collapsed;
 
         StackTitle.Text = f.Label;
         StackTitle.Foreground = f.LabelBrush;
         StackTitle.FontSize = titleSize;
-        StackTitle.MaxHeight = titleSize * 2.7;    // deux lignes au plus
-        StackTitle.Margin = new Thickness(0, showIcon ? s * 0.07 : 0, 0, 0);
+        // Une ou deux lignes entières, jamais sur l'icône ; interligne fixé : une hauteur approchée cacherait la seconde ligne en laissant son vide
+        double line = titleSize * 1.25;
+        StackTitle.LineHeight = line;
+        StackTitle.MaxHeight = line * Math.Clamp(Math.Floor((h - inset * 1.8 - (showIcon ? icon * 1.05 : 0)) / line), 1, 2) + 1;
+        StackTitle.MaxWidth = Math.Max(10, w - inset * 2);
+        StackTitle.Margin = new Thickness(inset, 0, inset, inset * 0.8);
         StackTitle.Visibility = hasTitle ? Visibility.Visible : Visibility.Collapsed;
-        StackLayer.MaxWidth = Math.Max(10, w - 2 * pad);
     }
 
     /// <summary>

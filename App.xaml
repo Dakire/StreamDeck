@@ -15,7 +15,7 @@
     </ResourceDictionary.MergedDictionaries>
 
     <!-- Coins des contrôles WPF-UI (4 par défaut) accordés aux surfaces du deck -->
-    <CornerRadius x:Key="ControlCornerRadius">8</CornerRadius>
+    <CornerRadius x:Key="ControlCornerRadius">14</CornerRadius>
 
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
     <controls:CountToVisibilityConverter x:Key="CountVis"/>

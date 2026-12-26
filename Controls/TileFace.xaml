@@ -3,25 +3,22 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
              Focusable="False" IsHitTestVisible="False" SnapsToDevicePixels="True" RenderOptions.BitmapScalingMode="HighQuality">
-  <!-- Face d'un bouton, dessin seul : image plein cadre, pastille d'icône + titre, valeur en grand (horloge, minuteur),
+  <!-- Face d'un bouton, dessin seul : image plein cadre, icône + titre, valeur en grand (horloge, minuteur),
        titre superposé, badges (dossier, étapes) et progression. Toutes les tailles sont proportionnelles à la case. -->
   <Grid>
     <Border x:Name="ImageLayer" Visibility="Collapsed"/>
     <Border x:Name="Scrim" Visibility="Collapsed" VerticalAlignment="Bottom" Background="{DynamicResource DeckImageScrim}"/>
 
     <Grid x:Name="FaceContent">
-      <!-- Standard, média, navigation : pastille d'icône puis titre -->
-      <StackPanel x:Name="StackLayer" HorizontalAlignment="Center" VerticalAlignment="Center">
-        <Border x:Name="Plate" HorizontalAlignment="Center">
-          <Grid>
-            <ui:SymbolIcon x:Name="StackSymbol" HorizontalAlignment="Center" VerticalAlignment="Center"/>
-            <TextBlock x:Name="StackIconText" FontFamily="Segoe UI Emoji, Segoe UI Variable Display, Segoe UI" TextAlignment="Center"
-                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-          </Grid>
-        </Border>
-        <TextBlock x:Name="StackTitle" FontWeight="SemiBold" TextWrapping="Wrap" TextAlignment="Center" TextTrimming="CharacterEllipsis"
-                   FontFamily="Segoe UI Variable Text, Segoe UI"/>
-      </StackPanel>
+      <!-- Standard, média, navigation : grande icône en haut à gauche, titre en bas à gauche, posés sur la couleur de la touche -->
+      <Grid x:Name="StackLayer">
+        <Grid x:Name="Glyph" HorizontalAlignment="Left" VerticalAlignment="Top">
+          <ui:SymbolIcon x:Name="StackSymbol"/>
+          <TextBlock x:Name="StackIconText" FontFamily="Segoe UI Emoji, Segoe UI Variable Display, Segoe UI"/>
+        </Grid>
+        <TextBlock x:Name="StackTitle" LineStackingStrategy="BlockLineHeight" HorizontalAlignment="Left" VerticalAlignment="Bottom" FontWeight="SemiBold" TextWrapping="Wrap"
+                   TextTrimming="CharacterEllipsis" FontFamily="Segoe UI Variable Display, Segoe UI"/>
+      </Grid>
 
       <!-- Affichage : la valeur est le contenu (heure, date, temps restant) -->
       <StackPanel x:Name="DisplayLayer" Visibility="Collapsed" HorizontalAlignment="Center" VerticalAlignment="Center">
@@ -63,11 +60,14 @@
       <TextBlock x:Name="NotifyText" Foreground="White" FontWeight="Bold" VerticalAlignment="Center" HorizontalAlignment="Center"/>
     </Border>
 
+    <!-- Commande active : anneau franc à l'intérieur de la touche, visible de loin -->
+    <Border x:Name="ActiveRing" Visibility="Collapsed" Margin="4" BorderThickness="3"/>
+
     <!-- Voyant d'une commande d'intégration : rond plein = actif, rond vide = inactif (jamais la couleur seule) -->
-    <Ellipse x:Name="StateLed" Visibility="Collapsed" HorizontalAlignment="Left" VerticalAlignment="Top" StrokeThickness="2"/>
+    <Ellipse x:Name="StateLed" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" StrokeThickness="2"/>
 
     <!-- Badge « dossier » -->
-    <Border x:Name="FolderBadge" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Bottom" Background="{DynamicResource DeckTileBadge}">
+    <Border x:Name="FolderBadge" Visibility="Collapsed" HorizontalAlignment="Right" VerticalAlignment="Top" Background="{DynamicResource DeckTileBadge}">
       <ui:SymbolIcon x:Name="FolderGlyph" Symbol="ChevronRight20" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
     </Border>
 

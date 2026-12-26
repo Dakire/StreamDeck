@@ -39,18 +39,14 @@ public sealed record LayoutMetrics
     public double LogoSize { get; init; }
     /// <summary>Taille du texte de la barre du haut.</summary>
     public double TopFont { get; init; }
-    /// <summary>Marges du nom de l'application.</summary>
-    public Thickness BrandTextMargin { get; init; }
     /// <summary>Largeur de la poignée de déplacement.</summary>
     public double GripW { get; init; }
     /// <summary>Épaisseur de la poignée de déplacement.</summary>
     public double GripH { get; init; }
     /// <summary>Largeur des boutons de fenêtre (réduire, plein écran, fermer).</summary>
     public double MinW { get; init; }
-    /// <summary>Hauteur des boutons de fenêtre.</summary>
+    /// <summary>Hauteur des boutons de fenêtre : toute la barre, pour qu'un appui un peu haut ou un peu bas ne déplace pas la fenêtre.</summary>
     public double MinH { get; init; }
-    /// <summary>Marge des commandes de fenêtre : cible de 48 px dans une barre plus basse, elle déborde autant en haut qu'en bas et l'icône reste au milieu.</summary>
-    public Thickness TopButtonsMargin => new(0, Math.Min(0, (TopH - 1 - MinH) / 2), 0, Math.Min(0, (TopH - 1 - MinH) / 2));
     /// <summary>Taille des icônes des boutons de fenêtre.</summary>
     public double MinFont { get; init; }
     /// <summary>Hauteur des pastilles de la barre du haut (profil, modes).</summary>
@@ -144,7 +140,7 @@ public sealed record LayoutMetrics
         double scale = Math.Clamp(Math.Min(H, W * 0.75) / 1080.0, 0.6, 1.6);
         double gap = Math.Max(6, cfg.Spacing * scale);
         double barH = Math.Clamp(H * 0.07, 52, 84);           // cibles tactiles >= 48 px
-        double topH = Math.Clamp(H * 0.055, 40, 60);
+        double topH = Math.Clamp(H * 0.055, 48, 60);           // ses boutons en occupent toute la hauteur
         double dockRow = barH + (DockInset + DockBorder) * 2 + DockRounding + gap;   // dock (boutons, marge intérieure, liseré) + marge basse
         return new Frame(scale, gap, barH, topH, W - gap * 2, H - topH - dockRow - gap);
     }
@@ -173,7 +169,7 @@ public sealed record LayoutMetrics
         if (cellW > cellH * MaxAspect) cellW = cellH * MaxAspect;
         if (cellH > cellW * MaxAspect) cellH = cellW * MaxAspect;
         double cellMin = Math.Min(cellW, cellH) - gap;
-        double radius = Math.Clamp(cellMin * 0.12, 12, 24);   // coins nets, proches de ceux des fenêtres et cartes de Windows 11 (ADR 0044)
+        double radius = Math.Clamp(cellMin * 0.12, 12, 28);
         double rowH = Math.Clamp(H * 0.045, 36, 52);
         double fs = Math.Max(14, rowH * 0.36);
         double pillH = Math.Max(36, topH * 0.74);
@@ -182,11 +178,10 @@ public sealed record LayoutMetrics
         {
             Gap = gap, TopH = topH, BarH = barH, BarRowH = barH + (DockInset + DockBorder) * 2 + DockRounding + gap, Columns = cols, Rows = rows,
 
-            TopMargin = new Thickness(gap * 1.2, 0, gap * 0.6, 0), LogoSize = topH * 0.52, TopFont = Math.Max(14, topH * 0.34),
-            BrandTextMargin = new Thickness(topH * 0.22, 0, topH * 0.3, 0),
+            TopMargin = new Thickness(gap * 1.2, 0, 0, 0), LogoSize = topH * 0.52, TopFont = Math.Max(14, topH * 0.34),
             GripW = Math.Max(60, topH * 1.6), GripH = Math.Max(4, topH * 0.1),
-            MinW = Math.Max(48, topH * 1.15), MinH = Math.Max(48, topH * 0.8), MinFont = Math.Max(14, topH * 0.34),
-            PillH = pillH, PillRadius = new CornerRadius(Math.Round(pillH * 0.28)), PillFont = Math.Max(14, pillH * 0.44),
+            MinW = Math.Max(48, topH * 1.15), MinH = topH, MinFont = Math.Max(14, topH * 0.34),
+            PillH = pillH, PillRadius = new CornerRadius(Math.Round(pillH / 2)), PillFont = Math.Max(14, pillH * 0.44),
 
             GridMargin = new Thickness(gap, 0, gap, 0), GridW = cellW * cols, GridH = cellH * rows,
             TilePad = new Thickness(gap / 2),
@@ -194,8 +189,8 @@ public sealed record LayoutMetrics
             LabelMargin = new Thickness(8, cellMin * 0.04, 8, 0), EditSize = Math.Max(11, cellMin * 0.065),
             EditMargin = new Thickness(0, cellMin * 0.03, 0, 0), AddGlyphSize = cellMin * 0.26, AddRadius = radius,
 
-            BarMargin = new Thickness(gap, 0, gap, gap), BarRadius = new CornerRadius(Math.Round(barH * 0.24)),
-            DockRadius = new CornerRadius(Math.Round(barH * 0.24) + DockInset),
+            BarMargin = new Thickness(gap, 0, gap, gap), BarRadius = new CornerRadius(Math.Round(barH / 2)),
+            DockRadius = new CornerRadius(Math.Round(barH / 2) + DockInset),
             BarFont = Math.Max(15, barH * 0.3), SubFont = Math.Max(14, barH * 0.27), GearFont = barH * 0.42,
             TabMinW = barH * 1.9, TabMargin = new Thickness(0, 0, 4, 0), TabPadding = new Thickness(barH * 0.45, 0, barH * 0.45, 0),
             ChipMargin = new Thickness(0, 0, 4, 0), ChipPadding = new Thickness(barH * 0.35, 0, barH * 0.35, 0),
@@ -204,7 +199,7 @@ public sealed record LayoutMetrics
             ToastMargin = new Thickness(gap, 0, gap, barH + DockInset * 2 + gap * 2),
 
             MenuRowH = rowH, MenuFont = fs, MenuIconFont = fs * 1.15, MenuIconW = rowH * 0.9,
-            MenuWidth = Math.Min(W - gap * 2, Math.Max(380, rowH * 7)), MenuMargin = new Thickness(0, 0, gap, barH + DockInset * 2 + gap * 2),
+            MenuWidth = Math.Min(W - gap * 2, Math.Max(380, rowH * 7)), MenuMargin = new Thickness(gap, 0, gap, barH + DockInset * 2 + gap * 2),
         };
     }
 }

@@ -70,15 +70,34 @@
 
     <!-- ===== Barre du haut ===== -->
 
-    <Style x:Key="TopButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+    <!-- Bouton de la barre du haut : toute sa surface répond, coins compris ; la capsule de survol est dessinée en retrait -->
+    <Style x:Key="BarButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="Background" Value="Transparent"/>
+      <Setter Property="Padding" Value="0"/>
+      <Setter Property="Cursor" Value="Hand"/>   <!-- sinon le curseur « déplacer » de la barre est hérité : un bouton n'a pas l'air d'en être un -->
+      <Setter Property="Template">
+        <Setter.Value>
+          <ControlTemplate TargetType="Button">
+            <Grid Background="Transparent">
+              <Border x:Name="Press" Margin="3" CornerRadius="{TemplateBinding Tag}" Background="{TemplateBinding Foreground}" Opacity="0" IsHitTestVisible="False"/>
+              <ContentPresenter HorizontalAlignment="{TemplateBinding HorizontalContentAlignment}" VerticalAlignment="Center" Margin="{TemplateBinding Padding}"/>
+            </Grid>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Press" Property="Opacity" Value="0.08"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Press" Property="Opacity" Value="0.18"/></Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True"><Setter TargetName="Press" Property="Opacity" Value="0.18"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Setter.Value>
+      </Setter>
+    </Style>
+
+    <Style x:Key="TopButton" TargetType="Button" BasedOn="{StaticResource BarButton}">
       <Setter Property="Width" Value="{Binding DataContext.L.MinW, RelativeSource={RelativeSource AncestorType=Window}}"/>
       <Setter Property="Height" Value="{Binding DataContext.L.MinH, RelativeSource={RelativeSource AncestorType=Window}}"/>
-      <Setter Property="Background" Value="Transparent"/>
       <Setter Property="Foreground" Value="{DynamicResource DeckDim}"/>
       <Setter Property="HorizontalContentAlignment" Value="Center"/>
-      <Setter Property="Margin" Value="2,0,0,0"/>
-      <Setter Property="Tag"><Setter.Value><CornerRadius>10</CornerRadius></Setter.Value></Setter>
-      <Setter Property="Cursor" Value="Hand"/>   <!-- sinon le curseur « déplacer » de la barre est hérité : un bouton n'a pas l'air d'en être un -->
+      <Setter Property="Tag"><Setter.Value><CornerRadius>14</CornerRadius></Setter.Value></Setter>
     </Style>
 
     <!-- Pastille d'information de la barre du haut (profil, mode) -->
@@ -95,14 +114,16 @@
     <Style x:Key="MenuRow" TargetType="Button" BasedOn="{StaticResource FlatButton}">
       <Setter Property="Height" Value="{Binding DataContext.L.MenuRowH, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
       <Setter Property="FontSize" Value="{Binding DataContext.L.MenuFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+      <Setter Property="FontWeight" Value="SemiBold"/>
       <Setter Property="Background" Value="Transparent"/>
-      <Setter Property="Foreground" Value="{DynamicResource DeckText}"/>
+      <Setter Property="Foreground" Value="{DynamicResource DeckMenuText}"/>
       <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
-      <Setter Property="Tag"><Setter.Value><CornerRadius>14</CornerRadius></Setter.Value></Setter>
+      <Setter Property="Tag"><Setter.Value><CornerRadius>16</CornerRadius></Setter.Value></Setter>
       <Style.Triggers>
+        <Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource DeckMenuHover}"/></Trigger>
         <DataTrigger Binding="{Binding DataContext.IsEdit, RelativeSource={RelativeSource AncestorType=Window}}" Value="True"><Setter Property="Focusable" Value="True"/><Setter Property="FocusVisualStyle" Value="{DynamicResource DeckFocusVisual}"/></DataTrigger>
         <DataTrigger Binding="{Binding IsDanger}" Value="True">
-          <Setter Property="Foreground" Value="{DynamicResource DeckDanger}"/>
+          <Setter Property="Foreground" Value="{DynamicResource DeckMenuDanger}"/>
         </DataTrigger>
       </Style.Triggers>
     </Style>
@@ -253,13 +274,13 @@
             </controls:AccessibleContent.Template>
           </controls:AccessibleContent>
           <!-- Mode édition au toucher : chaque touche s'ouvre dans l'éditeur -->
-          <Border HorizontalAlignment="Left" Margin="6" Padding="5" CornerRadius="8"
+          <Border HorizontalAlignment="Right" Margin="8" Padding="6" CornerRadius="14"
                   Background="{DynamicResource DeckAccent}" Visibility="{Binding IsEdit, Converter={StaticResource BoolVis}}">
             <Border.Style>
-              <!-- Titre en haut : le crayon passe en bas pour ne pas le couvrir -->
+              <!-- Entre l'icône (en haut à gauche), les badges (en haut à droite) et le titre (en bas) ; titre au milieu : le crayon passe en bas -->
               <Style TargetType="Border">
-                <Setter Property="VerticalAlignment" Value="Top"/>
-                <Style.Triggers><DataTrigger Binding="{Binding Face.TitleMode}" Value="top"><Setter Property="VerticalAlignment" Value="Bottom"/></DataTrigger></Style.Triggers>
+                <Setter Property="VerticalAlignment" Value="Center"/>
+                <Style.Triggers><DataTrigger Binding="{Binding Face.TitleMode}" Value="middle"><Setter Property="VerticalAlignment" Value="Bottom"/></DataTrigger></Style.Triggers>
               </Style>
             </Border.Style>
             <StackPanel Orientation="Horizontal">
@@ -272,7 +293,7 @@
             </StackPanel>
           </Border>
           <!-- État d'exécution : anneau pendant une action longue, coche (réussie) ou alerte (échec, détail dans le message) -->
-          <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="16" Background="{DynamicResource DeckTileRunningVeil}"
+          <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="17" Background="{DynamicResource DeckTileRunningVeil}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Action en cours'}">
             <Grid>
               <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
@@ -310,11 +331,10 @@
       </Grid>
     </DataTemplate>
 
-    <!-- Emplacement libre hors édition : une touche « éteinte », comme sur un deck physique ; garde la place des voisines.
+    <!-- Emplacement libre hors édition : rien à voir, la case garde seulement la place des voisines.
          Sans action au toucher bref, mais un clic droit ou un appui long y crée un bouton. -->
     <DataTemplate DataType="{x:Type vm:SpacerTileViewModel}">
-      <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
-              Opacity="0.35"
+      <Border Background="Transparent"
               Margin="{Binding DataContext.L.TilePad, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
               CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
     </DataTemplate>
@@ -394,22 +414,22 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <ui:SymbolIcon Symbol="{Binding Symbol}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"
+          <ui:SymbolIcon Symbol="{Binding Symbol}" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="{Binding Foreground, RelativeSource={RelativeSource AncestorType=Button}}"
                      FontSize="{Binding DataContext.L.MenuIconFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
           <TextBlock Grid.Column="1" Text="{Binding Text}" VerticalAlignment="Center"/>
           <TextBlock Grid.Column="2" Text="{Binding Trailing}" FontWeight="SemiBold" VerticalAlignment="Center"
-                     Margin="0,0,14,0" Foreground="{DynamicResource DeckAccentText}"/>
+                     Margin="0,0,14,0" Foreground="{DynamicResource DeckMenuMark}"/>
         </Grid>
       </Button>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:MenuSeparatorViewModel}">
-      <Border Height="1" Background="{DynamicResource DeckLine}" Margin="12,6"/>
+      <Border Height="1" Background="{DynamicResource DeckMenuLine}" Margin="12,6"/>
     </DataTemplate>
 
     <!-- Titre d'un menu de case -->
     <DataTemplate DataType="{x:Type vm:MenuHeaderViewModel}">
-      <TextBlock Text="{Binding Text}" FontWeight="SemiBold" Foreground="{DynamicResource DeckDim}" TextTrimming="CharacterEllipsis"
+      <TextBlock Text="{Binding Text}" FontWeight="SemiBold" Foreground="{DynamicResource DeckMenuDim}" TextTrimming="CharacterEllipsis"
                  Margin="14,6,14,8" AutomationProperties.HeadingLevel="Level2"
                  FontSize="{Binding DataContext.L.MenuFont, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
     </DataTemplate>
@@ -425,21 +445,19 @@
 
     <!-- ===== Barre du haut : marque, profil, mode ; poignée de déplacement ; commandes de fenêtre ===== -->
     <Border x:Name="DragBar" Grid.Row="0" Background="{DynamicResource DeckTopBar}" Cursor="SizeAll" MouseLeftButtonDown="OnDragBarDown"
-            BorderBrush="{DynamicResource DeckEdge}" BorderThickness="0,0,0,1" AutomationProperties.HelpText="{l:Tr 'Glisser cette barre pour déplacer la fenêtre ; double-toucher pour le plein écran'}">
+            AutomationProperties.HelpText="{l:Tr 'Glisser cette barre pour déplacer la fenêtre ; double-toucher pour le plein écran'}">
       <controls:TopBarPanel Margin="{Binding L.TopMargin}">
         <StackPanel x:Name="BarStart" Orientation="Horizontal" VerticalAlignment="Center">
           <Image Source="{StaticResource StreamDakLogo}" Width="{Binding L.LogoSize}" Height="{Binding L.LogoSize}"/>
-          <TextBlock Text="StreamDak" FontWeight="SemiBold" VerticalAlignment="Center" Foreground="{DynamicResource DeckText}"
-                     FontFamily="Segoe UI Variable Display, Segoe UI" FontSize="{Binding L.TopFont}" Margin="{Binding L.BrandTextMargin}"/>
 
-          <!-- Profil actif : touchable, ouvre la liste des profils -->
-          <Button Style="{StaticResource FlatButton}" Command="{Binding OpenProfilesCommand}" Background="Transparent" Padding="0"
-                  AutomationProperties.Name="{Binding ProfileName, StringFormat={l:Tr 'Profil {0}, changer de profil'}}" Margin="0,0,8,0"
+          <!-- Profil actif, en guise de titre : touchable, ouvre la liste des profils -->
+          <Button Style="{StaticResource BarButton}" Command="{Binding OpenProfilesCommand}" Height="{Binding L.TopH}" Foreground="{DynamicResource DeckText}"
+                  AutomationProperties.Name="{Binding ProfileName, StringFormat={l:Tr 'Profil {0}, changer de profil'}}" Margin="4,0,8,0"
                   Tag="{Binding L.PillRadius}">
-            <Border Style="{StaticResource TopPill}" Margin="0" Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}">
+            <Border Style="{StaticResource TopPill}" Margin="0" Background="Transparent" BorderBrush="Transparent" Padding="10,0,12,0">
               <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                <ui:SymbolIcon Symbol="Person24" Foreground="{DynamicResource DeckAccentText}" FontSize="{Binding L.PillFont}" Margin="0,0,8,0"/>
-                <TextBlock Text="{Binding ProfileName}" Foreground="{DynamicResource DeckText}" FontSize="{Binding L.PillFont}" VerticalAlignment="Center"
+                <TextBlock Text="{Binding ProfileName}" Foreground="{DynamicResource DeckText}" FontSize="{Binding L.TopFont}" FontWeight="Bold" VerticalAlignment="Center"
+                           FontFamily="Segoe UI Variable Display, Segoe UI"
                            MaxWidth="260" TextTrimming="CharacterEllipsis"/>
                 <TextBlock Text="  · auto" Foreground="{DynamicResource DeckDim}" FontSize="{Binding L.PillFont}" VerticalAlignment="Center"
                            Visibility="{Binding IsAutoProfile, Converter={StaticResource BoolVis}}"
@@ -477,18 +495,19 @@
 
         <!-- Poignée de déplacement : capsule avec six points, qui s'éclaire au survol ; toute la barre se glisse, la capsule le montre -->
         <Border x:Name="BarGrip" CornerRadius="16" VerticalAlignment="Center" MinWidth="120" Height="32" Padding="14,0"
-                BorderThickness="1" BorderBrush="{DynamicResource DeckEdge}" Cursor="SizeAll"
+                Cursor="SizeAll"
                 ToolTip="{l:Tr 'Glisser pour déplacer · double-toucher : plein écran'}">
           <Border.Style>
             <Style TargetType="Border">
-              <Setter Property="Background" Value="{DynamicResource DeckSurface}"/>
+              <Setter Property="Background" Value="Transparent"/>
               <Style.Triggers><Trigger Property="IsMouseOver" Value="True"><Setter Property="Background" Value="{DynamicResource DeckSurfaceHi}"/></Trigger></Style.Triggers>
             </Style>
           </Border.Style>
           <ui:SymbolIcon Symbol="ReOrderDotsHorizontal24" FontSize="22" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center" VerticalAlignment="Center"/>
         </Border>
 
-        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" Margin="{Binding L.TopButtonsMargin}">
+        <!-- Boutons jointifs, sur toute la hauteur et jusqu'au coin de l'écran : aucun point entre eux ni autour ne déplace la fenêtre -->
+        <StackPanel x:Name="WindowButtons" Orientation="Horizontal">
           <Button Style="{StaticResource TopButton}" Command="{Binding MinimizeCommand}" ToolTip="{l:Tr 'Réduire'}" AutomationProperties.Name="{l:Tr 'Réduire'}">
             <ui:SymbolIcon Symbol="Subtract24" FontSize="{Binding L.MinFont}"/>
           </Button>
@@ -575,6 +594,13 @@
     <Border x:Name="Dock" Grid.Row="2" Margin="{Binding L.BarMargin}" VerticalAlignment="Bottom" Padding="6"
             Background="{DynamicResource DeckDock}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
             CornerRadius="{Binding L.DockRadius}">
+      <Border.Style>
+        <!-- Capsule posée au milieu, à la largeur de son contenu ; toute la largeur en édition, où les commandes sont nombreuses -->
+        <Style TargetType="Border">
+          <Setter Property="HorizontalAlignment" Value="Center"/>
+          <Style.Triggers><DataTrigger Binding="{Binding IsEdit}" Value="True"><Setter Property="HorizontalAlignment" Value="Stretch"/></DataTrigger></Style.Triggers>
+        </Style>
+      </Border.Style>
       <Grid>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
@@ -584,6 +610,12 @@
 
         <!-- Pages : contrôle segmenté, défilant si elles sont nombreuses ; « + » toujours visible juste après -->
         <Grid HorizontalAlignment="Left">
+        <Grid.Style>
+          <!-- Sélection multiple : la barre de sélection prend la place des onglets, sans fond opaque qui déborderait de l'arrondi du dock -->
+          <Style TargetType="Grid">
+            <Style.Triggers><DataTrigger Binding="{Binding Editor.IsMultiSelect, FallbackValue=False}" Value="True"><Setter Property="Opacity" Value="0"/></DataTrigger></Style.Triggers>
+          </Style>
+        </Grid.Style>
         <Grid.ColumnDefinitions>
           <ColumnDefinition Width="*"/>
           <ColumnDefinition Width="Auto"/>
@@ -631,7 +663,7 @@
         </Grid>
 
         <!-- Barre de la sélection multiple : par-dessus les onglets pendant la sélection ; chaque action s'annule en une fois -->
-        <Border Grid.Column="0" Grid.ColumnSpan="2" Background="{DynamicResource DeckDock}" Panel.ZIndex="2" HorizontalAlignment="Stretch"
+        <Border Grid.Column="0" Grid.ColumnSpan="2" Background="Transparent" Panel.ZIndex="2" HorizontalAlignment="Stretch"
                 Visibility="{Binding Editor.IsMultiSelect, Converter={StaticResource BoolVis}, FallbackValue=Collapsed}">
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <TextBlock Text="{Binding Editor.MultiSelectionText}" VerticalAlignment="Center" Margin="12,0,16,0" FontSize="{Binding L.BarFont}" FontWeight="SemiBold"
@@ -701,13 +733,12 @@
               </StackPanel>
             </Button>
           </StackPanel>
-          <Border Width="1" Margin="4,10,8,10" Background="{DynamicResource DeckLine}"/>
-          <Button Style="{StaticResource DockButton}" Command="{Binding OpenMenuCommand}" AutomationProperties.Name="{Binding MenuTooltip}" ToolTip="{Binding MenuTooltip}" Padding="0" Margin="0"
+          <Button Style="{StaticResource DockAccentButton}" Command="{Binding OpenMenuCommand}" AutomationProperties.Name="{Binding MenuTooltip}" ToolTip="{Binding MenuTooltip}" Padding="0" Margin="6,0,0,0"
                   Width="{Binding L.BarH}">
             <Grid>
-              <ui:SymbolIcon Symbol="Settings24" FontSize="{Binding L.GearFont}"/>
-              <!-- Mise à jour disponible : un point d'accent discret, jamais une fenêtre -->
-              <Ellipse Width="9" Height="9" Fill="{DynamicResource DeckAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" IsHitTestVisible="False"
+              <ui:SymbolIcon Symbol="Grid24" FontSize="{Binding L.GearFont}" Foreground="{DynamicResource DeckOnAccent}"/>
+              <!-- Mise à jour disponible : un point discret, jamais une fenêtre -->
+              <Ellipse Width="10" Height="10" Fill="{DynamicResource DeckOnAccent}" HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,-3,-5,0" IsHitTestVisible="False"
                        Visibility="{Binding UpdateAvailable, Converter={StaticResource BoolVis}}"/>
             </Grid>
           </Button>
@@ -717,7 +748,7 @@
 
     <!-- ===== Message (erreur ou information) : au-dessus du dock, sans masquer la navigation ===== -->
     <Border Grid.Row="1" Grid.RowSpan="2" HorizontalAlignment="Center" VerticalAlignment="Bottom" Margin="{Binding L.ToastMargin}"
-            BorderThickness="1" CornerRadius="{Binding L.BarRadius}" Padding="{Binding L.StatusPadding}" MaxWidth="900"
+            BorderThickness="1" CornerRadius="24" Padding="{Binding L.StatusPadding}" MaxWidth="900"
             Visibility="{Binding HasStatus, Converter={StaticResource BoolVis}}"
             IsHitTestVisible="{Binding HasStatusButtons}">
       <Border.Style>
@@ -780,9 +811,18 @@
           <MouseBinding MouseAction="LeftClick" Command="{Binding CloseMenuCommand}"/>
         </Border.InputBindings>
       </Border>
-      <Border x:Name="MenuCard" Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1"
-              CornerRadius="16" Padding="10" HorizontalAlignment="Right" VerticalAlignment="Bottom" RenderTransformOrigin="1,1"
-              Width="{Binding L.MenuWidth}" Margin="{Binding L.MenuMargin}">
+      <Border x:Name="MenuCard" Background="{DynamicResource DeckMenu}" BorderBrush="{DynamicResource DeckMenuLine}" BorderThickness="1"
+              CornerRadius="26" Padding="10" VerticalAlignment="Bottom" Width="{Binding L.MenuWidth}" Margin="{Binding L.MenuMargin}">
+        <!-- Au-dessus de son bouton : dock centré, ou étiré jusqu'au bord droit en mode édition -->
+        <Border.Style>
+          <Style TargetType="Border">
+            <Setter Property="HorizontalAlignment" Value="Center"/>
+            <Setter Property="RenderTransformOrigin" Value="0.5,1"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding IsEdit}" Value="True"><Setter Property="HorizontalAlignment" Value="Right"/><Setter Property="RenderTransformOrigin" Value="1,1"/></DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </Border.Style>
         <Border.RenderTransform>
           <TransformGroup>
             <ScaleTransform x:Name="MenuScale"/>

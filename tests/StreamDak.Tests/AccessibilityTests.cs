@@ -317,7 +317,7 @@ public class AccessibilityTests
     // ---------- avertissement de contraste d'un bouton ----------
 
     [Theory]
-    [InlineData("#FFFFFF", "#6B6E72", true)]    // gris sur le corps de la touche
+    [InlineData("#FFFFFF", "#9AA0A6", true)]    // gris clair sur une touche blanche
     [InlineData("#334155", "#1E293B", true)]    // gris foncé sur gris foncé
     [InlineData("#334155", "#FFFFFF", false)]   // blanc sur ardoise
     [InlineData("#334155", null, false)]        // texte par défaut : géré par le thème

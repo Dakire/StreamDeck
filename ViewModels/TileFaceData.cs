@@ -8,16 +8,16 @@ namespace StreamDak.ViewModels;
 
 /// <summary>
 /// Variantes de touche, toutes dessinées par le même composant (<see cref="Controls.TileFace"/>) :
-/// standard (pastille carrée), média et audio (pastille ronde), navigation (pastille en contour, chevron),
+/// standard, média et audio, navigation (chevron pour un dossier),
 /// affichage (horloge, minuteur : la valeur en grand), image (plein cadre).
 /// </summary>
 public enum TileKind
 {
-    /// <summary>Pastille carrée et titre.</summary>
+    /// <summary>Icône et titre.</summary>
     Standard,
-    /// <summary>Touche média ou audio : pastille ronde.</summary>
+    /// <summary>Touche média ou audio.</summary>
     Media,
-    /// <summary>Dossier, page ou profil : pastille en contour.</summary>
+    /// <summary>Dossier, page ou profil.</summary>
     Navigation,
     /// <summary>Horloge ou minuteur : la valeur en grand.</summary>
     Display,
@@ -64,25 +64,24 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
     public bool ShowTitle { get; init; } = true;
     /// <summary>"stack" (sous l'icône), "top", "middle" ou "bottom".</summary>
     public string TitleMode { get; init; } = "stack";
-    /// <summary>Couleur de l'icône (sur la pastille).</summary>
+    /// <summary>Couleur de l'icône.</summary>
     public Brush Foreground { get; init; } = Brushes.White;
 
     /// <summary>
-    /// Icône sur la pastille d'une touche colorée : blanche, sauf sur une couleur si claire que le blanc ne s'y lit plus (contraste sous 2:1, AUDIT-3 3.6),
-    /// où elle passe en noir.
+    /// Icône et titre sur la couleur de la touche : blancs, sauf sur une couleur trop claire pour eux (<see cref="Theme.InkOn"/>, 4,5 : 1).
     /// </summary>
     internal static Brush IconOn(string color)
     {
-        try { return Theme.Contrast("#FFFFFF", color.Trim()) < 2 ? Brushes.Black : Brushes.White; }
+        try { return Theme.InkOn(color.Trim()) is var ink && ink == "#FFFFFF" ? Brushes.White : Theme.B(ink); }
         catch (FormatException) { return Brushes.White; }
     }
     /// <summary>Couleur du titre (sur le corps de la touche).</summary>
     public Brush LabelBrush { get; init; } = Brushes.White;
-    /// <summary>Corps de la touche : surface teintée par la couleur du bouton.</summary>
+    /// <summary>Corps de la touche : la couleur du bouton, ou une surface calme (widget, icône d'application, commande inactive).</summary>
     public Brush Background { get; init; } = Brushes.Gray;
     /// <summary>Liseré de la touche.</summary>
     public Brush Border { get; init; } = Brushes.Transparent;
-    /// <summary>Pastille d'icône : la couleur du bouton, pleine.</summary>
+    /// <summary>La couleur du bouton, même quand le corps de la touche est calme (page du téléphone, étiquettes).</summary>
     public Brush Plate { get; init; } = Brushes.Gray;
     /// <summary>Image en plein cadre (mode « Remplir » et image assez grande), ou null.</summary>
     public Brush? ImageBrush { get; init; }
@@ -169,11 +168,15 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
             }
         }
         var kind = KindOf(b, image != null || iconImage != null, timer != null);
+        // Couleur pleine, sauf ce qui a déjà ses propres couleurs (widget, icône d'application), ne fait rien, ou commande quelque chose d'éteint :
+        // une touche active se voit parce que sa voisine inactive est sombre
+        bool idle = !b.IsFolder && b.Actions.Count == 0 && kind != TileKind.Display;
+        bool calm = b.Widget != null || iconImage != null || idle || state == false || Theme.HighContrast;
         Brush body, plate;
         bool neutral = false;
         try
         {
-            body = Theme.TileFill(b.Color, kind == TileKind.Navigation ? 0.55 : 1);
+            body = Theme.TileFill(b.Color, calm);
             plate = Theme.B(b.Color.Trim());   // la couleur exacte du bouton, en aplat
         }
         catch
@@ -187,13 +190,12 @@ public sealed class TileFaceData : IEquatable<TileFaceData>
         {
             Label = DisplayLabel(b, DateTime.Now, timer, values), State = state, Unavailable = unavailable, Icon = b.Icon, Symbol = symbol, HasSymbol = hasSymbol,
             ShowTitle = !b.HideTitle, TitleMode = b.TitlePosition ?? "stack",
-            // Icône sur la pastille : blanc sur une couleur de touche ; sur la pastille neutre, la couleur la plus lisible (AUDIT-3 3.2 : blanc illisible en thème clair)
-            // Navigation : pastille en contour, l'icône est posée sur le corps de la touche et prend la couleur du titre (le blanc disparaissait en thème clair)
-            Foreground = custom ? fgBrush : kind == TileKind.Navigation ? Theme.B(Theme.Current.Text) : neutral ? Theme.B(ThemeCustom.OnColor(Theme.Current.Grip)) : IconOn(b.Color),
-            LabelBrush = custom ? fgBrush : image != null ? Brushes.White : Theme.B(Theme.Current.Text),
+            // Icône et titre de la même encre : celle du thème sur une surface calme ou neutre, blanche ou sombre sur une couleur selon le contraste
+            Foreground = custom ? fgBrush : calm || neutral ? Theme.B(Theme.Current.Text) : IconOn(b.Color),
+            LabelBrush = custom ? fgBrush : image != null ? Brushes.White : calm || neutral ? Theme.B(Theme.Current.Text) : IconOn(b.Color),
             Background = body, Border = Theme.Edge, Plate = plate, ImageBrush = image, IconImage = iconImage, IsFolder = b.IsFolder,
             Kind = kind, Steps = b.IsFolder ? 0 : b.Actions.Count,
-            IsDisabled = !b.IsFolder && b.Actions.Count == 0 && kind != TileKind.Display,
+            IsDisabled = idle,
             Progress = progress, Badge = badge,
             Caption = timer != null ? b.Label.Replace("{timer}", "", StringComparison.OrdinalIgnoreCase).Trim() : "",
         };

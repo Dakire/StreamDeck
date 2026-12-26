@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.Windows.Media;
 using Wpf.Ui.Appearance;
 
@@ -12,16 +13,31 @@ public sealed record Palette(
     string Input, string EditorBg, string Focus, string Success, string StatusBg, string StatusLine, string StatusText,
     string OnAccent, string AccentContainer, string OnAccentContainer, string SecondaryContainer, string OnSecondaryContainer,
     string TileTop, string TileBottom, string Badge, string OnBadge,
-    string Hover = "#14FFFFFF", string Pressed = "#24FFFFFF", string SuccessContainer = "#173D2E");
+    string Hover = "#14FFFFFF", string Pressed = "#24FFFFFF", string SuccessContainer = "#173D2E")
+{
+    /// <summary>Couleurs des menus, qui se détachent du deck par le contraste ; null : celles des panneaux (contraste élevé, couleurs choisies par l'utilisateur).</summary>
+    public MenuColors? Menu { get; init; }
+}
+
+/// <summary>Feuille de menu : fond, entrée survolée, texte, texte atténué, filet, repère (valeur en cours) et action dangereuse.</summary>
+public sealed record MenuColors(string Background, string Hover, string Text, string Dim, string Line, string Mark, string Danger)
+{
+    /// <summary>Feuille crème des thèmes sombres.</summary>
+    public static readonly MenuColors Cream = new("#EDE8DF", "#FFFFFF", "#1A1814", "#5A554C", "#D3CCBF", "#9C2A14", "#B3182A");
+    /// <summary>Feuille blanche du thème clair.</summary>
+    public static readonly MenuColors White = new("#FFFFFF", "#F1EDE6", "#1A1814", "#5A554C", "#E2DCD1", "#A32A14", "#B3182A");
+    /// <summary>Feuille presque noire du thème AMOLED : pas de grande surface claire sur un écran éteint.</summary>
+    public static readonly MenuColors Night = new("#1C1B19", "#33312D", "#F7F5F1", "#BDB8AE", "#3A3834", "#FF8A70", "#FFB4AB");
+}
 
 /// <summary>Palette claire / sombre de l'application ; sombre par défaut pour les nouvelles configurations, « système » suit Windows.</summary>
 public static class Theme
 {
     /// <summary>
     /// Couleur source du thème Material Design 3 : toutes les couleurs de l'interface en sont tirées (palettes tonales, voir <see cref="MaterialColor"/>).
-    /// Un seul accent bleu ; les neutres (surfaces, textes) en sont presque gris, et seuls le succès, l'erreur et la simulation ont leur propre couleur (ADR 0026).
+    /// Un seul accent, l'orange vif du logo ; les neutres (surfaces, textes) sont des gris chauds écrits à la main, et la couleur vient des touches (ADR 0055).
     /// </summary>
-    public const string Seed = "#2F7DF6";
+    public const string Seed = "#FF5A3C";
 
     // Thème MD3 : surfaces tonales (l'élévation se lit par le ton, pas par une ombre), accent « primary » (clair en sombre, foncé en clair)
     // avec la couleur à poser dessus (OnAccent), conteneurs primaire et secondaire pour les éléments sélectionnés.
@@ -46,7 +62,8 @@ public static class Theme
         Input: "#140D08", EditorBg: "#1A120C", Focus: "#FFF3E8", Success: "#5CD6A0", StatusBg: "#4A1F1A", StatusLine: "#8A4A40", StatusText: "#FFDAD4",
         OnAccent: "#2B1100", AccentContainer: "#5A2A0A", OnAccentContainer: "#FFDCC2", SecondaryContainer: "#4A3426", OnSecondaryContainer: "#F5DCC8",
         TileTop: "#382A21", TileBottom: "#2D211A", Badge: "#D13438", OnBadge: "#FFFFFF",
-        Hover: "#14F7EDE4", Pressed: "#24F7EDE4", SuccessContainer: "#1F3A2E");
+        Hover: "#14F7EDE4", Pressed: "#24F7EDE4", SuccessContainer: "#1F3A2E")
+    { Menu = MenuColors.Cream };
 
     /// <summary>Associe les rôles Material Design 3 aux couleurs nommées de l'application.</summary>
     static Palette Build(MaterialScheme m, bool dark, bool amoled) => new(
@@ -65,14 +82,14 @@ public static class Theme
         Badge: dark ? "#D13438" : "#B42318", OnBadge: "#FFFFFF");
 
     /// <summary>
-    /// Hiérarchie des surfaces : fond, panneau, surface, surface haute, séparés par des marches régulières (≥ 1,08 : 1 de contraste) pour que chaque niveau se distingue
-    /// à l'écran, même en clair et en AMOLED où les tons Material sont presque confondus. Les touches se détachent du fond d'au moins 1,10 : 1. Couches d'état :
-    /// survol et appui sont des voiles de la couleur du texte (clair sur sombre, sombre sur clair) ; le conteneur de succès est un vert très atténué.
+    /// Neutres écrits à la main (ADR 0055) : presque noir chaud, noir pur ou papier, et des surfaces séparées par des marches régulières (≥ 1,08 : 1 de contraste)
+    /// pour que chaque niveau se distingue à l'écran. L'accent orange est le même dans les trois thèmes, avec un texte brun presque noir dessus ; l'onglet actif est
+    /// inversé (blanc sur sombre, noir sur clair). Survol et appui sont des voiles de la couleur du texte.
     /// </summary>
     static Palette Layered(Palette p, bool dark, bool amoled)
     {
-        var text = p.Text;
-        var window = dark ? p.Window : Mix(p.Window, text, 0.025);
+        var text = dark ? "#F7F5F1" : "#1A1814";
+        var window = amoled ? "#000000" : dark ? "#121211" : "#F6F3EE";
         var (a, b, c) = amoled ? (0.075, 0.13, 0.185) : dark ? (0.055, 0.105, 0.155) : (0.05, 0.095, 0.14);
         var panel = Mix(window, text, a);
         var surface = Mix(window, text, b);
@@ -80,18 +97,24 @@ public static class Theme
         string veil(int alpha) => $"#{alpha:X2}{text[1..]}";
         return p with
         {
+            Text = text, Focus = text, TextSoft = dark ? "#D9D5CC" : "#3B3730", Dim = dark ? "#BDB8AE" : "#5A554C",
+            Placeholder = dark ? "#8C877D" : "#7D776C", Line = dark ? "#3A3834" : "#D5CFC4", Grip = dark ? "#6E6A62" : "#A8A196",
+            Accent = Seed, OnAccent = "#2A0D07", AccentText = dark ? "#FF8A70" : "#A32A14",
+            AccentContainer = dark ? "#5C2014" : "#FFD9D0", OnAccentContainer = dark ? "#FFDAD2" : "#4A1206",
+            SecondaryContainer = dark ? "#F7F5F1" : "#1A1814", OnSecondaryContainer = dark ? "#121211" : "#FFFFFF",
             Danger = dark ? p.Danger : Mix(p.Danger, "#000000", 0.22),   // en clair, les surfaces plus marquées demandent un rouge plus profond pour garder 4,5 : 1
             Window = window, EditorBg = window, Bar = panel, Panel = panel, Surface = surface, SurfaceHi = hi,
             Input = dark ? Mix(window, "#000000", 0.35) : "#FFFFFF",
             TileTop = dark ? hi : "#FFFFFF", TileBottom = dark ? surface : Mix("#FFFFFF", window, 0.5),
             Hover = veil(dark ? 0x14 : 0x0F), Pressed = veil(dark ? 0x24 : 0x1C),
             SuccessContainer = Mix(window, p.Success, dark ? 0.2 : 0.14),
+            Menu = amoled ? MenuColors.Night : dark ? MenuColors.Cream : MenuColors.White,
         };
     }
 
     /// <summary>Fond des touches avant teinte : un cran au-dessus des surfaces pour détacher la grille du fond.</summary>
     static string TileBase => Mix(Current.TileTop, Current.TileBottom, 0.35);
-    /// <summary>Part de la couleur du bouton dans le corps de la touche (sombre, clair) : la couleur vive reste sur la pastille d'icône.</summary>
+    /// <summary>Part de la couleur du bouton dans une touche calme (sombre, clair).</summary>
     public const double TintDark = 0.27, TintLight = 0.17;
 
     /// <summary>true si le thème sombre est appliqué.</summary>
@@ -242,8 +265,16 @@ public static class Theme
         r["DeckStatusLine"] = B(p.StatusLine);
         r["DeckStatusText"] = B(p.StatusText);
         r["DeckAccentSoft"] = B((Dark ? "#33" : "#22") + p.Accent[1..]);
-        r["DeckDock"] = B((Dark ? "#E6" : "#F2") + p.Bar[1..]);
-        r["DeckBackdrop"] = Backdrop();
+        r["DeckDock"] = B(p.Surface);
+        var menu = CurrentMenu;
+        r["DeckMenu"] = B(menu.Background);
+        r["DeckMenuHover"] = B(menu.Hover);
+        r["DeckMenuText"] = B(menu.Text);
+        r["DeckMenuDim"] = B(menu.Dim);
+        r["DeckMenuLine"] = B(menu.Line);
+        r["DeckMenuMark"] = B(menu.Mark);
+        r["DeckMenuDanger"] = B(menu.Danger);
+        r["DeckBackdrop"] = B(p.Window);   // fond uni : la couleur vient des touches
 
         // Repères posés sur la face des touches (voiles d'état, badges, liseré, reflet) : mêmes valeurs dans les deux thèmes,
         // car ils s'affichent sur la couleur de la touche ou sur un voile sombre, jamais directement sur le fond de l'application
@@ -257,7 +288,6 @@ public static class Theme
         r["DeckTileNotify"] = B(OnTile.Notify);
         r["DeckTileTrack"] = B(OnTile.Track);
         r["DeckTileLine"] = B(OnTile.Line);
-        r["DeckTileSheen"] = Vertical(OnTile.SheenTop, OnTile.SheenBottom, 0.35);
         r["DeckImageScrim"] = Vertical("#00000000", OnTile.ImageScrim, 1);
         // Pastille « Simulation » de la barre du haut, éditeur (case de dépôt) et nuancier
         r["DeckSimulation"] = B(SimulationColor(Dark));
@@ -289,8 +319,6 @@ public static class Theme
         public const string Track = "#33FFFFFF";
         /// <summary>Liseré par défaut d'une touche (remplacé par la couleur du bouton).</summary>
         public const string Line = "#33FFFFFF";
-        /// <summary>Reflet du haut de la touche, du haut vers le bas.</summary>
-        public const string SheenTop = "#14FFFFFF", SheenBottom = "#00FFFFFF";
         /// <summary>Bas du dégradé qui rend le titre lisible sur une image.</summary>
         public const string ImageScrim = "#C0000000";
     }
@@ -314,27 +342,12 @@ public static class Theme
         return brush;
     }
 
-    /// <summary>Fond de la fenêtre du deck : lueur douce en haut, plus profond en bas. Opaque : lisible quel que soit le fond d'écran.</summary>
-    static RadialGradientBrush Backdrop()
-    {
-        var p = Current;
-        var (glow, mid, deep) = Amoled ? (p.Window, p.Window, p.Window)
-            : Dark ? (Mix(p.Window, p.Panel, 0.8), Mix(p.Window, p.Panel, 0.3), p.Window)
-            : (p.Input, p.Window, p.Panel);
-        var brush = new RadialGradientBrush
-        {
-            Center = new System.Windows.Point(0.5, -0.15), GradientOrigin = new System.Windows.Point(0.5, -0.15),
-            RadiusX = 1.0, RadiusY = 1.25,
-            GradientStops =
-            {
-                new GradientStop((Color)ColorConverter.ConvertFromString(glow), 0),
-                new GradientStop((Color)ColorConverter.ConvertFromString(mid), 0.55),
-                new GradientStop((Color)ColorConverter.ConvertFromString(deep), 1),
-            },
-        };
-        brush.Freeze();
-        return brush;
-    }
+    /// <summary>Menu du thème appliqué ; avec un fond, une surface ou un texte choisis par l'utilisateur, le menu reprend ses couleurs.</summary>
+    public static MenuColors CurrentMenu => MenuOf(Current, _overrides);
+
+    internal static MenuColors MenuOf(Palette p, IReadOnlyDictionary<string, string>? overrides) =>
+        p.Menu is { } menu && !(overrides?.Keys.Any(k => k.ToLowerInvariant() is "background" or "surface" or "text") ?? false) ? menu
+            : new(p.Panel, p.SurfaceHi, p.Text, p.Dim, p.Line, p.AccentText, p.Danger);
 
     // ---------- touches ----------
 
@@ -348,21 +361,32 @@ public static class Theme
     }
 
     /// <summary>
-    /// Corps d'une touche, en aplat, pour une couleur de bouton dans le thème courant (ADR 0044). Une couleur presque grise teinte à peine : la touche reste
-    /// une surface neutre et nette au lieu d'un gris terne. Logique pure : contraste testé.
+    /// Corps d'une touche dans le thème courant (ADR 0055) : la couleur exacte du bouton, en aplat. Avec <paramref name="calm"/>, une surface à peine teintée :
+    /// widgets, icônes d'application, touche sans action et commande inactive. En contraste élevé, la surface du système.
     /// </summary>
-    public static string TileFillColor(string hex, double tint = 1)
+    public static string TileFillColor(string hex, bool calm = false)
     {
         var c = (Color)ColorConverter.ConvertFromString(hex.Trim());
         var opaque = $"#{c.R:X2}{c.G:X2}{c.B:X2}";
+        if (HighContrast) return Current.Surface;
+        if (!calm) return opaque;
         double chroma = (Math.Max(c.R, Math.Max(c.G, c.B)) - Math.Min(c.R, Math.Min(c.G, c.B))) / 255.0;
-        return Mix(TileBase, opaque, (Dark ? TintDark : TintLight) * tint * Math.Clamp(chroma / 0.4, 0.2, 1));
+        return Mix(TileBase, opaque, (Dark ? TintDark : TintLight) * Math.Clamp(chroma / 0.4, 0.2, 1));
     }
 
-    static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, double), Brush> Fills = new();
+    /// <summary>Encre posée sur la couleur d'une touche : blanche si elle y est lisible (4,5 : 1), sinon la plus contrastée du blanc et du brun presque noir.</summary>
+    public static string InkOn(string background)
+    {
+        double white = Contrast("#FFFFFF", background);
+        return white >= 4.5 || white >= Contrast(DarkInk, background) ? "#FFFFFF" : DarkInk;
+    }
 
-    /// <summary>Corps teinté d'une touche ; tint = 0,5 pour une touche de navigation, plus neutre.</summary>
-    public static Brush TileFill(string hex, double tint = 1) => Fills.GetOrAdd((hex.Trim().ToUpperInvariant(), tint), key =>
+    const string DarkInk = "#1A1814";
+
+    static readonly System.Collections.Concurrent.ConcurrentDictionary<(string, bool), Brush> Fills = new();
+
+    /// <summary>Pinceau du corps d'une touche (voir <see cref="TileFillColor"/>), gardé par couleur.</summary>
+    public static Brush TileFill(string hex, bool calm = false) => Fills.GetOrAdd((hex.Trim().ToUpperInvariant(), calm), key =>
     {
         return B(TileFillColor(key.Item1, key.Item2));
     });
