@@ -73,7 +73,7 @@ function build(tile) {
     const icon = make('span', tile.glyph && !tile.image ? 'icone police' : 'icone', tile.image ? null : tile.glyph ?? tile.emoji);
     icon.setAttribute('aria-hidden', 'true');
     if (tile.image) icon.append(picture(tile.image));
-    else { icon.style.background = tile.plate ?? ''; icon.style.color = tile.ink ?? ''; }
+    else icon.style.color = tile.ink ?? '';
     e.append(icon);
   }
   if (tile.value) e.append(make('span', 'valeur', tile.value));
@@ -135,7 +135,7 @@ function render(next) {
   $('deck').hidden = false;
   for (const [name, color] of Object.entries(view.theme ?? {})) document.documentElement.style.setProperty('--' + name, color);
   document.documentElement.style.colorScheme = view.dark ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = view.theme?.window ?? '#121316';
+  document.querySelector('meta[name=theme-color]').content = view.theme?.window ?? '#121211';
 
   $('retour').hidden = !view.inFolder;
   $('chemin').textContent = view.path ?? '';

@@ -83,8 +83,6 @@ public sealed class RemoteTile
     public bool Cover { get; init; }
     /// <summary>Fond de la touche (couleur CSS).</summary>
     public string Fill { get; init; } = "";
-    /// <summary>Pastille d'icône, ou null si l'icône est posée sur le fond.</summary>
-    public string? Plate { get; init; }
     /// <summary>Couleur de l'icône.</summary>
     public string? Ink { get; init; }
     /// <summary>Couleur du titre.</summary>

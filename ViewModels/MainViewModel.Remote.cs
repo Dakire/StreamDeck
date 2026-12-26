@@ -64,7 +64,7 @@ public partial class MainViewModel
             Label = face.HasTitle ? face.Label : null, TitleMode = face.TitleMode,
             Glyph = face.HasSymbol && !cover && !face.HasIconImage ? face.Symbol.GetString() : null, Emoji = face.HasIconText ? face.Icon : null,
             Image = cover ? button.ImagePath : face.IconImage, Cover = cover,
-            Fill = Css(face.Background), Plate = face.Kind == TileKind.Navigation ? null : Css(face.Plate), Ink = Css(face.Foreground), Text = Css(face.LabelBrush),
+            Fill = Css(face.Background), Ink = Css(face.Foreground), Text = Css(face.LabelBrush),
             Badge = face.Badge, State = face.State is { } on ? on ? "on" : "off" : null, Folder = face.IsFolder, Dimmed = face.IsDisabled || face.Unavailable, Progress = face.Progress,
             Detail = face.Caption.Length > 0 ? face.Caption : null,
             Run = tile.RunState switch { TileRunState.Running => tile.CanStop ? "stoppable" : "running", TileRunState.Success => "success", TileRunState.Error => "error", _ => null },
