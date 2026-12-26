@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json;
 using System.Text.Json.Nodes;
@@ -186,7 +187,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     async Task<DiscordIpc> OpenAsync(CancellationToken cancellation)
     {
         var ipc = await DiscordIpc.OpenAsync(PipePrefix, cancellation)
-                  ?? throw new InvalidOperationException(Loc.T("Discord n'est pas lancé sur ce PC (canal local introuvable)"));
+                  ?? throw new InvalidOperationException(Loc.T("Discord n'est pas lancé sur ce PC : ouvre l'application de bureau (le site web ne suffit pas)"));
         try
         {
             using var timeout = Linked(cancellation, HandshakeTimeout);
@@ -241,11 +242,15 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
         HttpResponseMessage response;
         try { response = await http.PostAsync(TokenEndpoint, content, timeout.Token); }
         catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.T("Discord (discord.com) est injoignable : vérifie la connexion Internet"), ex); }
+        catch (OperationCanceledException ex) when (!cancellation.IsCancellationRequested) { throw new TimeoutException(Loc.T("Discord (discord.com) est injoignable : vérifie la connexion Internet"), ex); }
         using (response)
         {
             var body = await response.Content.ReadAsStringAsync(timeout.Token);
             JsonObject? reply = null;
             try { reply = JsonNode.Parse(body) as JsonObject; } catch (JsonException) { /* corps illisible : traité ci-dessous */ }
+            // Limite ou panne : l'autorisation reste bonne, il suffit d'attendre
+            if (response.StatusCode == HttpStatusCode.TooManyRequests) throw new InvalidOperationException(Loc.T("Discord limite le nombre de requêtes : réessaie dans quelques minutes"));
+            if ((int)response.StatusCode >= 500) throw new InvalidOperationException(Loc.F($"Discord est en panne ou en maintenance (code {(int)response.StatusCode}) : réessaie dans quelques minutes"));
             if (!response.IsSuccessStatusCode || reply?["access_token"] is null)
             {
                 var error = reply?["error_description"]?.ToString() ?? reply?["error"]?.ToString() ?? $"HTTP {(int)response.StatusCode}";
@@ -415,7 +420,7 @@ public sealed class DiscordIntegration : IntegrationBase, IPairableIntegration, 
     {
         try { return await ipc.RequestAsync(command, args, cancellation); }
         catch (OperationCanceledException) when (!cancellation.IsCancellationRequested) { throw; }
-        catch (OperationCanceledException) { throw new TimeoutException(Loc.T("Discord ne répond pas")); }
+        catch (OperationCanceledException) { throw new TimeoutException(Loc.T("Discord ne répond pas : vérifie qu'il est ouvert, puis réessaie")); }
         catch (DiscordRpcException ex) when (ex.Code == 4006) { throw new InvalidOperationException(Loc.T("Discord refuse : droit manquant, clique de nouveau « Autoriser dans Discord »"), ex); }
         catch (DiscordRpcException ex) { throw new InvalidOperationException(Loc.T("Discord refuse : ") + ex.Message, ex); }
     }

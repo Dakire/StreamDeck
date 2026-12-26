@@ -44,7 +44,9 @@ public class StartupRecoveryTests
         cfg.Profiles[0].Name = "Actuel"; ConfigStore.Save(cfg);
         // Antivirus ou synchronisation : le fichier est tenu un instant au démarrage de Windows
         var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.None);
-        var load = System.Threading.Tasks.Task.Run(StartupLoader.Load);
+        // Thread dédié : la lecture bloque, et occuper le pool retarderait la libération du fichier sur une machine à deux cœurs
+        var load = System.Threading.Tasks.Task.Factory.StartNew(StartupLoader.Load, System.Threading.CancellationToken.None,
+            System.Threading.Tasks.TaskCreationOptions.LongRunning, System.Threading.Tasks.TaskScheduler.Default);
         await System.Threading.Tasks.Task.Delay(500);
         held.Dispose();
 
@@ -110,7 +112,8 @@ public class StartupRecoveryTests
         {
             File.WriteAllText(ConfigStore.FilePath, "{ cassé " + i);
             StartupLoader.Load();
-            System.Threading.Thread.Sleep(1100);   // le nom de la copie est à la seconde près
+            var second = System.DateTime.Now.ToString("HHmmss");
+            while (System.DateTime.Now.ToString("HHmmss") == second) System.Threading.Thread.Sleep(10);   // le nom de la copie est à la seconde près
         }
         Assert.True(Directory.GetFiles(ConfigStore.Dir, "config.invalide-*.json").Length <= StartupLoader.MaxInvalidCopies);
     }

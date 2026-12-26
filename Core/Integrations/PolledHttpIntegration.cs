@@ -46,15 +46,19 @@ public abstract class PolledHttpIntegration : IntegrationBase, IBackgroundAware,
         _ = Task.Run(() => PollLoopAsync(settings, token), CancellationToken.None);
     }
 
-    async Task PollTranslatedAsync(IntegrationSettings settings, CancellationToken cancellation)
+    Task<bool> PollTranslatedAsync(IntegrationSettings settings, CancellationToken cancellation) =>
+        TranslateAsync(async () => { await PollAsync(settings, cancellation); return true; }, cancellation);
+
+    /// <summary>Exécute un échange avec l'appareil et remplace une erreur réseau par <see cref="Unreachable"/> : un relevé et une commande disent la même chose.</summary>
+    protected async Task<T> TranslateAsync<T>(Func<Task<T>> exchange, CancellationToken cancellation)
     {
-        try { await PollAsync(settings, cancellation); }
+        try { return await exchange(); }
         catch (HttpRequestException ex) { throw new InvalidOperationException(Unreachable(ex), ex); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.F($"{Name} ne répond pas (délai dépassé)")); }
+        catch (TaskCanceledException ex) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Unreachable(new HttpRequestException(ex.Message, ex)), ex); }   // adresse sans appareil : le plus souvent un délai dépassé
     }
 
-    /// <summary>Message affiché quand l'appareil est injoignable ; les dérivés précisent où vérifier.</summary>
-    protected virtual string Unreachable(HttpRequestException ex) => Loc.F($"{Name} est injoignable : {ex.Message}");
+    /// <summary>Message affiché quand l'appareil est injoignable, ne répond pas à temps ou répond par une erreur (<c>StatusCode</c>) ; les dérivés précisent où vérifier.</summary>
+    protected virtual string Unreachable(HttpRequestException ex) => Loc.F($"{Name} ne répond pas : vérifie qu'il est allumé et son adresse dans les réglages");
 
     async Task PollLoopAsync(IntegrationSettings settings, CancellationToken stop)
     {

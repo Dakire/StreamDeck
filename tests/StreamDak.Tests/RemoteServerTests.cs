@@ -22,7 +22,9 @@ sealed class FakeRemoteDeck : IRemoteDeck
     public volatile bool Watched;
     public event Action<string>? Changed;
     public void Publish(string view) => Changed?.Invoke(view);
-    public Task<string> SnapshotAsync() => Task.FromResult("{\"profile\":\"Bureau\"}");
+    public volatile string View = "{\"profile\":\"Bureau\"}";
+    public int Snapshots;
+    public Task<string> SnapshotAsync() { System.Threading.Interlocked.Increment(ref Snapshots); return Task.FromResult(View); }
     public Task<bool> ExecuteAsync(RemoteCommand command) { lock (Commands) Commands.Add(command); return Task.FromResult(Accept); }
     public void SetWatched(bool watched) => Watched = watched;
     public byte[]? Image(string name) => name == "a.png" ? new byte[] { 1, 2, 3 } : null;

@@ -88,7 +88,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     protected override int BackgroundFactor => 1;   // l'intervalle de Sonar change déjà tout seul en arrière-plan
 
     /// <inheritdoc/>
-    protected override string Unreachable(HttpRequestException ex) => Loc.T("Sonar est injoignable : SteelSeries GG est-il lancé, Sonar activé ?");
+    protected override string Unreachable(HttpRequestException ex) => Loc.T("Sonar est injoignable : lance SteelSeries GG et vérifie que Sonar y est activé");
 
     /// <inheritdoc/>
     protected override HttpClient CreateClient(IntegrationSettings settings)
@@ -159,15 +159,15 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
         if (!File.Exists(config.CorePropsPath))
         {
             trace.Add(Loc.T("coreProps.json absent."));
-            throw new InvalidOperationException(Loc.T("SteelSeries GG est introuvable ou fermé (coreProps.json absent)"));
+            throw new InvalidOperationException(Loc.T("SteelSeries GG est introuvable ou fermé (coreProps.json absent) : installe-le ou lance-le"));
         }
         if (new FileInfo(config.CorePropsPath).Length > 65_536) throw new InvalidOperationException(Loc.T("coreProps.json est anormalement gros : ignoré"));
         JsonNode? coreProps;
         try { coreProps = JsonNode.Parse(await File.ReadAllTextAsync(config.CorePropsPath, cancellation)); }
-        catch (JsonException) { throw new InvalidOperationException(Loc.T("coreProps.json est illisible")); }
+        catch (JsonException) { throw new InvalidOperationException(Loc.T("coreProps.json est illisible : relance SteelSeries GG")); }
         var candidates = SonarApi.GgAddresses(coreProps);
         trace.Add(Loc.T("Adresses locales de GG : ") + (candidates.Count == 0 ? Loc.T("aucune") : string.Join(", ", candidates)));
-        if (candidates.Count == 0) throw new InvalidOperationException(Loc.T("coreProps.json ne donne aucune adresse locale de GG"));
+        if (candidates.Count == 0) throw new InvalidOperationException(Loc.T("coreProps.json ne donne aucune adresse locale de GG : relance SteelSeries GG"));
 
         string last = "";
         foreach (var gg in candidates)
@@ -181,7 +181,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
             }
             catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException or JsonException or InvalidOperationException && !cancellation.IsCancellationRequested)
             {
-                last = ex is HttpRequestException or TaskCanceledException ? Loc.T("SteelSeries GG ne répond pas (fermé ?)") : ex.Message;
+                last = ex is HttpRequestException or TaskCanceledException ? Loc.T("SteelSeries GG ne répond pas : lance-le ou relance-le") : ex.Message;
                 trace.Add(Loc.F($"{gg} : {ex.Message}"));
             }
         }
@@ -213,7 +213,7 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
     {
         var (status, body) = await SendAsync(HttpMethod.Get, uri, trace, cancellation);
         trace?.Add(Loc.T("Début de la réponse : ") + LogRedactor.Redact(body.Length > 1500 ? body[..1500] + "…" : body));
-        if ((int)status is < 200 or > 299) throw new InvalidOperationException(Loc.F($"Sonar a répondu {(int)status} à {uri.AbsolutePath}"));
+        if ((int)status is < 200 or > 299) throw new InvalidOperationException(Loc.F($"Sonar a répondu {(int)status} à {uri.AbsolutePath} : mets SteelSeries GG à jour, puis lance « Diagnostic » si cela continue"));
         return (status, JsonNode.Parse(body));
     }
 
@@ -274,8 +274,8 @@ public sealed class SonarIntegration : PolledHttpIntegration, IBackgroundAware
             var (status, _) = await SendAsync(HttpMethod.Put, new Uri(sonar, route), null, cancellation);
             if ((int)status is < 200 or > 299) throw new InvalidOperationException(Loc.F($"Sonar a refusé la commande ({(int)status}) : vérifie la route dans les réglages avancés"));
         }
-        catch (HttpRequestException) { throw new InvalidOperationException(Loc.T("Sonar ne répond plus : SteelSeries GG est-il lancé ?")); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Sonar ne répond pas (délai dépassé)")); }
+        catch (HttpRequestException) { throw new InvalidOperationException(Loc.T("Sonar ne répond plus : relance SteelSeries GG")); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Sonar ne répond pas : réessaie, puis relance SteelSeries GG si cela continue")); }
     }
 
     // ---------------------------------------------------------------- diagnostic (lecture seule)

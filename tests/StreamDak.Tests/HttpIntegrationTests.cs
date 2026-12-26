@@ -270,6 +270,44 @@ public class HttpIntegrationTests
         Assert.Contains("device unreachable", (await Assert.ThrowsAsync<InvalidOperationException>(() => hue.ExecuteAsync("on", "Bureau", default))).Message);
     }
 
+    [Fact]
+    public async Task ACommandToAnUnpluggedDeviceSaysWhatToCheck()
+    {
+        var server = new FakeHttpServer { Handler = new FakeLight().Handle };
+        using var elgato = new ElgatoLightIntegration();
+        await elgato.ConnectAsync(For(server), CancellationToken.None);
+        server.Dispose();
+        Assert.Contains("Vérifie qu'elle est allumée", (await Assert.ThrowsAsync<InvalidOperationException>(() => elgato.ExecuteAsync("toggle", null, default))).Message);
+
+        server = new FakeHttpServer();
+        var bridge = new FakeBridge();
+        server.Handler = bridge.Handle;
+        using var hue = new HueIntegration();
+        await hue.ConnectAsync(For(server, bridge.Key), CancellationToken.None);
+        foreach (var (status, body, expected) in new[] { (403, "<html>", "refais l'association"), (429, "", "trop de demandes"), (200, "<html>", "n'est pas un pont Hue") })
+        {
+            server.Handler = r => r.Method == "PUT" ? (status, body) : bridge.Handle(r);
+            var message = (await Assert.ThrowsAsync<InvalidOperationException>(() => hue.ExecuteAsync("on", "Bureau", default))).Message;
+            Assert.Contains(expected, message);
+            Assert.DoesNotContain(bridge.Key, message, StringComparison.Ordinal);
+        }
+        server.Dispose();
+        Assert.Contains("même réseau", (await Assert.ThrowsAsync<InvalidOperationException>(() => hue.ExecuteAsync("on", "Bureau", default))).Message);
+    }
+
+    [Fact]
+    public async Task AnotherDeviceAtTheAddressIsRecognized()
+    {
+        using var server = new FakeHttpServer { Handler = _ => (200, "<html>routeur</html>") };
+        using var elgato = new ElgatoLightIntegration();
+        Assert.Contains("n'est pas une lampe Elgato", (await Assert.ThrowsAsync<InvalidOperationException>(() => elgato.ConnectAsync(For(server), CancellationToken.None))).Message);
+        using var hue = new HueIntegration();
+        Assert.Contains("n'est pas un pont Hue", (await Assert.ThrowsAsync<InvalidOperationException>(() => hue.ConnectAsync(For(server, "cle"), CancellationToken.None))).Message);
+        server.Handler = _ => (404, "");
+        using var other = new ElgatoLightIntegration();
+        Assert.Contains("a répondu 404", (await Assert.ThrowsAsync<InvalidOperationException>(() => other.ConnectAsync(For(server), CancellationToken.None))).Message);
+    }
+
     // ---------------------------------------------------------------- commun
 
     [Fact]

@@ -42,6 +42,7 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0035](0035-palettes-en-couches-animations-et-poignees.md) | Palettes en couches, animations d'ouverture, changement de page au bord, poignées visibles | Acceptée |
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
 | [0054](0054-accueil-du-premier-lancement.md) | Accueil du premier lancement : écran, thème, modèle de page, téléphone, dans le deck | Acceptée |
+| [0053](0053-media-en-cours-sans-projection-winrt.md) | Projection WinRT réduite à ce que WebView2 utilise, média en cours sans elle : 55 Mo de moins | Acceptée |
 | [0052](0052-deck-au-repos-et-gestes-sans-fenetre.md) | Deck au repos quand personne ne le regarde, démarrage, changement de page, gestes reconnus sans fenêtre | Acceptée |
 | [0051](0051-plugins-autorises-depuis-les-parametres.md) | Plugins autorisés depuis les paramètres, version vérifiée, manifeste facultatif | Acceptée |
 | [0050](0050-secrets-de-la-configuration-chiffres.md) | Secrets des requêtes web chiffrés dans `config.json` (DPAPI), migration et retour arrière | Acceptée |

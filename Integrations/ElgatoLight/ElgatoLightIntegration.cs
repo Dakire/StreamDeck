@@ -58,7 +58,7 @@ public sealed class ElgatoLightIntegration : PolledHttpIntegration
 
     /// <inheritdoc/>
     protected override string Unreachable(HttpRequestException ex) =>
-        Loc.F($"La lampe ne répond pas. Vérifie qu'elle est allumée, sur le même réseau que ce PC, et son adresse IP.");
+        ex.StatusCode is { } code ? Loc.F($"L'appareil a répondu {(int)code} : vérifie que l'adresse IP est bien celle d'une lampe Elgato") : Loc.F($"La lampe ne répond pas. Vérifie qu'elle est allumée, sur le même réseau que ce PC, et son adresse IP.");
 
     Uri Url(string host) => new($"http://{host}:{_port}/elgato/lights");
 
@@ -84,8 +84,10 @@ public sealed class ElgatoLightIntegration : PolledHttpIntegration
 
     async Task<JsonObject> ReadAsync(string host, CancellationToken cancellation)
     {
-        var json = JsonNode.Parse(await Http.GetStringAsync(Url(host), cancellation));
-        return json?["lights"]?.AsArray().FirstOrDefault()?.AsObject() ?? throw new InvalidOperationException(Loc.F($"{host} n'est pas une lampe Elgato"));
+        var text = await Http.GetStringAsync(Url(host), cancellation);
+        JsonNode? json = null;
+        try { json = JsonNode.Parse(text); } catch (System.Text.Json.JsonException) { /* un autre appareil répond : message ci-dessous */ }
+        return ((json as JsonObject)?["lights"] as JsonArray)?.FirstOrDefault()?.AsObject() ?? throw new InvalidOperationException(Loc.F($"{host} n'est pas une lampe Elgato : vérifie l'adresse IP dans Elgato Control Center"));
     }
 
     /// <summary>Température en kelvins d'après la valeur de la lampe (en mireds : 1 000 000 / K, de 143 à 344).</summary>
@@ -95,7 +97,9 @@ public sealed class ElgatoLightIntegration : PolledHttpIntegration
     public static int Mired(int kelvin) => Math.Clamp((int)Math.Round(1_000_000.0 / Math.Clamp(kelvin, MinKelvin, MaxKelvin)), 143, 344);
 
     /// <inheritdoc/>
-    public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
+    public override Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation) => TranslateAsync(() => RunAsync(command, argument, cancellation), cancellation);
+
+    async Task<string?> RunAsync(string command, string? argument, CancellationToken cancellation)
     {
         if (_hosts.Length == 0) throw new InvalidOperationException(Loc.T("La lampe n'est pas connectée"));
         string message = "";
@@ -121,7 +125,7 @@ public sealed class ElgatoLightIntegration : PolledHttpIntegration
             var body = new JsonObject { ["numberOfLights"] = 1, ["lights"] = new JsonArray(light) };
             using var request = new HttpRequestMessage(HttpMethod.Put, Url(host)) { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
             using var response = await Http.SendAsync(request, cancellation);
-            if (!response.IsSuccessStatusCode) throw new InvalidOperationException(Loc.F($"La lampe {host} a répondu {(int)response.StatusCode}"));
+            if (!response.IsSuccessStatusCode) throw new InvalidOperationException(Loc.F($"La lampe {host} a répondu {(int)response.StatusCode} : éteins-la et rallume-la, puis réessaie"));
         }
         if (_settings != null) await RefreshNowAsync(_settings, cancellation);
         return message;

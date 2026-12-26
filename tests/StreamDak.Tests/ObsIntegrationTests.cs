@@ -122,6 +122,30 @@ public class ObsIntegrationTests
         finally { await obs.DisconnectAsync(); server.Dispose(); }
     }
 
+    [Theory]
+    [InlineData("SaveReplayBuffer", 501, "n'est pas démarrée dans OBS")]
+    [InlineData("SaveReplayBuffer", 604, "n'est pas démarrée dans OBS")]
+    [InlineData("SaveReplayBuffer", 207, "réessaie dans un instant")]
+    [InlineData("SaveReplayBuffer", 702, "OBS : refusé par le faux OBS")]
+    public async Task AnObsRefusalSaysWhatToDo(string request, int code, string expected)
+    {
+        var (obs, server) = await ConnectedAsync();
+        try
+        {
+            server.RefuseRequests = new[] { request };
+            server.RefuseCode = code;
+            Assert.Contains(expected, (await Assert.ThrowsAsync<InvalidOperationException>(() => obs.ExecuteAsync("replay", null, default))).Message);
+        }
+        finally { await obs.DisconnectAsync(); server.Dispose(); }
+    }
+
+    [Fact]
+    public async Task AnUnusableObsAddressIsExplained()
+    {
+        await using var client = new ObsClient();
+        Assert.Contains("Adresse d'OBS invalide", (await Assert.ThrowsAsync<InvalidOperationException>(() => client.ConnectAsync("mon pc", 4455, "", default))).Message);
+    }
+
     [Fact]
     public async Task ObsErrorsAndMissingArgumentsBecomeDisplayableMessages()
     {
@@ -129,7 +153,7 @@ public class ObsIntegrationTests
         try
         {
             var unknownScene = await Assert.ThrowsAsync<InvalidOperationException>(() => obs.ExecuteAsync("scene", "Inconnue", default));
-            Assert.Equal("OBS : Scène introuvable", unknownScene.Message);
+            Assert.Equal("OBS : Scène introuvable. Vérifie le nom dans OBS, majuscules comprises", unknownScene.Message);
             await Assert.ThrowsAsync<ArgumentException>(() => obs.ExecuteAsync("scene", "  ", default));
             await Assert.ThrowsAsync<ArgumentException>(() => obs.ExecuteAsync("mute", null, default));
             await Assert.ThrowsAsync<ArgumentException>(() => obs.ExecuteAsync("danser", null, default));

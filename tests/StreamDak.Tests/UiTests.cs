@@ -186,7 +186,7 @@ public class UiTests
 
             // Échec : la tuile passe en erreur, puis revient au repos ; la grille n'est pas reconstruite
             var failing = _host.Run(() => vm.RunTileAsync(tiles[1]));
-            await Task.Delay(200);
+            await Eventually.True(() => _host.Run(() => tiles[1].RunState) == TileRunState.Error, 5);
             Assert.Equal(TileRunState.Error, _host.Run(() => tiles[1].RunState));
             Assert.Contains("Cassé", _host.Run(() => vm.Status) ?? "");
             _host.Render(win, "deck-erreur", 1600, 900);
@@ -567,7 +567,7 @@ ulle\part.exe" } } });
         var vm = NewVm(shell);
         shell.Prompts.Enqueue("Jeux");
         _host.Run(() => vm.NewProfileCommand.Execute(null));
-        await Task.Delay(150); _host.Settle();
+        await Eventually.True(() => _host.Run(() => vm.SelectedProfile?.Name) == "Jeux", 5); _host.Settle();
         Assert.Equal(new[] { "Principal", "Jeux" }, _host.Run(() => Doc.Config.Profiles.Select(p => p.Name).ToArray()));
         Assert.Equal("Jeux", _host.Run(() => vm.SelectedProfile!.Name));
 
@@ -587,7 +587,7 @@ ulle\part.exe" } } });
 
         shell.Prompts.Enqueue("Streaming");
         _host.Run(() => vm.AddPageCommand.Execute(null));
-        await Task.Delay(150); _host.Settle();
+        await Eventually.True(() => _host.Run(() => vm.Pages.Last().Name) == "Streaming", 5); _host.Settle();
         Assert.Equal("Streaming", _host.Run(() => vm.Pages.Last().Name));
         shell.Prompts.Enqueue("Direct");
         await _host.Run(() => vm.RenamePageAsync(vm.Pages.Last()));

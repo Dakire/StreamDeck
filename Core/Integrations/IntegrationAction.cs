@@ -23,7 +23,9 @@ public sealed class IntegrationAction : ActionHandler
     {
         bool offline = _integration.Commands.FirstOrDefault(c => c.Name.Equals(action.Value, StringComparison.OrdinalIgnoreCase))?.Offline == true;
         if (_integration.State != ConnectionState.Connected && !offline)
-            throw new InvalidOperationException(Loc.F($"{_integration.Name} n'est pas connecté") + (_integration.Error is { } e ? $" ({e})" : ""));
+            throw new InvalidOperationException(_integration.State == ConnectionState.Connecting ? Loc.F($"{_integration.Name} n'est pas connecté : connexion en cours, réessaie dans un instant")
+                : _integration.Error is { } e ? Loc.F($"{_integration.Name} n'est pas connecté") + $" ({e})"
+                : Loc.F($"{_integration.Name} n'est pas connecté : active l'intégration dans Paramètres › Intégrations"));
         // Hors du thread d'interface et avec une échéance garantie, même si l'implémentation ignore le jeton d'annulation
         return await Task.Run(() => _integration.ExecuteAsync(action.Value, action.Args, cancellation), CancellationToken.None).WaitAsync(cancellation);
     }

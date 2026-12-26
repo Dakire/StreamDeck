@@ -36,6 +36,8 @@ sealed class FakeDiscord : IAsyncDisposable
     public string? Channel = "Général";
     /// <summary>Nombre de poignées de main reçues.</summary>
     public int Handshakes;
+    /// <summary>Connexions terminées (fermées par le client ou par ce faux Discord).</summary>
+    public int Closed;
     /// <summary>Attente avant de répondre à la poignée de main (Discord met les connexions rapprochées en file).</summary>
     public TimeSpan HandshakeDelay;
 
@@ -69,6 +71,7 @@ sealed class FakeDiscord : IAsyncDisposable
                 // Le canal suivant s'ouvre avant que l'ancien ne ferme : un client qui se reconnecte aussitôt ne doit pas trouver Discord « fermé »
                 if (!_stop.IsCancellationRequested) _first = NewServer();
                 await server.DisposeAsync();
+                Interlocked.Increment(ref Closed);
             }
         }
     }
@@ -209,6 +212,22 @@ public class DiscordTests : IAsyncLifetime
         Assert.True(condition());
     }
 
+    [Theory]
+    [InlineData(429, "limite le nombre de requêtes")]
+    [InlineData(503, "en panne ou en maintenance")]
+    public async Task ALimitOrAnOutageAsksToWaitAndKeepsTheAuthorization(int status, string expected)
+    {
+        var normal = _oauth.Handler;
+        _oauth.Handler = _ => (status, "");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _integration.ConnectAsync(Settings("R1"), CancellationToken.None));
+        Assert.Contains(expected, ex.Message);
+        Assert.DoesNotContain("Client Secret", ex.Message, StringComparison.Ordinal);
+
+        _oauth.Handler = normal;
+        await _integration.ConnectAsync(Settings("R1"), CancellationToken.None);   // le même jeton sert encore
+        Assert.Equal(ConnectionState.Connected, _integration.State);
+    }
+
     [Fact]
     public async Task PairingAsksDiscordForTheVoiceScopesAndReturnsTheRefreshToken()
     {
@@ -248,7 +267,7 @@ public class DiscordTests : IAsyncLifetime
     {
         _integration.ParkTimeout = TimeSpan.FromMilliseconds(20);
         var token = await _integration.PairAsync(Settings(), CancellationToken.None);
-        await Task.Delay(300);
+        await Eventually(() => _discord.Closed == 1);                    // sans attendre la fin de l'intégration : la connexion rangée se ferme d'elle-même
         await _integration.ConnectAsync(Settings(token), CancellationToken.None);
         Assert.Equal(2, _discord.Handshakes);
         Assert.Equal(ConnectionState.Connected, _integration.State);

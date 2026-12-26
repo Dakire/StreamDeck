@@ -1,0 +1,58 @@
+<Project>
+  <!--
+    Microsoft.Windows.SDK.NET.dll (projection WinRT de .NET) pèse 25 Mo, 55 Mo une fois précompilée. Seul le contrôle WebView2 s'en sert, pour
+    quelques types : l'éditeur de liens officiel de .NET (ILLink) n'en garde que ceux-là, environ 0,1 Mo (ADR 0053).
+    Fait à la compilation, pas seulement à la publication : les tests et l'application lancée depuis Visual Studio utilisent le même fichier que l'installation.
+    Aucun autre fichier n'est modifié.
+  -->
+  <PropertyGroup>
+    <ILLinkVersion>10.0.4</ILLinkVersion>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Outil de compilation seulement : téléchargé, jamais référencé ni livré -->
+    <PackageDownload Include="Microsoft.NET.ILLink.Tasks" Version="[$(ILLinkVersion)]" />
+  </ItemGroup>
+
+  <Target Name="FindWindowsProjection" AfterTargets="ResolveRuntimePackAssets" DependsOnTargets="ResolveTargetingPackAssets">
+    <ItemGroup>
+      <_FullProjection Include="@(RuntimePackAsset)" Condition="'%(Filename)%(Extension)' == 'Microsoft.Windows.SDK.NET.dll'" />
+      <_ProjectionUser Include="@(Reference)" Condition="'%(Filename)' == 'Microsoft.Web.WebView2.Wpf'" />
+      <_ProjectionFrameworkFile Include="@(Reference)" Condition="'%(Reference.FrameworkReferenceName)' != ''" />
+      <_ProjectionFrameworkDir Include="@(_ProjectionFrameworkFile->'%(RootDir)%(Directory)'->Distinct())" />
+    </ItemGroup>
+    <PropertyGroup>
+      <TrimmedProjectionDir>$(MSBuildProjectDirectory)\$(IntermediateOutputPath)projection\</TrimmedProjectionDir>
+      <_ProjectionLinker>$(NuGetPackageRoot)microsoft.net.illink.tasks\$(ILLinkVersion)\tools\net\illink.dll</_ProjectionLinker>
+      <_ProjectionLinkerHost>$(DOTNET_HOST_PATH)</_ProjectionLinkerHost>
+      <_ProjectionLinkerHost Condition="'$(_ProjectionLinkerHost)' == ''">$(NetCoreRoot)dotnet.exe</_ProjectionLinkerHost>
+    </PropertyGroup>
+  </Target>
+
+  <!--
+    link : seule la projection est réduite ; copy : tout le reste est lu et gardé en entier. Ne pas passer .NET à « skip » : ses interfaces (ICustomQueryInterface…)
+    seraient jugées inutilisées et retirées des types de la projection, et plus aucune page web ne s'ouvrirait (WebTouchTests le vérifie).
+  -->
+  <Target Name="TrimWindowsProjection" AfterTargets="FindWindowsProjection" Condition="'@(_FullProjection)' != ''"
+          Inputs="@(_FullProjection);@(_ProjectionUser);$(MSBuildThisFileFullPath)" Outputs="$(TrimmedProjectionDir)Microsoft.Windows.SDK.NET.dll">
+    <Error Condition="'@(_ProjectionUser)' == ''" Text="Microsoft.Web.WebView2.Wpf.dll introuvable : la projection WinRT ne peut pas être réduite (ADR 0053)." />
+    <RemoveDir Directories="$(TrimmedProjectionDir)" />
+    <Exec Command="&quot;$(_ProjectionLinkerHost)&quot; &quot;$(_ProjectionLinker)&quot; -a &quot;@(_ProjectionUser->'%(FullPath)')&quot; all -d &quot;@(_FullProjection->'%(RootDir)%(Directory)').&quot; -d &quot;@(_ProjectionUser->'%(RootDir)%(Directory)').&quot; @(_ProjectionFrameworkDir->'-d &quot;%(Identity).&quot;', ' ') --trim-mode copy --action copy --action link Microsoft.Windows.SDK.NET --skip-unresolved true --notrimwarn -out &quot;$(TrimmedProjectionDir).&quot;"
+          StandardOutputImportance="low" />
+    <!-- L'outil recopie aussi les fichiers lus : seule la projection sert -->
+    <ItemGroup>
+      <_ProjectionLeftover Include="$(TrimmedProjectionDir)*" Exclude="$(TrimmedProjectionDir)Microsoft.Windows.SDK.NET.dll" />
+    </ItemGroup>
+    <Delete Files="@(_ProjectionLeftover)" />
+  </Target>
+
+  <Target Name="UseTrimmedWindowsProjection" AfterTargets="TrimWindowsProjection" Condition="'@(_FullProjection)' != ''">
+    <ItemGroup>
+      <_TrimmedProjection Include="@(_FullProjection->'$(TrimmedProjectionDir)%(Filename)%(Extension)')" />
+      <RuntimePackAsset Remove="@(_FullProjection)" />
+      <RuntimePackAsset Include="@(_TrimmedProjection)" />
+      <ReferenceCopyLocalPaths Remove="@(_FullProjection)" />
+      <ReferenceCopyLocalPaths Include="@(_TrimmedProjection)" />
+    </ItemGroup>
+  </Target>
+</Project>

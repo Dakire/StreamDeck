@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using StreamDak.Integrations;
@@ -20,9 +21,11 @@ public class WindowsSystemTests
         public double CpuPercent() => Cpu;
         public double MemoryPercent() => Ram;
         public (long UsedBytes, long TotalBytes) Memory() => Bytes;
-        public Task<MediaInfo?> GetMediaAsync() => Task.FromResult(Media);
+        public Exception? Failure;
+        public Task<MediaInfo?> GetMediaAsync() => Failure != null ? Task.FromException<MediaInfo?>(Failure) : Task.FromResult(Media);
         public Task<bool> SendMediaAsync(string command)
         {
+            if (Failure != null) return Task.FromException<bool>(Failure);
             Sent = command;
             if (Media != null) Media = Media with { Playing = command != "playpause" || !Media.Playing };
             return Task.FromResult(Media != null);
@@ -94,6 +97,36 @@ public class WindowsSystemTests
         Assert.Contains("Aucune application", ex.Message);
         await Assert.ThrowsAsync<ArgumentException>(() => sys.ExecuteAsync("explode", null, default));
     }
+
+    [Fact]
+    public async Task AWindowsFailureIsExplainedAndTheLoadIsStillRead()
+    {
+        var probe = new FakeProbe { Failure = new TimeoutException("0x800706BA") };
+        using var sys = new WindowsSystemIntegration(() => probe);
+        await sys.ConnectAsync(None, CancellationToken.None);
+        Assert.Equal("12", sys.Values["cpu"]);
+        Assert.Equal("", sys.Values["media.title"]);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => sys.ExecuteAsync("next", null, default));
+        Assert.Contains("relance l'application", ex.Message);
+        Assert.DoesNotContain("0x", ex.Message, StringComparison.Ordinal);
+    }
+
+    /// <summary>Lecture seule du média réel, s'il y en a un : pas d'erreur, même en parallèle, et une erreur claire après la libération.</summary>
+    [Fact]
+    public async Task TheNativeMediaSessionCanBeReadInParallelAndRefusesToServeAfterDisposal()
+    {
+        var session = new Platform.Windows.NativeMediaSession();
+        try { await session.ReadAsync(); }
+        catch (InvalidOperationException) { session.Dispose(); return; }   // Windows sans composants média (certains serveurs) : erreur attendue, pas de plantage
+        await Task.WhenAll(Enumerable.Range(0, 20).Select(_ => session.ReadAsync()));
+        session.Dispose();
+        session.Dispose();
+        await Assert.ThrowsAsync<ObjectDisposedException>(session.ReadAsync);
+    }
+
+    [Fact]
+    public void AMissingWindowsClassIsAnOrdinaryError() =>
+        Assert.Throws<InvalidOperationException>(() => Platform.Windows.WinRtObject.Factory("Windows.Absente.Classe", Guid.NewGuid()));
 
     [Fact]
     public async Task DisconnectingReleasesTheProbeAndClearsValues()

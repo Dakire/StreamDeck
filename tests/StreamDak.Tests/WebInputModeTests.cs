@@ -188,7 +188,7 @@ public class WebInputModeFrameTests
         var vm = new WebWidgetViewModel { Button = new DeckButton { Widget = WidgetTypes.Web }, Source = uri, InputMode = WebInputModes.Passive };
         int typingRequests = 0;
         vm.TypingRequested = on => { typingRequests++; vm.IsTyping = on; };
-        var window = _host.Run(() => new Window { Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
+        var window = _host.Run(() => new Window { Left = WpfHost.OwnOffScreenLeft, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
         try
         {
             var view = _host.Run(() => { var v = new WebWidgetView { DataContext = vm }; window.Content = v; window.Show(); return v; });

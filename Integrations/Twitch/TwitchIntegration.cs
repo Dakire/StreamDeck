@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.Linq;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 
@@ -14,7 +17,7 @@ namespace StreamDak.Integrations.Twitch;
 /// (console développeur Twitch), en copie l'identifiant client, et génère un jeton utilisateur avec les droits voulus. Aucun
 /// secret de l'application n'est nécessaire ni stocké ; le jeton, lui, est chiffré (DPAPI).
 /// </summary>
-public sealed class TwitchIntegration : RestIntegrationBase
+public sealed partial class TwitchIntegration : RestIntegrationBase
 {
     /// <summary>Identifiant et type d'action.</summary>
     public const string IntegrationId = "twitch";
@@ -62,10 +65,43 @@ public sealed class TwitchIntegration : RestIntegrationBase
         if (clientId.Length == 0) throw new InvalidOperationException(Loc.T("Renseigne l'identifiant client de ton application Twitch"));
         Http.DefaultRequestHeaders.TryAddWithoutValidation("Client-Id", clientId);
         var me = await SendAsync(HttpMethod.Get, "users", null, cancellation);
-        var user = me["data"]?[0] ?? throw new InvalidOperationException(Loc.T("Twitch n'a pas reconnu le jeton"));
+        var user = me["data"]?[0] ?? throw new InvalidOperationException(Loc.T("Twitch n'a pas reconnu le jeton : il faut un jeton utilisateur, pas un jeton d'application"));
         _userId = user["id"]?.ToString() ?? "";
         var login = user["login"]?.ToString() ?? "";
         SetValue("channel", login);
+    }
+
+    /// <inheritdoc/>
+    protected override string Describe(HttpResponseMessage response, string body)
+    {
+        var detail = ErrorDetail(body);
+        var path = response.RequestMessage?.RequestUri?.AbsolutePath ?? "";
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.Unauthorized when MissingScope().Match(detail) is { Success: true } scope:
+                return Loc.F($"Il manque le droit « {scope.Groups[1].Value} » au jeton Twitch : génères-en un autre avec ce droit et colle-le dans Paramètres › Intégrations › Twitch");
+            case HttpStatusCode.Unauthorized when detail.Contains("Client ID", StringComparison.OrdinalIgnoreCase):
+                return Loc.T("L'identifiant client et le jeton Twitch ne vont pas ensemble : ils doivent venir de la même application");
+            case HttpStatusCode.NotFound when path.EndsWith("/clips", StringComparison.Ordinal):
+                return Loc.T("Clip impossible : la chaîne n'est pas en direct");
+            case HttpStatusCode.NotFound when path.EndsWith("/streams/markers", StringComparison.Ordinal):
+                return Loc.T("Marqueur impossible : la chaîne doit être en direct, avec l'enregistrement des rediffusions activé sur Twitch");
+        }
+        return base.Describe(response, body);
+    }
+
+    [GeneratedRegex(@"missing scope:?\s*([a-z:_]+)", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex MissingScope();
+
+    /// <summary>Twitch donne l'heure de fin de la limite (<c>Ratelimit-Reset</c>, en secondes Unix) au lieu de <c>Retry-After</c>.</summary>
+    protected override TimeSpan? RetryDelay(HttpResponseMessage response)
+    {
+        if (base.RetryDelay(response) is { } wait) return wait;
+        if (!response.Headers.TryGetValues("Ratelimit-Reset", out var values)
+            || !long.TryParse(values.FirstOrDefault(), NumberStyles.None, CultureInfo.InvariantCulture, out var reset)
+            || reset > DateTimeOffset.MaxValue.ToUnixTimeSeconds()) return null;
+        var left = DateTimeOffset.FromUnixTimeSeconds(reset) - DateTimeOffset.UtcNow;
+        return left > TimeSpan.Zero ? left : null;
     }
 
     /// <inheritdoc/>

@@ -112,9 +112,7 @@ public class WebPageDialogTests
         {
             var view = _host.Run(() => { var v = new WebWidgetView { DataContext = vm }; window.Content = v; window.Show(); return v; });
             DeckWebView web = _host.Run(() => WpfHost.Descendants<DeckWebView>(view).Single());
-            var end = DateTime.UtcNow.AddSeconds(20);
-            while (!_host.Run(() => (web.CoreWebView2?.Source ?? "").StartsWith("http://localhost", StringComparison.Ordinal)) && DateTime.UtcNow < end) await Task.Delay(100);
-            await Task.Delay(500);
+            await Eventually.PageReady(_host, web);
             async Task<string> Run(string script) => await _host.Dispatcher.InvokeAsync(async () => await web.CoreWebView2.ExecuteScriptAsync(script)).Task.Unwrap();
             var before = _host.Run(() => System.Windows.Application.Current.Windows.Count);
 

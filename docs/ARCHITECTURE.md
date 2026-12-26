@@ -7,8 +7,8 @@ composée de **trois projets**, dont les frontières sont vérifiées par les te
 |---|---|---|---|
 | `Core/` (`StreamDak.Core`) | `net10.0` | Modèle, document annulable, configuration, moteur d'actions, interfaces de plateforme, journal (façade) | Rien d'autre : ni WPF, ni Windows, ni les autres projets |
 | `Platform/Windows/` (`StreamDak.Platform.Windows`) | `net10.0-windows`, sans WPF | `SendInput`, fenêtres Win32, Core Audio (COM), registre. Seul `WindowsPlatform` (et `AutoStart`) est public | Core |
-| `Integrations/<Nom>/` (un projet par connecteur) | `net10.0` (`net10.0-windows10.0.19041.0` pour le système Windows) | Un logiciel ou service piloté : commandes, valeurs d'état, connexion | Core |
-| racine (`StreamDak`) | `net10.0-windows10.0.19041.0`, WPF | Fenêtres, ViewModels, services, composition (`AppHost`), API locale côté interface | Core, plateforme Windows et connecteurs |
+| `Integrations/<Nom>/` (un projet par connecteur) | `net10.0` (`net10.0-windows` pour le système Windows) | Un logiciel ou service piloté : commandes, valeurs d'état, connexion | Core |
+| racine (`StreamDak`) | `net10.0-windows`, WPF | Fenêtres, ViewModels, services, composition (`AppHost`), API locale côté interface | Core, plateforme Windows et connecteurs |
 
 ```mermaid
 flowchart TB
