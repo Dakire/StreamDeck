@@ -31,7 +31,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 - [x] **3.3 Retirer 55 Mo de Windows SDK** (M). `Microsoft.Windows.SDK.NET.dll` ne sert qu'à `WindowsProbe.cs` (média en cours). Un accès COM direct l'éviterait. À peser contre la simplicité actuelle.
 - [x] **3.4 Désinstallation plus prudente** (S). `[UninstallDelete]` efface tout le dossier d'installation. Si l'utilisateur a choisi un dossier qui contenait déjà des fichiers, ils partent avec. Ne supprimer que les fichiers posés.
 - [x] **3.5 Variante sans runtime** (S). Si .NET 10 manque, proposer d'ouvrir la page de téléchargement au lieu d'afficher seulement l'adresse.
-- [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1. Préparé (`installer/winget.ps1`), accord donné : envoi après la publication de la 2.2.0.
+- [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1. Préparé (`installer/winget.ps1`), demande envoyée le 26 décembre 2026 (microsoft/winget-pkgs#517951), en attente de validation.
 - [ ] **3.7 ARM64 natif** (M) 🔒. L'installateur n'accepte que x64 et l'émulation. Utile seulement si un tel PC est visé.
 - [x] **3.8 Pare-feu et télécommande** (S). Vérifier ce que voit l'utilisateur quand Windows bloque le port, et l'expliquer dans Paramètres › Téléphone. Pas de règle ajoutée sans accord.
 

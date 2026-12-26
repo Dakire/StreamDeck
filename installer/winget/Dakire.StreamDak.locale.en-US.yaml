@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.10.0.schema.json
+# yaml-language-server: $schema=https://aka.ms/winget-manifest.defaultLocale.1.28.0.schema.json
 PackageIdentifier: Dakire.StreamDak
 PackageVersion: "@VERSION@"
 PackageLocale: en-US
@@ -16,7 +16,7 @@ Description: |-
   StreamDak turns a touch screen into a shortcut deck: keyboard shortcuts, text, applications, media, audio, web pages and widgets.
   Touching a button never takes the keyboard focus away from the application in use.
   Integrations include OBS, Teams, Twitch, Discord, Notion, Google, Philips Hue, Elgato lights and SteelSeries Sonar.
-  The interface is available in English and French.
+  The interface is available in English, French, German, Spanish and Italian.
 Moniker: streamdak
 Tags:
 - deck
@@ -27,4 +27,4 @@ Tags:
 - widgets
 ReleaseNotesUrl: https://github.com/Dakire/StreamDeck/releases/tag/v@VERSION@
 ManifestType: defaultLocale
-ManifestVersion: 1.10.0
+ManifestVersion: 1.28.0
