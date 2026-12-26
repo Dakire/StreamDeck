@@ -41,6 +41,7 @@ effacée : elle passe au statut « Remplacée par … ».
 | [0034](0034-schema-de-config-propose-themes-et-gestes.md) | Schéma de `config.json` proposé : thèmes personnalisés, délai des pages web, déplacement au toucher | Acceptée |
 | [0035](0035-palettes-en-couches-animations-et-poignees.md) | Palettes en couches, animations d'ouverture, changement de page au bord, poignées visibles | Acceptée |
 | [0036](0036-icones-bornees-balayage-et-toucher-web-par-composition.md) | Icônes bornées et nettes, balayage des pages, toucher des pages web par composition | Acceptée (non vérifiée au doigt) |
+| [0052](0052-deck-au-repos-et-gestes-sans-fenetre.md) | Deck au repos quand personne ne le regarde, démarrage, changement de page, gestes reconnus sans fenêtre | Acceptée |
 | [0047](0047-langues-de-l-interface.md) | Langues de l'interface : texte français comme clé, un fichier JSON par langue, clé `Language` | Acceptée |
 | [0046](0046-parametres-en-lignes-de-reglage.md) | Paramètres en lignes de réglage, cartes claires, icônes que la bibliothèque ne sait pas dessiner | Acceptée |
 | [0045](0045-telecommande-sur-le-reseau-local.md) | Télécommande du deck depuis un téléphone, sur le réseau local | Acceptée |
