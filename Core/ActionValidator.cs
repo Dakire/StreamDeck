@@ -178,7 +178,7 @@ public static class ActionValidator
         }
         // Une horloge ({time}, {date}) n'a pas besoin d'action : elle sert d'affichage
         if (b.Actions.Count == 0 && !LabelTemplate.IsDynamic(b.Label)) issues.Add(new Issue(Severity.Warning, Loc.T("Ce bouton n'a aucune action")));
-        foreach (var a in b.Actions) issues.AddRange(Validate(a, cfg, profile));
+        foreach (var a in DeckDocument.ActionsOf(b)) issues.AddRange(Validate(a, cfg, profile));
         if (b.States == null && b.Actions.Any(a => a.Condition is { } c && string.IsNullOrWhiteSpace(c.Value) && StepConditions.Find(c.Type)?.Type == ConditionTypes.Toggle))
             issues.Add(new Issue(Severity.Error, Loc.T("Condition : cette touche n'est pas une bascule, choisis-en une autre")));
         foreach (var w in HotkeyConflicts.Warnings(b, cfg)) issues.Add(new Issue(Severity.Warning, w));

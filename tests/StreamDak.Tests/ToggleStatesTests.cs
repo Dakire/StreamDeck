@@ -17,6 +17,17 @@ public class ToggleStatesTests
     };
 
     [Fact]
+    public void RenamingAPageAlsoUpdatesTheActionsOfTheSecondState()
+    {
+        var target = new DeckAction { Type = "page", Value = "Jeux" };
+        var button = new DeckButton { Label = "Aller", Actions = { new DeckAction { Type = "hotkey", Value = "F1" } }, States = new DeckButtonStates { Id = "aller", Alternate = new DeckButtonState { Actions = [target] } } };
+        var cfg = new DeckConfig { Profiles = { new DeckProfile { Name = "P", Pages = { new DeckPage { Name = "Jeux", Buttons = { button } } } } }, ActiveProfile = "P" };
+        var doc = new DeckDocument(cfg);
+        Assert.True(doc.RenamePage("P", 0, "Accueil").Ok);
+        Assert.Equal("Accueil", doc.Config.Profiles[0].Pages[0].Buttons[0].States!.Alternate.Actions![0].Value);
+    }
+
+    [Fact]
     public void AnOldConfigWithoutStatesIsUnchangedAndTheKeyIsWrittenOnlyWhenUsed()
     {
         var cfg = ConfigStore.DefaultConfig();

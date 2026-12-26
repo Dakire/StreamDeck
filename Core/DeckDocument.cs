@@ -622,12 +622,15 @@ public sealed partial class DeckDocument
 
     // ---------- utilitaires ----------
 
-    /// <summary>Toutes les actions des boutons donnés, dossiers compris.</summary>
+    /// <summary>Les actions d'un bouton, celles de l'état B d'une bascule comprises (elles s'exécutent aussi : à vérifier et à mettre à jour comme les autres).</summary>
+    public static IEnumerable<DeckAction> ActionsOf(DeckButton b) => b.Actions.Concat(b.States?.Alternate?.Actions ?? []);
+
+    /// <summary>Toutes les actions des boutons donnés, dossiers et états B compris.</summary>
     public static IEnumerable<DeckAction> AllActions(IEnumerable<DeckButton> buttons)
     {
         foreach (var b in buttons)
         {
-            foreach (var a in b.Actions) yield return a;
+            foreach (var a in ActionsOf(b)) yield return a;
             if (b.IsFolder && b.Children != null)
                 foreach (var a in AllActions(b.Children)) yield return a;
         }

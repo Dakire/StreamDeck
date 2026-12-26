@@ -63,6 +63,28 @@ public class PackageTests
     }
 
     [Fact]
+    public void TheActionsOfTheSecondStateAreCheckedLikeTheOthers()
+    {
+        using var dir = new TempConfigDir();
+        var path = TempFile(dir, "bascule.streamdak");
+        var step = new DeckAction { Type = "script", Value = "Get-Date" };
+        var p = new DeckProfile { Name = "Jeu", Pages = { new DeckPage { Name = "A" } } };
+        p.Pages[0].Buttons.Add(new DeckButton
+        {
+            Label = "Micro",
+            Actions = { new DeckAction { Type = "hotkey", Value = "Ctrl+M" } },
+            States = new DeckButtonStates { Id = "mic1", Alternate = new DeckButtonState { Label = "Coupé", Actions = [step] } },
+        });
+        ProfilePackage.ExportProfile(p, path);
+        Assert.Equal(1, ProfilePackage.Read(path).RiskyActions);   // le script de l'état B est annoncé avant l'import
+
+        File.Delete(path);
+        step.Type = "inconnu";
+        ProfilePackage.ExportProfile(p, path);
+        Assert.Throws<InvalidDataException>(() => ProfilePackage.Read(path));
+    }
+
+    [Fact]
     public void ProfileRoundTripsWithItsImagesAndCountsRiskyActions()
     {
         using var dir = new TempConfigDir();

@@ -510,7 +510,7 @@ public static class NotificationBadge
                 if (page.IsWeb && Uri.TryCreate(page.Url, UriKind.Absolute, out var pageUrl) && pageUrl.Scheme is "http" or "https") yield return pageUrl;
                 foreach (var button in DeckDocument.AllButtons(page.Buttons))
                 {
-                    foreach (var action in button.Actions)
+                    foreach (var action in DeckDocument.ActionsOf(button))
                         if (string.Equals(action.Type, ActionTypes.Url, StringComparison.OrdinalIgnoreCase) && Uri.TryCreate(action.Value?.Trim(), UriKind.Absolute, out var url) && url.Scheme is "http" or "https")
                             yield return url;
                     if (button.Widget == WidgetTypes.Web && WidgetTypes.IsWebAddress(button.Option(WidgetOptionKeys.Url), out var widgetUrl)) yield return widgetUrl;
