@@ -37,14 +37,16 @@ public interface ISettingsShell : IConfirm
 /// <summary>Section des paramètres : entrée de la liste de gauche, masquée par la recherche si elle ne correspond pas.</summary>
 public sealed partial class SettingsSectionViewModel : ObservableObject
 {
-    /// <summary>Section : identifiant (liaison), titre, icône et mots-clés de la recherche.</summary>
-    public SettingsSectionViewModel(string id, string title, SymbolRegular symbol, string keywords) { Id = id; Title = title; Symbol = symbol; Keywords = keywords; }
+    /// <summary>Section : identifiant (liaison), titre, icône, mots-clés de la recherche et couleur.</summary>
+    public SettingsSectionViewModel(string id, string title, SymbolRegular symbol, string keywords, string tint) { Id = id; Title = title; Symbol = symbol; Keywords = keywords; Tint = Theme.B(tint); }
     /// <summary>Identifiant stable.</summary>
     public string Id { get; }
     /// <summary>Titre affiché.</summary>
     public string Title { get; }
     /// <summary>Icône de la liste.</summary>
     public SymbolRegular Symbol { get; }
+    /// <summary>Couleur de la pastille de la liste, propre à la section (icône blanche dessus, 4,5 : 1).</summary>
+    public System.Windows.Media.Brush Tint { get; }
     /// <summary>Mots-clés : ce que contient la section (réglages, synonymes).</summary>
     public string Keywords { get; }
     /// <summary>false si la recherche l'écarte, ou si la section n'a rien à montrer (<see cref="Available"/>).</summary>
@@ -71,6 +73,8 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     [ObservableProperty] bool _alwaysOnTop;
     [ObservableProperty] bool _startWithWindows;
     [ObservableProperty] bool _reduceMotion;
+    /// <summary>true : la fenêtre est assez large pour montrer l'aperçu du deck à côté des réglages.</summary>
+    [ObservableProperty] bool _showSidePreview;
     [ObservableProperty] bool _emojiIcons;
     [ObservableProperty] bool _customBackground;
     [ObservableProperty] string _background = "";
@@ -104,18 +108,18 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
     /// <summary>Sections des paramètres, dans l'ordre de la page : liste de gauche et filtre de la recherche.</summary>
     public IReadOnlyList<SettingsSectionViewModel> Sections { get; } = new SettingsSectionViewModel[]
     {
-        new("appearance", Loc.T("Apparence"), SymbolRegular.PaintBrush24, Loc.T("thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji langue")),
-        new("deck", Loc.T("Écran et grille"), SymbolRegular.Grid24, Loc.T("affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement")),
-        new("touch", Loc.T("Toucher"), SymbolRegular.HandLeft24, Loc.T("appui long glisser déplacer balayer balayage pages délai web")),
-        new("phone", Loc.T("Téléphone"), SymbolRegular.Phone24, Loc.T("télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat")),
-        new("integrations", Loc.T("Intégrations"), SymbolRegular.PlugConnected24, Loc.T("obs twitch discord hue elgato sonar notion google teams connecteur jeton compte")),
-        new("plugins", Loc.T("Plugins"), SymbolRegular.PuzzlePiece24, Loc.T("extension module greffon autoriser empreinte sha-256 dossier confiance")),
-        new("startup", Loc.T("Démarrage et économie"), SymbolRegular.Power24, Loc.T("lancer avec windows ouverture de session mode économie batterie performance")),
-        new("backups", Loc.T("Sauvegardes"), SymbolRegular.History24, Loc.T("restaurer exporter importer copie nombre dossier de configuration config.json recharger")),
-        new("updates", Loc.T("Mises à jour"), SymbolRegular.ArrowSync24, Loc.T("version nouvelle bêta installer rechercher automatique")),
-        new("shortcuts", Loc.T("Raccourcis clavier"), SymbolRegular.Keyboard24, Loc.T("clavier éditeur touches ctrl")),
-        new("diagnostic", Loc.T("Diagnostic"), SymbolRegular.Stethoscope24, Loc.T("journal log niveau débogage mémoire pauses copier")),
-        new("about", Loc.T("À propos"), SymbolRegular.Info24, Loc.T("version dossier configuration accueil bienvenue")),
+        new("appearance", Loc.T("Apparence"), SymbolRegular.PaintBrush24, Loc.T("thème sombre clair amoled tixia couleurs accent contraste fond animations icônes emoji langue"), "#C2410C"),
+        new("deck", Loc.T("Écran et grille"), SymbolRegular.Grid24, Loc.T("affichage du deck périphériques écrans moniteurs branchés tablette plein écran premier plan colonnes lignes espacement"), "#2563EB"),
+        new("touch", Loc.T("Toucher"), SymbolRegular.HandLeft24, Loc.T("appui long glisser déplacer balayer balayage pages délai web"), "#0E7490"),
+        new("phone", Loc.T("Téléphone"), SymbolRegular.Phone24, Loc.T("télécommande mobile iphone android qr code appairer associer réseau wifi distance port certificat"), "#047857"),
+        new("integrations", Loc.T("Intégrations"), SymbolRegular.PlugConnected24, Loc.T("obs twitch discord hue elgato sonar notion google teams connecteur jeton compte"), "#7C3AED"),
+        new("plugins", Loc.T("Plugins"), SymbolRegular.PuzzlePiece24, Loc.T("extension module greffon autoriser empreinte sha-256 dossier confiance"), "#4F46E5"),
+        new("startup", Loc.T("Démarrage et économie"), SymbolRegular.Power24, Loc.T("lancer avec windows ouverture de session mode économie batterie performance"), "#B45309"),
+        new("backups", Loc.T("Sauvegardes"), SymbolRegular.History24, Loc.T("restaurer exporter importer copie nombre dossier de configuration config.json recharger"), "#475569"),
+        new("updates", Loc.T("Mises à jour"), SymbolRegular.ArrowSync24, Loc.T("version nouvelle bêta installer rechercher automatique"), "#15803D"),
+        new("shortcuts", Loc.T("Raccourcis clavier"), SymbolRegular.Keyboard24, Loc.T("clavier éditeur touches ctrl"), "#57534E"),
+        new("diagnostic", Loc.T("Diagnostic"), SymbolRegular.Stethoscope24, Loc.T("journal log niveau débogage mémoire pauses copier"), "#BE123C"),
+        new("about", Loc.T("À propos"), SymbolRegular.Info24, Loc.T("version dossier configuration accueil bienvenue"), "#BE185D"),
     };
 
     /// <summary>Section par identifiant (liaison XAML : <c>{Binding [deck].IsVisible}</c>).</summary>

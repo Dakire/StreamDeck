@@ -45,10 +45,19 @@ public class SonarTlsTests
                 await using var tls = new SslStream(tcp.GetStream());
                 await tls.AuthenticateAsServerAsync(cert);
                 var buffer = new byte[4096];
-                _ = await tls.ReadAsync(buffer);
+                var received = new StringBuilder();
+                while (!received.ToString().Contains("\r\n\r\n"))              // la demande peut arriver en plusieurs morceaux
+                {
+                    int n = await tls.ReadAsync(buffer);
+                    if (n == 0) return;
+                    received.Append(Encoding.ASCII.GetString(buffer, 0, n));
+                }
                 var body = "{\"subApps\":{}}";
                 await tls.WriteAsync(Encoding.ASCII.GetBytes($"HTTP/1.1 200 OK\r\nContent-Type: application/json\r\nContent-Length: {body.Length}\r\nConnection: close\r\n\r\n{body}"));
                 await tls.FlushAsync();
+                tcp.Client.Shutdown(SocketShutdown.Send);
+                try { while (await tls.ReadAsync(buffer) > 0) { } }               // le client ferme en premier : fermer avec des octets non lus couperait la réponse
+                catch (System.IO.IOException) { }
             });
 
             using var client = new HttpClient(SonarApi.CreateLocalHandler()) { Timeout = TimeSpan.FromSeconds(10) };
@@ -56,7 +65,8 @@ public class SonarTlsTests
 
             Assert.Equal(HttpStatusCode.OK, response.StatusCode);
             Assert.Contains("subApps", await response.Content.ReadAsStringAsync());
-            await server;
+            client.Dispose();
+            await server.WaitAsync(TimeSpan.FromSeconds(10));
         }
         finally { listener.Stop(); }
     }

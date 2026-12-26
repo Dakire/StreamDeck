@@ -6,7 +6,7 @@ Usage visé : perso, pro IT et gaming.
 Chaque bouton lance une ou plusieurs actions : raccourci clavier, saisie de texte, touche média,
 programme, script, URL, requête web (webhook), micro et volume, minuteur, changement de page ou de profil, délai,
 mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date, ou basculer entre deux états
-(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.2.0** ([nouveautés](CHANGELOG.md)).
+(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.3.0** ([nouveautés](CHANGELOG.md)).
 
 ![Le deck, thème sombre](docs/images/deck-dark.png)
 
@@ -16,7 +16,7 @@ mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la
 
 | Paramètres (sections et recherche) | Sélection multiple en mode édition |
 |---|---|
-| ![Paramètres](docs/images/parametres-dark.png) | ![Sélection multiple](docs/images/audit3/lot5-selection-dark.png) |
+| ![Paramètres](docs/images/parametres-dark.png) | ![Sélection multiple](docs/images/selection-dark.png) |
 
 *Captures rendues hors écran par le harnais de tests, en mode simulation (d'où le badge « Simulation »).*
 
@@ -78,9 +78,9 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 **Le deck (écran tactile)**
 
 - Grille de boutons adaptative (nombre de cases selon la résolution) ou format fixe par profil, avec sous-pages automatiques ;
-  touches aux proportions bornées, grille centrée, emplacements libres dessinés « éteints ».
-- Touches modernes : corps teinté par la couleur du bouton, couleur pleine sur une pastille d'icône ; variantes média (pastille ronde),
-  navigation (contour + chevron), affichage (heure ou minuteur en grand), image plein cadre ; badge du nombre d'étapes.
+  touches aux proportions bornées, grille centrée ; les emplacements libres n'apparaissent qu'en mode édition.
+- Touches en couleur pleine (la couleur exacte du bouton), grande icône en haut à gauche et titre en bas ; anneau et couleur vive quand la commande est active, surface discrète
+  quand elle est éteinte ; variantes dossier, affichage (heure ou minuteur en grand), image plein cadre ; badge du nombre d'étapes.
 - Retour d'exécution sur la touche : anneau si l'action dure, coche si elle réussit, alerte et message si elle échoue (étape en cause).
 - Barre du haut : profil actif (toucher pour en changer), badges *Mode édition* et *Simulation*. Dock du bas : pages, sous-pages, menu.
 - **Balayer** la grille vers la gauche ou la droite passe à la page suivante ou précédente, de n'importe où (pas seulement du bord) ; dans un dossier, **balayer vers le bas** revient au dossier parent (pas en mode édition ni sur une page web : utilise alors les onglets du dock).

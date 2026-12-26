@@ -337,7 +337,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         if (RecentTouch || !MaxButton.IsVisible || _vm.HasDialog || _vm.MenuOpen) return false;
         var origin = MaxButton.PointToScreen(new Point(0, 0));
         var dpi = System.Windows.Media.VisualTreeHelper.GetDpi(MaxButton);
-        return new Rect(origin.X, origin.Y, MaxButton.ActualWidth * dpi.DpiScaleX, MaxButton.ActualHeight * dpi.DpiScaleY).Contains(x, y);
+        // Bords droit et bas exclus : le bouton Fermer commence au pixel suivant
+        return x >= origin.X && y >= origin.Y && x < origin.X + MaxButton.ActualWidth * dpi.DpiScaleX && y < origin.Y + MaxButton.ActualHeight * dpi.DpiScaleY;
     }
 
     /// <summary>Le point (pixels physiques, écran) est dans la bande de bord de la fenêtre.</summary>

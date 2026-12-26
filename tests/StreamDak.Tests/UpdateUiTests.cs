@@ -146,7 +146,7 @@ public class UpdateUiTests
             _host.Render(win, "deck-mise-a-jour-disponible", 1600, 900);
             _host.Run(() =>
             {
-                var dot = WpfHost.Descendants<System.Windows.Shapes.Ellipse>((DependencyObject)win.Content).Where(e => e.Width == 9 && e.Visibility == Visibility.Visible).ToList();
+                var dot = WpfHost.Descendants<System.Windows.Shapes.Ellipse>((DependencyObject)win.Content).Where(e => e.Width == 10 && e.HorizontalAlignment == HorizontalAlignment.Right && e.Visibility == Visibility.Visible).ToList();
                 Assert.Single(dot);
                 Assert.False(dot[0].IsHitTestVisible);                    // jamais une cible à toucher : la touche reste le bouton de menu
             });

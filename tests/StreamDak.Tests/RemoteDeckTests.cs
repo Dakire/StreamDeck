@@ -69,7 +69,7 @@ public class RemoteDeckTests
         Assert.Equal(new[] { 0, 2, 3, 4 }, view.Tiles.Select(t => t.Cell));
         var copy = view.Tiles[0];
         Assert.Equal("Copier", copy.Label);
-        Assert.Equal("#1d4ed8", copy.Plate);
+        Assert.Equal("#1d4ed8", copy.Fill);
         Assert.False(string.IsNullOrEmpty(copy.Glyph));
         var clock = view.Tiles[3];
         Assert.Equal((0, 2), (clock.Id, clock.Width));                               // widget : rien à appuyer

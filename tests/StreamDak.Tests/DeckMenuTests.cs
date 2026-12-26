@@ -401,6 +401,27 @@ public class DeckMenuTests
         finally { _host.Run(win.Close); }
     }
 
+    [Theory]
+    [InlineData("dark")]
+    [InlineData("light")]
+    [InlineData("amoled")]
+    [InlineData("tixia")]
+    public void ShotOfTheMainMenuInEveryTheme(string theme)
+    {
+        _host.Reset(Config());
+        _host.SetTheme(theme);
+        _host.Run(() => _host.Document.UpdateSettings(c => c.ReduceMotion = true));   // état final, pas le fondu d'ouverture
+        var win = _host.Run(() => new MainWindow(_host.Services));
+        try
+        {
+            _host.Render(win, "deck-menu-" + theme, 1400, 800);
+            _host.Run(() => ((MainViewModel)win.DataContext).OpenMenuCommand.Execute(null));
+            _host.Render(win, "deck-menu-" + theme, 1400, 800);
+            lock (_host.Bindings.Messages) Assert.True(_host.Bindings.Messages.Count == 0, string.Join(" | ", _host.Bindings.Messages));
+        }
+        finally { _host.Run(win.Close); }
+    }
+
     [Fact]
     public void TheUndoButtonOfTheStatusBarIsTouchSizedAndFindable()
     {

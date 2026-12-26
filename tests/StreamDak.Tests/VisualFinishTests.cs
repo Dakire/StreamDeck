@@ -221,11 +221,11 @@ public class VisualFinishUiTests
     }
 }
 
-/// <summary>Icône lisible sur la pastille d'une touche très claire (AUDIT-3 3.6).</summary>
+/// <summary>Icône et titre lisibles sur la couleur de la touche : blancs, ou sombres quand le blanc n'atteint pas 4,5 : 1.</summary>
 public class TileIconContrastTests
 {
     [Theory]
-    [InlineData("#F5F0E1", false)] [InlineData("#FFFFFF", false)] [InlineData("#3B6CF6", true)] [InlineData("#E5484D", true)] [InlineData("pas une couleur", true)]
+    [InlineData("#F5F0E1", false)] [InlineData("#FFFFFF", false)] [InlineData("#3B6CF6", true)] [InlineData("#E5484D", false)] [InlineData("#BE123C", true)] [InlineData("pas une couleur", true)]
     public void TheIconIsWhiteUnlessTheTileIsTooLight(string color, bool white) =>
         Assert.Equal(white, TileFaceData.IconOn(color) == System.Windows.Media.Brushes.White);
 }

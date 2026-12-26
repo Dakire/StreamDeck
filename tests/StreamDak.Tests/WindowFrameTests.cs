@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Interop;
@@ -94,6 +95,40 @@ public class WindowFrameTests
         finally { _host.Run(win.Close); }
     }
 
+    [Theory]
+    [InlineData(640, 420)]
+    [InlineData(1280, 720)]
+    [InlineData(1920, 1080)]
+    public void EveryPointAroundTheWindowButtonsHitsOneOfThemUpToTheCorner(double width, double height)
+    {
+        var win = OffscreenDeck();
+        try
+        {
+            _host.Run(() => { win.Width = width; win.Height = height; });
+            _host.Settle();
+            _host.Run(() =>
+            {
+                var bar = (System.Windows.Controls.Border)win.FindName("DragBar");
+                var group = (System.Windows.Controls.StackPanel)win.FindName("WindowButtons");
+                var buttons = group.Children.OfType<System.Windows.Controls.Button>().ToList();
+                Assert.Equal(3, buttons.Count);
+                Assert.All(buttons, b => Assert.True(b.ActualWidth >= 48 && b.ActualHeight >= 48, $"cible {b.ActualWidth}×{b.ActualHeight}"));
+
+                double left = group.TranslatePoint(new Point(0, 0), bar).X, slot = buttons[0].ActualWidth;
+                Assert.Equal(bar.ActualWidth, left + slot * 3, 1);          // jusqu'au coin de l'écran
+                for (double y = 0.5; y < bar.ActualHeight; y += 2)
+                    for (double x = left + 0.5; x < bar.ActualWidth; x += 2)
+                    {
+                        System.Windows.DependencyObject? d = System.Windows.Media.VisualTreeHelper.HitTest(win, bar.TranslatePoint(new Point(x, y), win))?.VisualHit;
+                        while (d is not null and not System.Windows.Controls.Button) d = System.Windows.Media.VisualTreeHelper.GetParent(d);
+                        Assert.Same(buttons[Math.Min(2, (int)((x - left) / slot))], d);
+                        Assert.False(win.PressStartsDrag(new Point(x, y)), $"({x} ; {y}) déplace la fenêtre");
+                    }
+            });
+        }
+        finally { _host.Run(win.Close); }
+    }
+
     [Fact]
     public void NoMaximizeButtonUnderAMenuOrADialog()
     {
@@ -172,7 +207,6 @@ public class HandleAffordanceTests
                 Assert.True(grip.ActualWidth >= 120 && grip.ActualHeight >= 32, $"capsule {grip.ActualWidth}×{grip.ActualHeight}");
                 Assert.NotNull(grip.ToolTip);
                 Assert.Contains("déplacer", (string)grip.ToolTip, StringComparison.OrdinalIgnoreCase);
-                Assert.True(bar.BorderThickness.Bottom > 0, "filet sous la barre");
             });
         }
         finally { _host.Run(win.Close); }

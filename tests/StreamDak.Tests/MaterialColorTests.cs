@@ -95,6 +95,6 @@ public class MaterialColorTests
         Assert.NotEqual(other.Primary, mine.Primary);
         Assert.NotEqual(other.SecondaryContainer, mine.SecondaryContainer);
         Assert.Equal(mine.Primary, MaterialScheme.Create(Theme.Seed, true).Primary);   // déterministe
-        Assert.Equal(mine.Primary, Theme.DarkPalette.Accent);
+        Assert.Equal(Theme.Seed, Theme.DarkPalette.Accent);   // l'accent du logo, exact
     }
 }

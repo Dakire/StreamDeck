@@ -358,9 +358,9 @@ public class ThemeTests
     }
 
     [Fact]
-    public void TileTitlesStayReadableOnTintedBodies()
+    public void TileTitlesStayReadableOnTheirColor()
     {
-        // Le titre est écrit sur le corps teinté de la touche : contraste AA pour toutes les couleurs proposées, dans les deux thèmes
+        // Le titre est écrit sur la couleur de la touche (ou sur sa version calme : widget, commande inactive) : contraste AA pour toutes les couleurs, dans les deux thèmes
         var colors = ActionCatalog.All.Select(a => a.Color).Concat(ViewModels.PropertiesViewModel.Palette).Distinct().ToList();
         var previous = Theme.Dark;
         try
@@ -371,8 +371,9 @@ public class ThemeTests
                 var text = Theme.Current.Text;
                 foreach (var c in colors)
                 {
-                    var body = Theme.TileFillColor(c);
-                    Assert.True(Theme.Contrast(text, body) >= 4.5, $"{(dark ? "sombre" : "clair")} {c} : {Theme.Contrast(text, body):0.0}");
+                    Assert.True(Theme.Contrast(Theme.InkOn(c), Theme.TileFillColor(c)) >= 4.5, $"{c}");
+                    var calm = Theme.TileFillColor(c, calm: true);
+                    Assert.True(Theme.Contrast(text, calm) >= 4.5, $"{(dark ? "sombre" : "clair")} {c} : {Theme.Contrast(text, calm):0.0}");
                 }
             }
         }
@@ -381,17 +382,36 @@ public class ThemeTests
     }
 
     [Fact]
-    public void TilesAreFlatKeepTheChosenColorOnThePlateAndGreysStayNeutral()
+    public void TilesShowTheChosenColorAndAnInactiveCommandIsDimmed()
     {
         var face = ViewModels.TileFaceData.From(new DeckButton { Label = "A", Color = "#2563EB", Actions = { new DeckAction { Type = ActionTypes.Hotkey, Value = "a" } } });
         Assert.Equal((Color)ColorConverter.ConvertFromString("#2563EB"), Assert.IsType<SolidColorBrush>(face.Plate).Color);   // la couleur de l'utilisateur, exacte
-        Assert.IsType<SolidColorBrush>(face.Background);
+        Assert.Equal((Color)ColorConverter.ConvertFromString("#2563EB"), Assert.IsType<SolidColorBrush>(face.Background).Color);
 
-        // Une touche grise reste une surface neutre : moins d'écart avec le fond des touches qu'une touche colorée
-        string plain = Theme.TileFillColor("#808080", 0);
-        Assert.True(Theme.Contrast(plain, Theme.TileFillColor("#334155")) < 1.1, "gris trop marqué");
-        Assert.NotEqual(plain, Theme.TileFillColor("#2563EB"));
+        // Commande d'intégration : pleine couleur quand elle est active, surface calme quand elle ne l'est pas ; un widget est toujours calme
+        var button = new DeckButton { Label = "Micro", Color = "#2563EB", Actions = { new DeckAction { Type = ActionTypes.Hotkey, Value = "a" } } };
+        Color Body(ViewModels.TileFaceData f) => ((SolidColorBrush)f.Background).Color;
+        var calm = (Color)ColorConverter.ConvertFromString(Theme.TileFillColor("#2563EB", calm: true));
+        Assert.Equal(Body(face), Body(ViewModels.TileFaceData.From(button, state: true)));
+        Assert.Equal(calm, Body(ViewModels.TileFaceData.From(button, state: false)));
+        Assert.Equal(calm, Body(ViewModels.TileFaceData.From(new DeckButton { Color = "#2563EB", Widget = "clock" })));
+        Assert.NotEqual(calm, Body(face));
         Assert.Equal(ViewModels.TileFaceData.From(new DeckButton { Label = "A" , Color = "pas une couleur" }).Background, Theme.B(Theme.SurfaceHi), (a, b) => ((SolidColorBrush)a!).Color == ((SolidColorBrush)b!).Color);
+    }
+
+    [Fact]
+    public void MenusAreReadableInEveryTheme()
+    {
+        foreach (var p in new[] { Theme.DarkPalette, Theme.AmoledPalette, Theme.LightPalette, Theme.TixiaPalette })
+        {
+            var m = Theme.MenuOf(p, null);
+            foreach (var bg in new[] { m.Background, m.Hover })
+                foreach (var ink in new[] { m.Text, m.Dim, m.Mark, m.Danger })
+                    Assert.True(Theme.Contrast(ink, bg) >= 4.5, $"{ink} sur {bg} : {Theme.Contrast(ink, bg):0.0}");
+        }
+        // Couleurs choisies par l'utilisateur : le menu les suit au lieu de garder la feuille du thème
+        var mine = Theme.MenuOf(Theme.DarkPalette, new System.Collections.Generic.Dictionary<string, string> { ["background"] = "#102030" });
+        Assert.Equal(Theme.DarkPalette.Panel, mine.Background);
     }
 
     [Fact]

@@ -100,6 +100,8 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
     public ObservableCollection<ThemeColorViewModel> Colors { get; } = new();
     /// <summary>Touches d'aperçu, dessinées avec les couleurs actuelles.</summary>
     public ObservableCollection<TileFaceData> Preview { get; } = new();
+    /// <summary>Six premières touches du profil affiché (complétées par les exemples), pour l'aperçu toujours visible à côté des réglages.</summary>
+    public ObservableCollection<TileFaceData> DeckPreview { get; } = new();
     /// <summary>Contrastes insuffisants, un par ligne.</summary>
     [ObservableProperty] string _warnings = "";
     /// <summary>true s'il y a un avertissement.</summary>
@@ -201,5 +203,11 @@ public sealed partial class ThemeEditorViewModel : ObservableObject, IDisposable
         Preview.Clear();
         foreach (var (label, icon, color) in new[] { (Loc.T("Accent"), "Star24", "#0E7490"), (Loc.T("Succès"), "Checkmark24", "#15803D"), (Loc.T("Alerte"), "Warning24", "#B45309"), (Loc.T("Média"), "Play24", "#7C3AED") })
             Preview.Add(TileFaceData.From(new DeckButton { Label = label, Icon = icon, Color = color, Actions = { new DeckAction { Type = ActionTypes.Hotkey } } }));   // avec une action : une touche sans action est dessinée grisée
+        var profile = cfg.Profiles.FirstOrDefault(p => p.Name == cfg.ActiveProfile) ?? cfg.Profiles.FirstOrDefault();
+        var mine = (profile?.Pages ?? []).SelectMany(p => p.Buttons).Where(b => !b.Blank && b.Widget == null).Take(6).Select(b => TileFaceData.From(b)).ToList();
+        var faces = mine.Concat(Preview).Take(6).ToList();
+        if (faces.SequenceEqual(DeckPreview)) return;   // réglage sans effet sur les touches : rien à redessiner
+        DeckPreview.Clear();
+        foreach (var face in faces) DeckPreview.Add(face);
     }
 }

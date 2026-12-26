@@ -1,6 +1,6 @@
 # Todo d'amélioration de StreamDak
 
-État au 26 décembre 2026, version 2.2.0. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
+État au 26 décembre 2026, version 2.3.0. Issue d'une lecture du code, de l'installateur, de la CI, des audits précédents et des captures hors écran.
 
 - **Taille** : S (un petit commit), M (plusieurs commits), L (chantier, avec ADR).
 - **Accord** : 🔒 demande une décision de l'utilisateur avant de commencer (format de `config.json`, coût, réglage du dépôt, périmètre).
@@ -122,4 +122,5 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 1. **2.1.5 (fiabilité) et 2.1.6 (anglais)** : fait (section 1, 3.2, 3.4, 12.1, 12.4, 13.3, 13.4, touches Discord).
 2. **2.2.0, autres langues et confort** : fait (sections 4 et 5, 6.1 à 6.4, 7.1 à 7.7, 8.1 à 8.3, 9.1 à 9.3, 10.1, 11.1).
-3. **Ensuite, selon les décisions** : winget (3.6, après la publication), essais réels de la section 2, restes 5.5, 7.9 et 9.4.
+3. **2.3.0, nouvelle interface** : fait (ADR 0055).
+4. **Ensuite, selon les décisions** : winget (3.6, après la publication), essais réels de la section 2, restes 5.5, 7.9 et 9.4.
