@@ -421,7 +421,7 @@ public static class ConfigStore
                             B("Folder24", Loc.T("Explorateur"), "#334155", ActionTypes.Hotkey, "win+e"),
                             B("Globe24", "Google", "#2563EB", ActionTypes.Url, "https://www.google.com"),
                             B("Keyboard24", Loc.T("Texte"), "#334155", ActionTypes.Text, Loc.T("Bonjour !")),
-                            B("Flash24", Loc.T("Script PS"), "#7C3AED", ActionTypes.Script, "Get-Date | Out-File \"$env:TEMP\\streamdak.txt\"; notepad \"$env:TEMP\\streamdak.txt\""),
+                            B("Timer24", Loc.T("Minuteur 5 min"), "#7C3AED", ActionTypes.Timer, "300"),
                             B("Home24", Loc.T("Retour"), "#B45309", ActionTypes.Page, PageTargets.Home),
                         }
                     },
