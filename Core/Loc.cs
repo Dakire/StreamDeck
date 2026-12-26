@@ -30,6 +30,9 @@ public static class Loc
     [
         new(Source, "Français"),
         new("en", "English"),
+        new("de", "Deutsch"),
+        new("es", "Español"),
+        new("it", "Italiano"),
     ];
 
     static Dictionary<string, string>? _texts;
@@ -65,7 +68,7 @@ public static class Loc
         Current = language;
         Culture = CultureInfo.CurrentCulture.TwoLetterISOLanguageName == language
             ? CultureInfo.CurrentCulture
-            : CultureInfo.GetCultureInfo(language switch { "fr" => "fr-FR", "en" => "en-GB", _ => CultureInfo.CreateSpecificCulture(language).Name });
+            : CultureInfo.GetCultureInfo(language switch { "fr" => "fr-FR", "en" => "en-GB", _ => $"{language}-{language.ToUpperInvariant()}" });
     }
 
     /// <summary>Textes d'une langue : français → traduction.</summary>

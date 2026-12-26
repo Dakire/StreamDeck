@@ -87,28 +87,61 @@ SignedUninstaller=yes
 [Languages]
 Name: "french"; MessagesFile: "compiler:Languages\French.isl"
 Name: "english"; MessagesFile: "compiler:Default.isl"
+Name: "german"; MessagesFile: "compiler:Languages\German.isl"
+Name: "spanish"; MessagesFile: "compiler:Languages\Spanish.isl"
+Name: "italian"; MessagesFile: "compiler:Languages\Italian.isl"
 
 [CustomMessages]
 french.Shortcuts=Raccourcis :
 english.Shortcuts=Shortcuts:
+german.Shortcuts=Verknüpfungen:
+spanish.Shortcuts=Accesos directos:
+italian.Shortcuts=Collegamenti:
 french.DesktopIcon=Créer un raccourci sur le Bureau
 english.DesktopIcon=Create a desktop shortcut
+german.DesktopIcon=Verknüpfung auf dem Desktop erstellen
+spanish.DesktopIcon=Crear un acceso directo en el escritorio
+italian.DesktopIcon=Crea un collegamento sul desktop
 french.StartupGroup=Démarrage :
 english.StartupGroup=Startup:
+german.StartupGroup=Autostart:
+spanish.StartupGroup=Inicio:
+italian.StartupGroup=Avvio:
 french.AutoStart=Lancer {#AppName} à l'ouverture de session Windows
 english.AutoStart=Start {#AppName} when signing in to Windows
+german.AutoStart={#AppName} beim Anmelden bei Windows starten
+spanish.AutoStart=Iniciar {#AppName} al iniciar sesión en Windows
+italian.AutoStart=Avvia {#AppName} all'accesso a Windows
 french.InstallingWebView=Installation du composant Microsoft WebView2…
 english.InstallingWebView=Installing the Microsoft WebView2 component…
+german.InstallingWebView=Microsoft WebView2-Komponente wird installiert…
+spanish.InstallingWebView=Instalando el componente Microsoft WebView2…
+italian.InstallingWebView=Installazione del componente Microsoft WebView2…
 french.LaunchApp=Lancer {#AppName}
 english.LaunchApp=Launch {#AppName}
+german.LaunchApp={#AppName} starten
+spanish.LaunchApp=Iniciar {#AppName}
+italian.LaunchApp=Avvia {#AppName}
 french.NeedRuntime=Cette variante de {#AppName} a besoin du runtime « .NET Desktop 10 » (x64), introuvable sur cet ordinateur.%n%nOuvrir la page de téléchargement de Microsoft ? Prends « .NET Desktop Runtime », x64, installe-le, puis relance cette installation.%n%nL'installateur « self-contained » l'embarque : rien d'autre à installer.
 english.NeedRuntime=This variant of {#AppName} needs the “.NET Desktop 10” runtime (x64), which was not found on this computer.%n%nOpen the Microsoft download page? Get “.NET Desktop Runtime”, x64, install it, then run this setup again.%n%nThe “self-contained” installer includes it: nothing else to install.
+german.NeedRuntime=Diese Variante von {#AppName} benötigt die Laufzeit „.NET Desktop 10“ (x64), die auf diesem Computer nicht gefunden wurde.%n%nDie Downloadseite von Microsoft öffnen? Wähle „.NET Desktop Runtime“, x64, installiere sie und starte dieses Setup erneut.%n%nDas „self-contained“-Setup benötigt nichts weiter.
+spanish.NeedRuntime=Esta variante de {#AppName} necesita el entorno «.NET Desktop 10» (x64), que no se encontró en este equipo.%n%n¿Abrir la página de descarga de Microsoft? Elige «.NET Desktop Runtime», x64, instálalo y vuelve a ejecutar este instalador.%n%nEl instalador «self-contained» no necesita nada más.
+italian.NeedRuntime=Questa variante di {#AppName} richiede il runtime «.NET Desktop 10» (x64), che non è stato trovato su questo computer.%n%nAprire la pagina di download di Microsoft? Scegli «.NET Desktop Runtime», x64, installalo e riavvia questa installazione.%n%nIl programma di installazione «self-contained» non richiede altro.
 french.NeedWebView=Le composant Microsoft WebView2 est introuvable : les pages web et les badges de notifications ne s'afficheront pas.%nInstalle-le depuis https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 l'inclut).
 english.NeedWebView=The Microsoft WebView2 component was not found: web pages and notification badges will not be shown.%nInstall it from https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 includes it).
+german.NeedWebView=Die Microsoft WebView2-Komponente wurde nicht gefunden: Webseiten und Benachrichtigungszähler werden nicht angezeigt.%nInstalliere sie von https://developer.microsoft.com/microsoft-edge/webview2/ (in Windows 11 enthalten).
+spanish.NeedWebView=No se encontró el componente Microsoft WebView2: las páginas web y los contadores de notificaciones no se mostrarán.%nInstálalo desde https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 lo incluye).
+italian.NeedWebView=Il componente Microsoft WebView2 non è stato trovato: le pagine web e i contatori delle notifiche non verranno mostrati.%nInstallalo da https://developer.microsoft.com/microsoft-edge/webview2/ (Windows 11 lo include).
 french.DeleteData=Supprimer aussi tes profils, réglages et secrets enregistrés ?
 english.DeleteData=Also delete your saved profiles, settings and secrets?
+german.DeleteData=Auch deine gespeicherten Profile, Einstellungen und Geheimnisse löschen?
+spanish.DeleteData=¿Eliminar también tus perfiles, ajustes y secretos guardados?
+italian.DeleteData=Eliminare anche i tuoi profili, le impostazioni e i segreti salvati?
 french.KeepData=Choisis « Non » pour les garder (une réinstallation les retrouvera).
 english.KeepData=Choose “No” to keep them (reinstalling will find them again).
+german.KeepData=Wähle „Nein“, um sie zu behalten (eine Neuinstallation findet sie wieder).
+spanish.KeepData=Elige «No» para conservarlos (una reinstalación los recuperará).
+italian.KeepData=Scegli «No» per conservarli (una reinstallazione li ritroverà).
 
 [Tasks]
 Name: "desktopicon"; Description: "{cm:DesktopIcon}"; GroupDescription: "{cm:Shortcuts}"; Flags: unchecked
