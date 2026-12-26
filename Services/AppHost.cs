@@ -184,6 +184,7 @@ public static class AppHost
 
         services.AddSingleton<IDisplayService, WindowsDisplayService>();
         services.AddSingleton<DisplayService>();
+        services.AddSingleton<SessionLock>();   // session verrouillée : le deck se met au repos comme masqué
         services.AddSingleton<ConfigPersistence>();
         services.AddSingleton<AppearanceService>();
         services.AddSingleton<TaskbarBadgeService>();   // pastille de la barre des tâches (total de non lus), attachée par MainWindow

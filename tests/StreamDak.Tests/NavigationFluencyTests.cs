@@ -67,6 +67,33 @@ public class NavigationFluencyTests
         Assert.Contains("ctrl+v", string.Join(" ", keyboard.Log.Skip(before)));
     }
 
+    /// <summary>Même grille, page suivante : ni les dimensions ni une touche identique ne sont republiées, seules les touches différentes sont redessinées.</summary>
+    [Fact]
+    public void ChangingPageOnlyRedrawsWhatDiffers()
+    {
+        var cfg = Config();
+        cfg.Profiles[0].Pages[1].Buttons[0] = Btn("A1");   // même touche que la première de la page A
+        var vm = NewDeck(cfg);
+        _host.Run(() =>
+        {
+            var changed = new System.Collections.Generic.List<string?>();
+            vm.PropertyChanged += (_, e) => changed.Add(e.PropertyName);
+            var faces = new System.Collections.Generic.List<int>();
+            for (int i = 0; i < 2; i++)
+            {
+                int at = i;
+                ((DeckTileViewModel)vm.Tiles[at]).PropertyChanged += (_, e) => { if (e.PropertyName == nameof(DeckTileViewModel.Face)) faces.Add(at); };
+            }
+            vm.Tabs[1].Command.Execute(null);
+            Assert.Equal("B2", ((DeckTileViewModel)vm.Tiles[1]).Face.Label);
+            Assert.Equal(new[] { 1 }, faces);
+            Assert.DoesNotContain(nameof(MainViewModel.L), changed);
+
+            vm.Resize(1200, 700);   // une vraie nouvelle taille est bien publiée
+            Assert.Contains(nameof(MainViewModel.L), changed);
+        });
+    }
+
     [Fact]
     public void AReusedFolderTileOpensTheFolderAndATileBusyRunningIsNotReused()
     {
