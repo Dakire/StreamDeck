@@ -1,6 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Windows.Threading;
 using StreamDak.Actions;
@@ -17,13 +19,82 @@ public partial class MainViewModel
     public const int RepeatGuardMs = 150;
 
     /// <summary>
+    /// Une macro en cours ne s'arrête par un nouvel appui qu'après ce délai sans appui sur sa touche. Bien plus long qu'un double appui (500 ms sous Windows) :
+    /// deux ou trois appuis rapprochés ne l'arrêtent jamais.
+    /// </summary>
+    public const int StopGuardMs = 1000;
+
+    /// <summary>Macro en cours, lancée par sa touche, le téléphone ou son raccourci global.</summary>
+    sealed class MacroRun
+    {
+        public CancellationTokenSource Stop { get; } = new();
+        /// <summary>Dernier appui sur la touche (ms), ignorés compris.</summary>
+        public long LastPress { get; set; } = Environment.TickCount64;
+        /// <summary>true dès que l'exécution dure assez pour montrer l'anneau.</summary>
+        public bool IsShown { get; set; }
+        /// <summary>true quand le signe d'arrêt est affiché : le prochain appui arrête la macro.</summary>
+        public bool CanStop { get; set; }
+    }
+
+    /// <summary>
+    /// Macros en cours, par bouton et non par tuile : une macro qui change de page reste arrêtable quand on revient à sa touche. Lu et écrit sur le thread d'interface.
+    /// </summary>
+    readonly Dictionary<DeckButton, MacroRun> _macros = new(ReferenceEqualityComparer.Instance);
+
+    /// <summary>Appui sur la touche d'une macro en cours : l'arrête si le signe d'arrêt est affiché, sinon ignoré (double appui).</summary>
+    static void PressRunningMacro(DeckButton def, MacroRun run)
+    {
+        run.LastPress = Environment.TickCount64;
+        Log.Info($"Bouton « {def.Label} » : {(run.CanStop ? "macro arrêtée par un second appui" : "appui ignoré (macro en cours)")}");
+        if (run.CanStop) run.Stop.Cancel();
+    }
+
+    /// <summary>Exécute une macro arrêtable. <paramref name="steps"/> : les étapes à exécuter (celles de l'état affiché d'une bascule).</summary>
+    async Task<(ActionResult Result, bool Stopped)> RunMacroAsync(DeckButton def, DeckButton steps)
+    {
+        var macro = _macros[def] = new MacroRun();
+        try
+        {
+            var run = _engine.RunAsync(steps, this, macro.Stop.Token);
+            _ = ShowMacroAsync(def, macro, run);
+            var result = await run;
+            // Un échec survenu pendant l'arrêt demandé (requête coupée) n'est pas à signaler
+            return (result, macro.Stop.IsCancellationRequested && !result.Ok);
+        }
+        finally
+        {
+            _macros.Remove(def);
+            macro.Stop.Dispose();
+            foreach (var t in TilesOf(def)) { t.CanStop = false; if (t.IsRunning) t.RunState = TileRunState.Idle; UpdateFace(t); }
+        }
+    }
+
+    /// <summary>Anneau après <see cref="RunningDelay"/>, puis signe d'arrêt après <see cref="StopGuardMs"/> sans appui.</summary>
+    async Task ShowMacroAsync(DeckButton def, MacroRun macro, Task run)
+    {
+        if (await Task.WhenAny(run, Task.Delay(RunningDelay)) == run) return;
+        macro.IsShown = true;
+        foreach (var t in TilesOf(def)) UpdateFace(t);
+        while (macro.LastPress + StopGuardMs - Environment.TickCount64 is > 0 and var left)
+            if (await Task.WhenAny(run, Task.Delay((int)left)) == run) return;
+        if (run.IsCompleted) return;
+        macro.CanStop = true;
+        foreach (var t in TilesOf(def)) UpdateFace(t);
+    }
+
+    /// <summary>Touches affichées de ce bouton.</summary>
+    List<DeckTileViewModel> TilesOf(DeckButton def) => Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, def)).ToList();
+
+    /// <summary>
     /// Exécute le bouton et affiche son état sur la tuile : en cours (si l'action dure), réussi ou en erreur. Un second appui pendant l'exécution, ou moins
     /// de <see cref="RepeatGuardMs"/> ms après le premier, est ignoré : une bascule (micro Discord, coupure Sonar) ne s'inverse jamais deux fois par accident.
+    /// Seule exception : une macro (<see cref="StepRepeat.IsMacro"/>) qui dure s'arrête par un nouvel appui, une fois le signe d'arrêt affiché.
     /// </summary>
     public async Task RunTileAsync(DeckTileViewModel tile)
     {
         var def = tile.Button!;
         long now = Environment.TickCount64;
+        if (_macros.TryGetValue(def, out var running)) { PressRunningMacro(def, running); return; }
         if (tile.InFlight || now - tile.LastRunTick < RepeatGuardMs)
         {
             Log.Info($"Bouton « {def.Label} » : appui ignoré ({(tile.InFlight ? "exécution en cours" : "rebond")})");
@@ -32,23 +103,32 @@ public partial class MainViewModel
         tile.InFlight = true;
         tile.LastRunTick = now;
         ActionResult result;
+        bool stopped = false;
         try
         {
             // Bascule : les actions de l'état affiché ; sans source suivie, un appui réussi passe à l'autre état (mémorisé hors de config.json)
             bool alternate = def.States != null && IsAlternate(def);
-            var run = _engine.RunAsync(ToggleStates.Effective(def, alternate), this);
-            if (await Task.WhenAny(run, Task.Delay(RunningDelay)) != run) tile.RunState = TileRunState.Running;
-            result = await run;
+            var effective = ToggleStates.Effective(def, alternate);
+            if (StepRepeat.IsMacro(effective)) (result, stopped) = await RunMacroAsync(def, effective);
+            else
+            {
+                var run = _engine.RunAsync(effective, this);
+                if (await Task.WhenAny(run, Task.Delay(RunningDelay)) != run) tile.RunState = TileRunState.Running;
+                result = await run;
+            }
         }
-        finally { tile.InFlight = false; }
-        if (result.Ok && def.States is { Source: null } toggle) _toggles.Set(toggle.Id, !_toggles.Get(toggle.Id));
+        finally { tile.InFlight = false; tile.CanStop = false; }
+        if (result is { Ok: true, NothingRan: false } && def.States is { Source: null } toggle) _toggles.Set(toggle.Id, !_toggles.Get(toggle.Id));
         UpdateFace(tile);          // un minuteur vient peut-être de démarrer ou de s'arrêter
         UpdateLiveTimer();
-        if (result.Outcome == ActionOutcome.Cancelled) { tile.RunState = TileRunState.Idle; return; }
+        if (!stopped && result.Outcome == ActionOutcome.Cancelled) { tile.RunState = TileRunState.Idle; return; }
+        // Aucune condition remplie : ni coche ni « action réussie », rien n'a été fait
+        if (result.NothingRan) { tile.RunState = TileRunState.Idle; SetStatus(result.Message, error: false); return; }
 
-        var state = result.Ok ? TileRunState.Success : TileRunState.Error;
+        var state = stopped ? TileRunState.Stopped : result.Ok ? TileRunState.Success : TileRunState.Error;
         tile.RunState = state;
-        if (!result.Ok)
+        if (stopped) SetStatus(StoppedText(def), error: false);
+        else if (!result.Ok)
         {
             var step = def.Actions.Count > 1 ? Loc.F($" (étape {result.Step + 1})") : "";
             // Récupérable : « Modifier » ouvre le bouton pour corriger ses réglages (programme, adresse, raccourci…)
@@ -59,9 +139,11 @@ public partial class MainViewModel
         else if (result.Message != null) SetStatus(result.Message, error: false);
         else Announce(Loc.F($"{def.Label} : action réussie"));
 
-        await Task.Delay(result.Ok ? 600 : 1800);
+        await Task.Delay(result.Ok ? 600 : stopped ? 1000 : 1800);
         if (tile.RunState == state) tile.RunState = TileRunState.Idle;
     }
+
+    static string StoppedText(DeckButton def) => Loc.F($"{def.Label} : macro arrêtée");
 
     /// <summary>true si cette bascule est dans son état B (source suivie, ou état mémorisé).</summary>
     bool IsAlternate(DeckButton def) => ToggleStates.IsAlternate(def, _integrations.GetValue, _toggles);
@@ -76,11 +158,13 @@ public partial class MainViewModel
         var left = countdowns.Remaining(def);
         var state = toggle ?? (def.IsFolder ? null : def.Actions.Select(_integrations.StateOf).FirstOrDefault(s => s != null));
         var badge = _badges.For(def);
+        if (_macros.TryGetValue(shownDef, out var macro) && macro.IsShown) { tile.RunState = TileRunState.Running; tile.CanStop = macro.CanStop; }   // y compris une touche recréée au retour sur sa page
         bool unavailable = !def.IsFolder && def.Actions.Any(_integrations.IsUnavailable);
         tile.Face = TileFaceData.From(def, left is { } t ? Countdowns.Format(t) : null, countdowns.Progress(def), _integrations.GetValue, state, badge, unavailable);
         tile.AccessibleName = def.IsFolder ? Loc.F($"Dossier {tile.Face.Label}")
             : unavailable ? Loc.F($"{tile.Face.Label}, indisponible")
             : state is { } on ? $"{tile.Face.Label}, {(on ? Loc.T("actif") : Loc.T("inactif"))}" : tile.Face.Label;
+        if (tile.CanStop) tile.AccessibleName += Loc.T(", en cours : un appui l'arrête");
         if (badge != null) tile.AccessibleName += $", {NotificationBadge.Describe(badge)}";
     }
 

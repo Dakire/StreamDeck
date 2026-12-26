@@ -538,6 +538,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     /// <inheritdoc/>
     public DeckConfig Config => _doc.Config;
     /// <inheritdoc/>
+    public string? ToggleId => _target?.States?.Id;
+    /// <inheritdoc/>
     public DeckProfile? Profile => _place == null ? null : _doc.FindProfile(_place.Profile);
 
     /// <summary>Écrit les étapes : tout de suite (ajout, retrait, ordre) ou en brouillon (<paramref name="draft"/> : saisie d'une valeur).</summary>

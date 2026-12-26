@@ -186,7 +186,7 @@ fichier reste léger et lisible.
 `Type` est une clé stable : l'une des valeurs de `ActionTypes` (`Core/ActionTypes.cs`). Le tableau des types, avec le
 sens de `Value` et `Args`, est dans le [README](../README.md#types-dactions). Clés facultatives des requêtes web : `Method` (`GET`, `POST`, `PUT`, `PATCH`, `DELETE`) et `Headers` (un `Nom: valeur` par ligne, 20 au plus ; `Host`, `Content-Length` et consorts refusés).
 
-Répétition et condition (ADR 0049), pour tous les types :
+Répétition et condition (ADR 0049), pour tous les types, réglables dans « Options de l'étape » de l'inspecteur :
 
 | Clé | Défaut | Rôle |
 |---|---|---|
@@ -204,7 +204,7 @@ elle exécute l'étape une fois, **sans condition**, et ne les réécrit pas.
 **Secrets des requêtes web** (ADR 0050) : dans une étape `http`, `Value`, `Headers` et `Args` sont chiffrés pour le compte Windows courant quand ils peuvent contenir un secret ;
 ils commencent alors par `$protected$1$`. Pour en changer un à la main, remplacer toute la valeur par le texte en clair : il est accepté, puis chiffré environ 2 s après le
 rechargement (un éditeur de texte resté ouvert signale que le fichier a changé). Sur un autre PC ou un autre compte, ces valeurs sont illisibles : elles sont conservées,
-l'étape est en erreur et il faut les ressaisir.
+l'étape est en erreur et il faut les ressaisir. L'inspecteur montre alors des champs vides « à ressaisir » ; un champ laissé vide garde sa valeur chiffrée.
 
 À l'export (`.streamdak`), les URL de webhook Discord, Slack et Teams, les en-têtes `Authorization`, `X-Api-Key`, `Cookie` et les paramètres d'URL `token`, `key`,
 `secret`, `password`, `sig` ainsi que les jetons reconnus dans le corps sont remplacés par `A_RESSAISIR` ; une étape qui le contient est signalée en erreur et ne part pas tant qu'il n'est pas ressaisi.

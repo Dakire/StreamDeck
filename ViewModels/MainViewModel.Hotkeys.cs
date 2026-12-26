@@ -30,14 +30,19 @@ public partial class MainViewModel
             _ = RunTileAsync(tile);
             return;
         }
+        if (_macros.TryGetValue(button, out var running)) { PressRunningMacro(button, running); return; }   // même règle que sur la touche
         // Bouton d'une autre page ou d'un autre profil : exécuté sans tuile (pas d'anneau ni de coche, mais l'échec est annoncé)
         _ = RunDetachedAsync(button);
     }
 
     async System.Threading.Tasks.Task RunDetachedAsync(DeckButton button)
     {
-        var result = await _engine.RunAsync(button, this);
-        if (!result.Ok && result.Outcome != ActionOutcome.Cancelled)
+        ActionResult result;
+        bool stopped = false;
+        if (StepRepeat.IsMacro(button)) (result, stopped) = await RunMacroAsync(button, button);
+        else result = await _engine.RunAsync(button, this);
+        if (stopped) SetStatus(StoppedText(button), error: false);
+        else if (!result.Ok && result.Outcome != ActionOutcome.Cancelled)
         {
             Log.Warn($"Raccourci global « {button.GlobalHotkey} » ({button.Label}) : {result.Message}");
             SetStatus(Loc.F($"{button.Label} : {result.Message}"));

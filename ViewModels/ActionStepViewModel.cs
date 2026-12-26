@@ -31,6 +31,8 @@ public interface IStepOwner
     DeckConfig Config { get; }
     /// <summary>Profil du bouton, pour vérifier les noms de page (null : non vérifiés).</summary>
     DeckProfile? Profile { get; }
+    /// <summary>Identifiant de la bascule du bouton édité, ou null s'il n'en est pas une : proposée comme « cette touche » dans une condition.</summary>
+    string? ToggleId { get; }
 }
 
 /// <summary>Problème affiché sous une étape.</summary>
@@ -45,7 +47,10 @@ public sealed record IssueViewModel(Severity Severity, string Message)
         ? Wpf.Ui.Controls.SymbolRegular.ErrorCircle24 : Wpf.Ui.Controls.SymbolRegular.Warning24;
 }
 
-/// <summary>Une étape d'un bouton : type, valeur et arguments, avec les choix propres à chaque type et la validation en direct.</summary>
+/// <summary>
+/// Une étape d'un bouton : type, valeur et arguments, avec les choix propres à chaque type et la validation en direct. Répétition, condition et valeurs
+/// indéchiffrables : <c>ActionStepViewModel.Options.cs</c>.
+/// </summary>
 public partial class ActionStepViewModel : ObservableObject
 {
     /// <summary>Destinations spéciales de l'action « page », proposées avant les pages du profil.</summary>
@@ -90,7 +95,7 @@ public partial class ActionStepViewModel : ObservableObject
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowValue), nameof(ShowCommand), nameof(ShowMedia), nameof(ShowAudio), nameof(ShowAudioDevice), nameof(ShowPage), nameof(ShowProfile), nameof(ShowProcesses),
         nameof(ShowBrowseValue), nameof(ShowBrowseArgs), nameof(ShowArgs), nameof(ValueCaption), nameof(ValueHint),
-        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras), nameof(HotkeyText), nameof(Summary), nameof(LineName))]
+        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras), nameof(CanRepeat), nameof(ShowRepeatDelay), nameof(HotkeyText), nameof(Summary), nameof(LineName))]
     string _type;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HotkeyText), nameof(Summary), nameof(LineName))] string _value;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Summary), nameof(LineName))] string _args;
@@ -130,13 +135,14 @@ public partial class ActionStepViewModel : ObservableObject
     public bool HasErrors => Issues.Any(i => i.Severity == Severity.Error);
     /// <summary>Icône du problème le plus grave, sur la ligne d'une étape réduite.</summary>
     public Wpf.Ui.Controls.SymbolRegular IssueSymbol => (Issues.FirstOrDefault(i => i.Severity == Severity.Error) ?? Issues.FirstOrDefault())?.Symbol ?? Wpf.Ui.Controls.SymbolRegular.Warning24;
-    /// <summary>Ce que fait l'étape, en une ligne, sans son type : « Ctrl + C », « 500 ms », « notepad.exe ».</summary>
+    /// <summary>Ce que fait l'étape, en une ligne, sans son type : « Ctrl + C », « 500 ms · × 3 », « notepad.exe · si chrome est lancé ».</summary>
     public string Summary
     {
         get
         {
-            var text = Describe().ReplaceLineEndings(" ").Trim();
-            return text.Length > 0 ? text : Loc.T("à compléter");
+            var text = IsLocked ? "" : Describe().ReplaceLineEndings(" ").Trim();
+            if (text.Length == 0) text = IsLocked ? Loc.T("à ressaisir") : Loc.T("à compléter");
+            return text + DescribeOptions();
         }
     }
     /// <summary>Nom accessible de la ligne d'une étape réduite : rang, type, résumé et problème éventuel.</summary>
@@ -179,10 +185,12 @@ public partial class ActionStepViewModel : ObservableObject
         _owner = owner;
         _source = ConfigStore.Clone(source);
         _type = source.Type;
-        _value = source.Value;
-        _args = source.Args ?? "";
-        _headers = source.Headers ?? "";
+        bool locked = ConfigSecrets.IsLocked(source);
+        _value = Hide(locked, source.Value, ref _lockedValue);
+        _args = Hide(locked, source.Args, ref _lockedArgs);
+        _headers = Hide(locked, source.Headers, ref _lockedHeaders);
         _method = source.Method ?? "";
+        LoadOptions(source);
 
         foreach (var integration in owner.Integrations) _types.Add((integration.Id, integration.Name));
         foreach (var t in _types) TypeChoices.Add(new ChoiceViewModel(t.Label, () => SetType(t.Key)));
@@ -300,6 +308,9 @@ public partial class ActionStepViewModel : ObservableObject
         Args = "";
         Headers = "";
         Method = "";
+        _lockedValue = _lockedArgs = _lockedHeaders = null;   // autre type : ces valeurs n'ont plus de sens
+        RefreshLocked();
+        if (!CanRepeat) RepeatText = RepeatDelayText = "";
         _loading = false;
         LoadProcesses();
         LoadCommands();
@@ -330,6 +341,8 @@ public partial class ActionStepViewModel : ObservableObject
     void Changed()
     {
         if (_loading) return;
+        _edited = true;
+        RefreshLocked();
         Revalidate();
         _owner.StepChanged(this);
     }
@@ -337,9 +350,11 @@ public partial class ActionStepViewModel : ObservableObject
     /// <summary>Recalcule les problèmes de l'étape (validation en direct).</summary>
     public void Revalidate()
     {
+        RefreshToggles();
         Issues.Clear();
         foreach (var i in ActionValidator.Validate(ToDeckAction(), _owner.Config, _owner.Profile))
             Issues.Add(new IssueViewModel(i.Severity, i.Message));
+        if (IsOwnToggle && _owner.ToggleId == null) Issues.Add(new IssueViewModel(Severity.Error, Loc.T("Condition : cette touche n'est pas une bascule, choisis-en une autre")));
         OnPropertyChanged(nameof(HasIssues));
         OnPropertyChanged(nameof(IssueSymbol));
         OnPropertyChanged(nameof(LineName));
@@ -388,10 +403,12 @@ public partial class ActionStepViewModel : ObservableObject
     {
         var action = ConfigStore.Clone(_source);
         action.Type = Type;
-        action.Value = Value;
-        action.Args = string.IsNullOrEmpty(Args) ? null : Args;
-        action.Headers = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Headers) ? Headers : null;
+        // Valeur indéchiffrable et non ressaisie : la forme chiffrée d'origine est gardée
+        action.Value = Value.Length == 0 && _lockedValue != null ? _lockedValue : Value;
+        action.Args = string.IsNullOrEmpty(Args) ? _lockedArgs : Args;
+        action.Headers = Type != ActionTypes.Http ? null : string.IsNullOrWhiteSpace(Headers) ? _lockedHeaders : Headers;
         action.Method = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Method) ? Method.Trim().ToUpperInvariant() : null;
+        WriteOptions(action);
         return action;
     }
 

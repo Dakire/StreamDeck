@@ -274,7 +274,21 @@
           <!-- État d'exécution : anneau pendant une action longue, coche (réussie) ou alerte (échec, détail dans le message) -->
           <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="16" Background="{DynamicResource DeckTileRunningVeil}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Action en cours'}">
-            <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
+            <Grid>
+              <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
+              <!-- Macro longue : ce carré dit qu'un appui l'arrête -->
+              <Border Width="9" Height="9" CornerRadius="2" Background="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Visibility="{Binding CanStop, Converter={StaticResource BoolVis}}"/>
+            </Grid>
+          </Border>
+          <Border Background="{DynamicResource DeckTileErrorVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                  Visibility="{Binding IsStopped, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Macro arrêtée'}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <ui:SymbolIcon Symbol="RecordStop24" Filled="True" Foreground="White" HorizontalAlignment="Center"
+                             FontSize="{Binding DataContext.L.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+              <TextBlock Text="{l:Tr 'Arrêtée'}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center"
+                         FontSize="{Binding DataContext.L.LabelSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+            </StackPanel>
           </Border>
           <Border Background="{DynamicResource DeckTileDoneVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                   Visibility="{Binding IsSuccess, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Action réussie'}">

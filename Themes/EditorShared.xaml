@@ -113,7 +113,7 @@
                      Visibility="{Binding ShowValue, Converter={StaticResource BoolVis}}"/>
           <Grid Visibility="{Binding ShowValue, Converter={StaticResource BoolVis}}">
             <ui:TextBox x:Name="ValueBox" Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource HotkeyInput}" Tag="{Binding HotkeyText}"
-                        AutomationProperties.Name="{Binding ValueCaption}" AutomationProperties.HelpText="{Binding HotkeyText}" b:HotkeyCapture.Enabled="True"/>
+                        AutomationProperties.Name="{Binding ValueCaption}" PlaceholderText="{Binding ValuePlaceholder}" AutomationProperties.HelpText="{Binding HotkeyText}" AutomationProperties.ItemStatus="{Binding ValuePlaceholder}" b:HotkeyCapture.Enabled="True"/>
             <TextBlock DataContext="{Binding ElementName=ValueBox}" Style="{StaticResource HotkeyOverlay}"/>
           </Grid>
           <ui:Button Content="{l:Tr 'Parcourir…'}" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseValueCommand}"
@@ -158,7 +158,7 @@
           <StackPanel Visibility="{Binding ShowArgs, Converter={StaticResource BoolVis}}">
             <TextBlock Text="{Binding ArgsCaption}" Style="{StaticResource EditorCaption}"/>
             <ui:TextBox Text="{Binding Args, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                        AutomationProperties.Name="{Binding ArgsCaption}"/>
+                        PlaceholderText="{Binding ArgsPlaceholder}" AutomationProperties.ItemStatus="{Binding ArgsPlaceholder}" AutomationProperties.Name="{Binding ArgsCaption}"/>
             <ui:Button Content="{l:Tr 'Parcourir…'}" Icon="{ui:SymbolIcon Folder24}" Command="{Binding BrowseArgsCommand}"
                        Style="{StaticResource EditorChip}" Margin="0,8,0,0" HorizontalAlignment="Left"
                        Visibility="{Binding ShowBrowseArgs, Converter={StaticResource BoolVis}}"/>
@@ -172,10 +172,53 @@
             <ui:TextBox Text="{Binding Method, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="{l:Tr 'Méthode de la requête'}"/>
             <TextBlock Text="{l:Tr 'En-têtes (facultatif, un « Nom: valeur » par ligne)'}" Style="{StaticResource EditorCaption}"/>
             <ui:TextBox Text="{Binding Headers, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AcceptsReturn="True" TextWrapping="Wrap"
+                        PlaceholderText="{Binding HeadersPlaceholder}" AutomationProperties.ItemStatus="{Binding HeadersPlaceholder}"
                         MinHeight="72" MaxHeight="140" VerticalScrollBarVisibility="Auto" AutomationProperties.Name="{l:Tr 'En-têtes de la requête'}"/>
             <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
                        Text="{l:Tr 'Ils sont enregistrés dans la configuration : n\'y mets pas un secret que tu ne veux pas retrouver dans un export.'}"/>
           </StackPanel>
+
+          <!-- Options de l'étape (ADR 0049) : répéter, conditionner. Repliées tant que rien n'est réglé -->
+          <Expander Header="{l:Tr 'Options de l\'étape'}" IsExpanded="{Binding IsOptionsOpen, Mode=TwoWay}" Margin="0,10,0,0" MinHeight="36" HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch" FocusVisualStyle="{StaticResource DeckFocusVisual}" AutomationProperties.Name="{l:Tr 'Options de l\'étape : répéter, seulement si'}">
+            <StackPanel>
+              <StackPanel Visibility="{Binding CanRepeat, Converter={StaticResource BoolVis}}">
+                <TextBlock Text="{l:Tr 'Répéter (nombre de fois)'}" Style="{StaticResource EditorCaption}" Margin="0,0,0,4"/>
+                <ui:TextBox Text="{Binding RepeatText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="1" Width="120" HorizontalAlignment="Left"
+                            AutomationProperties.Name="{l:Tr 'Répéter (nombre de fois)'}" AutomationProperties.HelpText="{Binding RepeatHint}"/>
+                <TextBlock Text="{Binding RepeatHint}" Style="{StaticResource EditorHint}"/>
+                <StackPanel Visibility="{Binding ShowRepeatDelay, Converter={StaticResource BoolVis}}">
+                  <TextBlock Text="{l:Tr 'Attendre entre deux fois (millisecondes)'}" Style="{StaticResource EditorCaption}"/>
+                  <ui:TextBox Text="{Binding RepeatDelayText, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{Binding DefaultRepeatDelay}"
+                              Width="120" HorizontalAlignment="Left"
+                              AutomationProperties.Name="{l:Tr 'Attendre entre deux fois (millisecondes)'}" AutomationProperties.HelpText="{Binding RepeatDelayHint}"/>
+                  <TextBlock Text="{Binding RepeatDelayHint}" Style="{StaticResource EditorHint}"/>
+                </StackPanel>
+              </StackPanel>
+
+              <TextBlock Text="{l:Tr 'Seulement si…'}" Style="{StaticResource EditorCaption}"/>
+              <ItemsControl ItemsSource="{Binding ConditionChoices}" Style="{StaticResource ChipWrap}"/>
+              <StackPanel Visibility="{Binding HasCondition, Converter={StaticResource BoolVis}}">
+                <TextBlock Text="{Binding ConditionCaption}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding ConditionValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
+                            Visibility="{Binding ShowConditionValue, Converter={StaticResource BoolVis}}"
+                            AutomationProperties.Name="{Binding ConditionCaption}" AutomationProperties.HelpText="{Binding ConditionHint}"/>
+                <ItemsControl ItemsSource="{Binding ToggleChoices}" Style="{StaticResource ChipWrap}" Visibility="{Binding ShowConditionToggles, Converter={StaticResource BoolVis}}"/>
+                <TextBlock Text="{Binding ConditionHint}" Style="{StaticResource EditorHint}"/>
+                <ItemsControl ItemsSource="{Binding ConditionPrograms}" Style="{StaticResource ChipWrap}" Margin="0,6,0,0"
+                              Visibility="{Binding ShowConditionPrograms, Converter={StaticResource BoolVis}}"/>
+                <StackPanel Visibility="{Binding ShowExpected, Converter={StaticResource BoolVis}}">
+                  <TextBlock Text="{l:Tr 'Valeur attendue (facultatif)'}" Style="{StaticResource EditorCaption}"/>
+                  <ui:TextBox Text="{Binding ConditionExpected, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="true"
+                              AutomationProperties.Name="{l:Tr 'Valeur attendue (facultatif)'}"/>
+                </StackPanel>
+                <ui:ToggleSwitch Content="{l:Tr 'L\'inverse : seulement si ce n\'est pas le cas'}" IsChecked="{Binding ConditionNot, Mode=TwoWay}" MinHeight="36" Margin="0,6,0,0"
+                                 AutomationProperties.Name="{l:Tr 'L\'inverse : seulement si ce n\'est pas le cas'}"/>
+                <TextBlock Text="{Binding ConditionText}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap" Margin="0,4,0,0"
+                           AutomationProperties.LiveSetting="Polite" Visibility="{Binding ConditionText.Length, Converter={StaticResource CountVis}}"/>
+              </StackPanel>
+            </StackPanel>
+          </Expander>
 
           <!-- Validation en direct : message lisible, annoncé aux lecteurs d'écran -->
           <ItemsControl ItemsSource="{Binding Issues}" Focusable="False" AutomationProperties.LiveSetting="Polite"/>

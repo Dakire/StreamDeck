@@ -28,6 +28,9 @@ public static class StepRepeat
     /// <summary>Nombre d'exécutions de l'étape, de 1 à <see cref="Max"/>.</summary>
     public static int CountOf(DeckAction action) => IsAllowed(action.Type) ? Math.Clamp(action.Repeat, 1, Max) : 1;
 
+    /// <summary>true si le bouton enchaîne plusieurs étapes ou en répète une : son exécution peut durer, un second appui sur la touche l'arrête.</summary>
+    public static bool IsMacro(DeckButton button) => button.Actions.Count > 1 || button.Actions.Any(a => CountOf(a) > 1);
+
     /// <summary>Pause entre deux exécutions.</summary>
     public static TimeSpan DelayOf(DeckAction action) =>
         TimeSpan.FromMilliseconds(action.RepeatDelay <= 0 ? DefaultDelayMs : Math.Min(action.RepeatDelay, MaxDelayMs));
