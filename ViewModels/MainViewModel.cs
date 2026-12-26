@@ -1,9 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
-using System.Globalization;
 using System.Linq;
-using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Media;
 using System.Windows.Threading;
@@ -11,19 +9,12 @@ using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StreamDak.Actions;
 using StreamDak.Integrations;
-using Wpf.Ui.Controls;
 
 namespace StreamDak.ViewModels;
 
 /// <summary>État du deck affiché en plein écran : profil, page, dossier, sous-page, mode édition tactile et menu.</summary>
 public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 {
-    /// <summary>Case de la vue courante : un bouton de la grille, un emplacement vide ou la flèche « retour » d'un dossier.</summary>
-    readonly record struct ViewItem(DeckButton? Button, int ListIndex, bool IsBack);
-
-    /// <summary>Délai avant d'afficher l'indicateur « en cours » : une action instantanée ne clignote pas.</summary>
-    public static readonly TimeSpan RunningDelay = TimeSpan.FromMilliseconds(250);
-
     readonly IShell _shell;
     readonly DeckDocument _doc;
     readonly ActionEngine _engine;
@@ -33,8 +24,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     readonly ConfigPersistence _persistence;
     readonly IntegrationManager _integrations;
     readonly WidgetRegistry _widgets;
-    readonly NotificationProviders _notifications;
+    readonly UnreadBadges _badges;
     readonly UpdateService _updates;
+    readonly ToggleStateStore _toggles;
 
     /// <summary>true si une version plus récente existe : un point d'accent discret sur le bouton de menu.</summary>
     public bool UpdateAvailable => _updates.HasUpdate;
@@ -158,11 +150,11 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
                 OnPropertyChanged(nameof(MenuTooltip));
             }
         };
-        _notifications = notifications;
         _editorFactory = editorFactory;
         _widgets = widgets;
         Tiles.CollectionChanged += (_, _) => _live.ReleaseMissing(Tiles);
         _integrations = integrations;
+        _badges = new UnreadBadges(notifications, () => integrations.IsEnabled(UnreadBadges.ConnectorId), integrations.GetValue);
         _shell = shell;
         _doc = doc;
         _engine = engine;
@@ -198,7 +190,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     void OnIntegrationValues(IReadOnlyCollection<string> keys)
     {
         // Deck au repos : seul un badge change encore quelque chose de visible (barre des tâches) ; le reste est relu au retour, sans réveiller l'interface
-        if (_active || keys.Any(k => k.StartsWith(NotifyId + ".", StringComparison.OrdinalIgnoreCase))) QueueIntegrationRefresh();
+        if (_active || keys.Any(UnreadBadges.IsKey)) QueueIntegrationRefresh();
     }
     void OnIntegrationState(StreamDak.Integrations.IIntegration _) => QueueIntegrationRefresh();
 
@@ -319,106 +311,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _folder.Clear();
     }
 
-    // ---------- profil lié à l'application au premier plan ----------
-
-    /// <summary>Événement du système : ramené sur le thread d'interface (levé sur le pool, nom déjà résolu hors de ce thread).</summary>
-    void OnForegroundChanged(string? name)
-    {
-        if (!_active) return;   // deck masqué : PollForeground rattrape au retour
-        _ui.BeginInvoke(DispatcherPriority.Background, () => LongTask.Run(Loc.T("Profil par application"), PollForeground));
-    }
-
-    void PollForeground()
-    {
-        var profiles = _doc.Config.Profiles;
-        if (!profiles.Any(p => p.AppMatch != null))
-        {
-            if (_autoProfile != null) { _autoProfile = null; ResetNavigation(); Rebuild(); }
-            return;
-        }
-        var fg = _engine.Context.Platform.Windows.ForegroundProcessName();
-        if (fg == null || string.Equals(fg, _lastForeground, StringComparison.OrdinalIgnoreCase)) return;
-        _lastForeground = fg;
-
-        var match = profiles.FirstOrDefault(p => string.Equals(p.AppMatch, fg, StringComparison.OrdinalIgnoreCase));
-        if (match != null)
-        {
-            if (!match.Name.Equals(CurrentProfile.Name, StringComparison.Ordinal))
-            {
-                _autoProfile = match.Name;
-                ResetNavigation();
-                Rebuild();
-            }
-        }
-        else if (_autoProfile != null)
-        {
-            _autoProfile = null;      // l'application a perdu le premier plan : retour au profil choisi
-            ResetNavigation();
-            Rebuild();
-        }
-    }
-
-    // ---------- navigation ----------
-
-    void INavigator.GoToPage(string name) => NavigateTo(name);
-    void INavigator.SwitchProfile(string name) => SwitchProfile(name);
-
-    void NavigateTo(string name)
-    {
-        var pages = CurrentProfile.Pages;
-        int idx = name.Equals(PageTargets.Home, StringComparison.OrdinalIgnoreCase) ? 0
-            : name.Equals(PageTargets.Back, StringComparison.OrdinalIgnoreCase) ? Math.Min(_previousPage, pages.Count - 1)
-            : pages.FindIndex(p => p.Name.Equals(name, StringComparison.OrdinalIgnoreCase));
-        if (idx < 0) { SetStatus(Loc.F($"Page introuvable : {name}")); return; }
-        GoTo(idx);
-    }
-
-    void GoTo(int idx)
-    {
-        if (idx == _page && _folder.Count == 0) return;
-        if (idx != _page) _previousPage = _page;
-        _page = idx;
-        _sub = 0;
-        _folder.Clear();
-        Rebuild();
-    }
-
-    void SwitchProfile(string name)
-    {
-        var p = _doc.FindProfile(name);
-        if (p == null) { SetStatus(Loc.F($"Profil introuvable : {name}")); return; }
-        _autoProfile = null;
-        if (!_doc.SetActiveProfile(p.Name)) { ResetNavigation(); Rebuild(); }   // déjà actif : retour à l'accueil du profil
-    }
-
-    void EnterFolder(int listIndex)
-    {
-        FolderNavigated?.Invoke(1);
-        _folder.Add(listIndex);
-        _sub = 0;
-        Rebuild();
-    }
-
-    void FolderUp()
-    {
-        if (_folder.Count == 0) return;
-        FolderNavigated?.Invoke(-1);
-        _folder.RemoveAt(_folder.Count - 1);
-        _sub = 0;
-        Rebuild();
-    }
-
     // ---------- état d'affichage ----------
-
-    List<ViewItem> BuildView()
-    {
-        var items = new List<ViewItem>();
-        if (_folder.Count > 0) items.Add(new ViewItem(null, -1, true));
-        var list = CurrentList;
-        for (int i = 0; i < list.Count; i++)
-            items.Add(new ViewItem(list[i].Blank ? null : list[i], i, false));
-        return items;
-    }
 
     int SubPages(int itemCount) =>
         Math.Max(1, (int)Math.Ceiling((itemCount + (IsEdit ? 1 : 0)) / (double)_capacity));
@@ -496,537 +389,8 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         return string.Join(" › ", names);
     }
 
-    /// <summary>
-    /// Identité d'une case : tant qu'elle ne change pas, la tuile existante est gardée et seule sa face est recalculée.
-    /// Le bouton est comparé par référence (le document modifie les boutons en place) ; le titre et le dossier font partie
-    /// de la clé car ils fixent le nom de la tuile et sa commande.
-    /// </summary>
-    readonly record struct TileKey(string Kind, Place Place, int Index, DeckButton? Button, string? Label, bool IsFolder, bool IsEdit,
-        int Slot = -1, int Cols = 1, int Rows = 1, string? Options = null);
-
-    readonly List<TileKey> _tileKeys = new();
-
-    /// <summary>Emprise d'une page web : « toute la grille » (la grille ramène l'emprise à ses colonnes et à ses lignes).</summary>
-    const int WholeGrid = 64;
-
-    /// <summary>
-    /// Page web : une seule tuile, le widget web, sur toute la grille (100 % de la largeur et de la hauteur de l'espace central).
-    /// Tant que la page et son adresse ne changent pas, la tuile (donc le cadre WebView2 et la page chargée) est gardée.
-    /// </summary>
-    void BuildWebPageTile(DeckPage page)
-    {
-        var key = new TileKey("webpage", CurrentPlace, -1, null, page.Name, false, IsEdit, Options: page.Url);
-        if (Tiles.Count != 1 || _tileKeys.Count != 1 || _tileKeys[0] != key)
-        {
-            Tiles.Clear();
-            _tileKeys.Clear();
-            Tiles.Add(CreateWebPageTile(page));
-            _tileKeys.Add(key);
-        }
-        if (_typing && !Tiles.OfType<WebWidgetViewModel>().Any(w => w.IsTyping)) StopTyping();
-        UpdateLiveTimer();
-        ApplySelection();
-    }
-
-    WebWidgetViewModel CreateWebPageTile(DeckPage page)
-    {
-        // Bouton de passage, jamais écrit dans le document : il donne au widget web sa couleur, son adresse et son titre
-        var button = new DeckButton { Label = page.Name, Widget = WidgetTypes.Web, Color = "#0E7490" };
-        button.SetOption(WidgetOptionKeys.Url, page.Url);
-        WidgetTypes.IsWebAddress(page.Url, out var uri);
-        var web = new WebWidgetViewModel
-        {
-            Button = button, Edit = new RelayCommand(OpenPageMenu), AccessibleName = Loc.F($"Page web {page.Name}"), Source = uri,
-            FrameKey = uri == null ? null : $"page|{CurrentProfile.Name}|{page.Name}|{uri.AbsoluteUri}",
-            Suspended = WebSuspended,
-            MissingAddressMessage = Loc.T("Cette page web n'a pas d'adresse valide : mode édition › Page › Adresse de la page web"),
-            Cell = 0, ColSpan = WholeGrid, RowSpan = WholeGrid,
-            ZoomPercent = page.Zoom == 0 ? WebZoom.Normal : WebZoom.Clamp(page.Zoom),
-            IdleExit = ThemeOverrideKeys.WebIdle(_doc.Config),
-            InputMode = IsEdit ? WebInputModes.Passive : WebInputModes.Normalize(page.WebInput),   // en édition, le cadre ne capte jamais la souris
-        };
-        string profileName = CurrentProfile.Name;
-        int pageIndex = _page;
-        web.ZoomChanged = z => _doc.UpdateSettings(c =>
-        {
-            if (ConfigNormalizer.FindProfile(c, profileName) is { } p && pageIndex < p.Pages.Count && p.Pages[pageIndex].IsWeb)
-                p.Pages[pageIndex].Zoom = WebZoom.ForStorage(z);
-        }, Loc.T("Zoom de la page web"));
-        web.Face = TileFaceData.From(button);
-        web.TypingRequested = on => SetTyping(on ? web : null, on);
-        web.BrowserRequested = OpenInBrowser;
-        web.DialogRequested = ShowDialogAsync;          // boîtes de la page et identifiants : dans le deck, jamais une fenêtre (AUDIT-3 7.1, 7.3)
-        web.ExternalLaunchRequested = OpenInBrowser;    // programme autorisé et confirmé (Q3)
-        return web;
-    }
-
-    void BuildTiles(List<ViewItem> view)
-    {
-        if (_folder.Count == 0 && CurrentPage is { IsWeb: true } webPage) { BuildWebPageTile(webPage); return; }
-        // Réconciliation tuile par tuile plutôt que Clear + Add : une modification de document (titre tapé dans l'éditeur,
-        // réglage) ne régénère plus les 32 conteneurs de la grille, seulement les cases qui ont réellement changé.
-        var place = CurrentPlace;
-        int offset = _folder.Count > 0 ? 1 : 0;
-        int first = _sub * _capacity;
-        int cols = Math.Max(1, L.Columns), rows = Math.Max(1, L.Rows);
-        bool empty = !view.Any(v => v.Button != null);   // aucune touche : la première case invite à ajouter un bouton
-        bool Occupied(int cell) => first + cell < view.Count && (view[first + cell].IsBack || view[first + cell].Button != null);
-        var covered = new HashSet<int>();                 // cases recouvertes par un widget : pas de tuile
-        int at = 0;                                       // position dans Tiles (une tuile par case non recouverte)
-        for (int slot = 0; slot < _capacity; slot++)
-        {
-            if (covered.Contains(slot)) continue;
-            int i = first + slot;
-            TileKey key;
-            Func<object> create;
-            int spanCols = 1, spanRows = 1;
-            if (i >= view.Count)
-            {
-                // Au-delà du contenu : en édition, chaque case libre propose d'ajouter un bouton
-                (key, create) = FreeTile(place, i - offset, i == offset && empty);
-            }
-            else if (view[i].IsBack)
-            {
-                key = new TileKey("back", place, -1, null, null, false, false);
-                create = () => new DeckTileViewModel
-                {
-                    Face = new TileFaceData
-                    {
-                        Label = Loc.T("Retour"), Symbol = SymbolRegular.ArrowLeft24, HasSymbol = true,
-                        Foreground = Theme.B(Theme.Current.Text), LabelBrush = Theme.B(Theme.Current.Text), Background = Theme.B(Theme.SurfaceHi),
-                    },
-                    Label = Loc.T("Retour"), AccessibleName = Loc.T("Retour au dossier parent"), IsEdit = false,
-                    Click = new RelayCommand(FolderUp),
-                };
-            }
-            else if (view[i].Button == null)
-            {
-                (key, create) = FreeTile(place, view[i].ListIndex, i == offset && empty);
-            }
-            else
-            {
-                var def = view[i].Button!;
-                int idx = view[i].ListIndex;
-                bool edit = IsEdit;
-                bool widget = def.Widget != null;
-                string? signature = null;
-                if (widget)
-                {
-                    var (wantCols, wantRows) = def.Span();
-                    (spanCols, spanRows) = TileSpans.Effective(slot, wantCols, wantRows, cols, rows, Occupied);
-                    foreach (var cell in TileSpans.Covered(slot, spanCols, spanRows, cols)) covered.Add(cell);
-                    signature = WidgetSignature(def);
-                }
-                // Hors édition, un widget est une tuile d'affichage ; en édition, c'est une touche comme les autres (sélectionnable)
-                key = new TileKey(widget && !edit ? "widget" : "button", place, idx, def, def.Label, def.IsFolder, edit, slot, spanCols, spanRows, signature);
-                create = widget && !edit
-                    ? () => CreateWidgetTile(def, place, idx)
-                    : () => CreateButtonTile(def, edit);
-            }
-
-            // Navigation : la tuile de la même case est réutilisée pour le bouton de la nouvelle page (seule la face change, AUDIT-3 1.2)
-            if (at < Tiles.Count && CanReuse(_tileKeys[at], key) && Tiles[at] is DeckTileViewModel { CanRebind: true } reused)
-            {
-                reused.Rebind(key.Button!);
-                UpdateFace(reused);
-                _tileKeys[at] = key;
-                at++;
-                continue;
-            }
-            if (at < Tiles.Count && CanReuse(_tileKeys[at], key) && key.Kind is "spacer" or "add")
-            {
-                _tileKeys[at] = key;   // case vide ou « + » : ses commandes retrouvent leur case à l'appui, rien d'autre à changer
-                at++;
-                continue;
-            }
-            if (at < Tiles.Count && _tileKeys[at] == key)
-            {
-                if (Tiles[at] is DeckTileViewModel kept && key.Kind == "button") UpdateFace(kept);   // couleur, icône, thème…
-                else if (Tiles[at] is WidgetTileViewModel keptWidget) keptWidget.Face = TileFaceData.From(keptWidget.Button);
-                at++;
-                continue;
-            }
-            var item = create();
-            if (item is DeckTileViewModel created && key.Kind == "button") UpdateFace(created);
-            if (item is PlacedTile placed) { placed.Cell = slot; placed.ColSpan = spanCols; placed.RowSpan = spanRows; }
-            // Insertion puis retrait plutôt que remplacement : remplacé, le conteneur WPF gardait un instant le gabarit de l'ancienne case (une touche) et reliait
-            // ses liaisons à la nouvelle (une case vide), soit une vingtaine d'erreurs de liaison et de travail perdu par case changée de sorte (AUDIT-3 6.4).
-            // Dans cet ordre, la nouvelle tuile est déjà dans la grille quand le retrait libère les widgets qui n'y sont plus.
-            if (at < Tiles.Count) { Tiles.Insert(at, item); Tiles.RemoveAt(at + 1); _tileKeys[at] = key; }
-            else { Tiles.Add(item); _tileKeys.Add(key); }
-            at++;
-        }
-        while (Tiles.Count > at)
-        {
-            Tiles.RemoveAt(Tiles.Count - 1);
-            _tileKeys.RemoveAt(_tileKeys.Count - 1);
-        }
-        if (_typing && !Tiles.OfType<WebWidgetViewModel>().Any(w => w.IsTyping)) StopTyping();   // la tuile en saisie a disparu (page changée)
-        UpdateLiveTimer();
-        ApplySelection();
-        ShowDiscoveryHintOnce(view.Count(v => v.Button != null));
-    }
-
-    /// <summary>
-    /// true si la tuile de l'ancienne clé peut servir pour la nouvelle sans être recréée : même sorte de case (touche, case vide, « + »), même
-    /// case d'une seule cellule, même mode ; seule la case visée (page, dossier, index) ou le bouton change. Les widgets sont toujours recréés.
-    /// </summary>
-    static bool CanReuse(TileKey old, TileKey key) =>
-        old != key && old.Kind == key.Kind && key.Kind is "button" or "spacer" or "add" && old.IsEdit == key.IsEdit
-        && old.Slot == key.Slot && old.Cols == 1 && old.Rows == 1 && key.Cols == 1 && key.Rows == 1 && old.Options == null && key.Options == null;
-
-    /// <summary>
-    /// Touche de la grille. Ses commandes ne capturent pas sa case : elles la retrouvent à l'appui (<see cref="TryGetSlot"/>), ce qui permet de
-    /// réutiliser la tuile pour une autre page. Hors édition, un dossier s'ouvre et un bouton s'exécute ; en édition, la touche est sélectionnée.
-    /// </summary>
-    DeckTileViewModel CreateButtonTile(DeckButton def, bool edit)
-    {
-        DeckTileViewModel? tile = null;
-        tile = new DeckTileViewModel
-        {
-            Button = def, Label = def.Label, IsEdit = edit,
-            Edit = new RelayCommand(() => { if (TryGetSlot(tile!, out var p, out var i)) OpenTileMenu(p, i); }),   // clic droit, appui long
-            Click = new AsyncRelayCommand(() => ClickTileAsync(tile!), AsyncRelayCommandOptions.AllowConcurrentExecutions),
-        };
-        return tile;
-    }
-
-    Task ClickTileAsync(DeckTileViewModel tile)
-    {
-        if (!TryGetSlot(tile, out var place, out var index) || tile.Button is not { } def) return Task.CompletedTask;
-        if (tile.IsEdit) { SelectTile(place, index); return Task.CompletedTask; }   // mode édition : sélectionne la touche
-        if (def.IsFolder) { EnterFolder(index); return Task.CompletedTask; }
-        return RunTileAsync(tile);
-    }
-
-    // ---------- exécution et retour visuel ----------
-
-    /// <summary>Second appui ignoré sur la même touche pendant ce délai (rebond du doigt, double clic involontaire sur une bascule).</summary>
-    public const int RepeatGuardMs = 150;
-
-    /// <summary>
-    /// Exécute le bouton et affiche son état sur la tuile : en cours (si l'action dure), réussi ou en erreur. Un second appui pendant l'exécution, ou moins
-    /// de <see cref="RepeatGuardMs"/> ms après le premier, est ignoré : une bascule (micro Discord, coupure Sonar) ne s'inverse jamais deux fois par accident.
-    /// </summary>
-    public async Task RunTileAsync(DeckTileViewModel tile)
-    {
-        var def = tile.Button!;
-        long now = Environment.TickCount64;
-        if (tile.InFlight || now - tile.LastRunTick < RepeatGuardMs)
-        {
-            Log.Info($"Bouton « {def.Label} » : appui ignoré ({(tile.InFlight ? "exécution en cours" : "rebond")})");
-            return;
-        }
-        tile.InFlight = true;
-        tile.LastRunTick = now;
-        ActionResult result;
-        try
-        {
-            // Bascule : les actions de l'état affiché ; sans source suivie, un appui réussi passe à l'autre état (mémorisé hors de config.json)
-            bool alternate = def.States != null && IsAlternate(def);
-            var run = _engine.RunAsync(ToggleStates.Effective(def, alternate), this);
-            if (await Task.WhenAny(run, Task.Delay(RunningDelay)) != run) tile.RunState = TileRunState.Running;
-            result = await run;
-        }
-        finally { tile.InFlight = false; }
-        if (result.Ok && def.States is { Source: null } toggle) _toggles.Set(toggle.Id, !_toggles.Get(toggle.Id));
-        UpdateFace(tile);          // un minuteur vient peut-être de démarrer ou de s'arrêter
-        UpdateLiveTimer();
-        if (result.Outcome == ActionOutcome.Cancelled) { tile.RunState = TileRunState.Idle; return; }
-
-        var state = result.Ok ? TileRunState.Success : TileRunState.Error;
-        tile.RunState = state;
-        if (!result.Ok)
-        {
-            var step = def.Actions.Count > 1 ? Loc.F($" (étape {result.Step + 1})") : "";
-            // Récupérable : « Modifier » ouvre le bouton pour corriger ses réglages (programme, adresse, raccourci…)
-            Action? fix = TryGetSlot(tile, out var place, out var index) ? () => StartEditing(place, index) : null;
-            SetStatus($"{def.Label}{step} : {result.Message}", actionText: fix == null ? null : Loc.T("Modifier"), action: fix);
-            Log.Warn($"Bouton « {def.Label} »{step} : {result.Outcome} — {result.Message}");
-        }
-        else if (result.Message != null) SetStatus(result.Message, error: false);
-        else Announce(Loc.F($"{def.Label} : action réussie"));
-
-        await Task.Delay(result.Ok ? 600 : 1800);
-        if (tile.RunState == state) tile.RunState = TileRunState.Idle;
-    }
-
-    const string NotifyId = "notify";
-
-    /// <summary>Service de notifications dont une étape « url » du bouton porte l'adresse, ou null.</summary>
-    INotificationProvider? NotificationSource(DeckButton def) =>
-        def.IsFolder ? null : def.Actions.Where(a => string.Equals(a.Type, ActionTypes.Url, StringComparison.OrdinalIgnoreCase))
-            .Select(a => _notifications.ForUrl(a.Value)).FirstOrDefault(p => p != null);
-
-    /// <summary>
-    /// Texte du badge rouge d'une adresse suivie (page web du deck), ou null : connecteur éteint, service inconnu, rien de non lu, ou badge masqué pour la page
-    /// (<paramref name="enabled"/> : <see cref="DeckPage.BadgeEnabled"/>).
-    /// </summary>
-    string? NotificationCountFor(string? url, bool enabled = true)
-    {
-        if (!enabled || _notifications.ForUrl(url) is not { } provider || !_integrations.IsEnabled(NotifyId)) return null;
-        return BadgeText(provider);
-    }
-
-    /// <summary>
-    /// Recalcule <see cref="TotalUnread"/> sur toutes les pages web de tous les profils. Un service suivi par plusieurs pages n'est compté qu'une fois
-    /// (même compteur), par la première page non exclue ; une simple activité (point) ne compte pas. À appeler depuis le thread d'interface.
-    /// </summary>
-    void UpdateTotalUnread()
-    {
-        var counted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-        var items = new List<(int? Count, bool Excluded)>();
-        bool notify = _integrations.IsEnabled(NotifyId);
-        foreach (var profile in _doc.Config.Profiles)
-            foreach (var page in profile.Pages)
-            {
-                if (!page.IsWeb) continue;
-                var provider = notify ? _notifications.ForUrl(page.Url) : null;
-                bool excluded = page.BadgeExcludeFromTotal || !page.BadgeEnabled || provider == null;
-                int? count = null;
-                if (provider != null && int.TryParse(_integrations.GetValue($"{NotifyId}.{provider.Id}"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var n)) count = n;
-                if (!excluded && count is > 0 && !counted.Add(provider!.Id)) excluded = true;   // déjà compté pour ce service
-                items.Add((count, excluded));
-            }
-        TotalUnread = NotificationBadge.Total(items);
-    }
-
-    /// <summary>Nombre publié par le connecteur pour ce service, ou le point d'activité à défaut de nombre ; null si rien à afficher.</summary>
-    string? BadgeText(INotificationProvider provider)
-    {
-        int? n = int.TryParse(_integrations.GetValue($"{NotifyId}.{provider.Id}"), System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out var count) ? count : null;
-        bool activity = _integrations.GetValue($"{NotifyId}.{StreamDak.Integrations.Notifications.NotificationIntegration.ActivityKey(provider.Id)}") == "1";
-        return NotificationBadge.Text(n, activity);
-    }
-
-    /// <summary>Texte du badge rouge d'un bouton « site web » (« 3 », « 99+ »), ou null : connecteur éteint, service inconnu, rien de non lu.</summary>
-    string? NotificationCount(DeckButton def)
-    {
-        if (NotificationSource(def) is not { } provider || !_integrations.IsEnabled(NotifyId)) return null;
-        return BadgeText(provider);
-    }
-
-    readonly ToggleStateStore _toggles;
-
-    /// <summary>true si cette bascule est dans son état B (source suivie, ou état mémorisé).</summary>
-    bool IsAlternate(DeckButton def) => ToggleStates.IsAlternate(def, _integrations.GetValue, _toggles);
-
-    void UpdateFace(DeckTileViewModel tile)
-    {
-        var shownDef = tile.Button;
-        if (shownDef == null) return;
-        bool? toggle = shownDef.States != null ? IsAlternate(shownDef) : null;
-        var def = toggle == true ? ToggleStates.Effective(shownDef, true) : shownDef;   // bascule : l'aspect de l'état B
-        var countdowns = _engine.Context.Countdowns;
-        var left = countdowns.Remaining(def);
-        var state = toggle ?? (def.IsFolder ? null : def.Actions.Select(_integrations.StateOf).FirstOrDefault(s => s != null));
-        var badge = NotificationCount(def);
-        bool unavailable = !def.IsFolder && def.Actions.Any(_integrations.IsUnavailable);
-        tile.Face = TileFaceData.From(def, left is { } t ? Countdowns.Format(t) : null, countdowns.Progress(def), _integrations.GetValue, state, badge, unavailable);
-        tile.AccessibleName = def.IsFolder ? Loc.F($"Dossier {tile.Face.Label}")
-            : unavailable ? Loc.F($"{tile.Face.Label}, indisponible")
-            : state is { } on ? $"{tile.Face.Label}, {(on ? Loc.T("actif") : Loc.T("inactif"))}" : tile.Face.Label;
-        if (badge != null) tile.AccessibleName += $", {NotificationBadge.Describe(badge)}";
-    }
-
-    /// <summary>Les intégrations notifient depuis leurs threads : on regroupe les changements et on redessine sur le thread d'interface.</summary>
-    void QueueIntegrationRefresh()
-    {
-        lock (_refreshGate)
-        {
-            if (_integrationRefreshPending) return;
-            _integrationRefreshPending = true;
-        }
-        _ui.BeginInvoke(DispatcherPriority.Background, () =>
-        {
-            lock (_refreshGate) _integrationRefreshPending = false;
-            if (_active) RefreshIntegrationTiles();   // deck masqué : les touches sont relues d'un coup au retour
-            UpdateTotalUnread();                      // pastille de la barre des tâches : visible même deck réduit
-        });
-    }
-
-    /// <summary>Relit les touches, widgets et onglets qui montrent une valeur d'intégration.</summary>
-    void RefreshIntegrationTiles()
-    {
-        foreach (var t in Tiles.OfType<DeckTileViewModel>())
-            if (t.Button is { IsFolder: false } b && (LabelTemplate.ValueKeys(b.Label).Count > 0 || b.Actions.Any(a => _integrations.Find(a.Type) != null) || NotificationSource(b) != null
-                || b.States?.Source != null))
-                UpdateFace(t);
-        foreach (var agenda in Tiles.OfType<AgendaWidgetViewModel>()) RefreshAgenda(agenda);
-        foreach (var meter in Tiles.OfType<SystemMeterWidgetViewModel>()) RefreshSystem(meter);
-        // Badges des pages web : les onglets ne sont recréés que si un badge a réellement changé
-        if (CurrentProfile.Pages.Any(p => p.IsWeb) && TabBadgeSignature() != _tabBadges) BuildTabs();
-    }
-
-    bool IsLive(DeckTileViewModel t) =>
-        t.Button is { } b && (LabelTemplate.HasClockTokens(b.Label) || _engine.Context.Countdowns.Remaining(b) != null);
-
-    /// <summary>L'horloge ne tourne que si une tuile visible l'utilise, ou qu'un minuteur est en cours : lancé par l'utilisateur, il sonne à l'heure même deck masqué.</summary>
-    void UpdateLiveTimer()
-    {
-        bool needed = _engine.Context.Countdowns.Any || _active && (Tiles.OfType<DeckTileViewModel>().Any(IsLive) || Tiles.OfType<ClockWidgetViewModel>().Any() || Tiles.OfType<AgendaWidgetViewModel>().Any());
-        if (needed && !_liveTimer.IsEnabled) _liveTimer.Start();
-        else if (!needed) _liveTimer.Stop();
-    }
-
-    /// <summary>Met à jour uniquement les tuiles dynamiques ; une horloge sans secondes n'est redessinée qu'au changement de minute.</summary>
-    void RefreshLive()
-    {
-        _engine.Context.Countdowns.Tick();
-        if (!_active) { UpdateLiveTimer(); return; }   // deck masqué : le minuteur sonne, rien n'est redessiné
-        var now = DateTime.Now;
-        foreach (var clock in Tiles.OfType<ClockWidgetViewModel>()) clock.Update(now);
-        var minute = DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture);
-        bool newMinute = minute != _lastMinute;
-        _lastMinute = minute;
-        if (newMinute) foreach (var agenda in Tiles.OfType<AgendaWidgetViewModel>()) RefreshAgenda(agenda);   // un événement commence ou se termine
-        foreach (var t in Tiles.OfType<DeckTileViewModel>())
-        {
-            if (t.Button is not { } b) continue;
-            if (_engine.Context.Countdowns.Remaining(b) != null || LabelTemplate.NeedsSeconds(b.Label)
-                || (newMinute && LabelTemplate.HasClockTokens(b.Label)))
-                UpdateFace(t);
-        }
-        UpdateLiveTimer();
-    }
-
-    /// <summary>Minuteur lancé ou arrêté, peut-être par l'API locale (autre thread) : la touche et l'horloge du deck suivent.</summary>
-    void OnCountdownChanged(DeckButton button) => _ui.BeginInvoke(DispatcherPriority.Background, () =>
-    {
-        foreach (var t in Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, button))) UpdateFace(t);
-        UpdateLiveTimer();
-    });
-
-    void OnCountdownFinished(DeckButton button)
-    {
-        var message = Loc.F($"Minuteur terminé : {button.Label.Replace("{timer}", "").Trim()}");
-        SetStatus(message, error: false);
-        if (!OnScreen) _missedMessage = message;   // le bandeau s'efface seul : il est remontré au retour
-        System.Media.SystemSounds.Asterisk.Play();
-        foreach (var t in Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, button)))
-        {
-            UpdateFace(t);
-            _ = FlashAsync(t);
-        }
-    }
-
-    static async Task FlashAsync(DeckTileViewModel tile)
-    {
-        tile.RunState = TileRunState.Success;
-        await Task.Delay(1500);
-        if (tile.RunState == TileRunState.Success) tile.RunState = TileRunState.Idle;
-    }
-
-    string _tabBadges = "";
-
-    /// <summary>Badges que porteraient les onglets du profil affiché (pages visibles seulement).</summary>
-    string TabBadgeSignature() => string.Join('|', CurrentProfile.Pages
-        .Where(p => IsEdit || !p.Hidden)
-        .Select(p => p.IsWeb ? NotificationCountFor(p.Url, p.BadgeEnabled) ?? "" : ""));
-
-    string _tabsShape = "";
-
-    /// <summary>Forme de la liste des onglets (profil, mode, pages visibles avec leur nom, badges) : si elle ne change pas, seul l'onglet actif change.</summary>
-    string TabsShape() => $"{CurrentProfile.Name}|{IsEdit}|{TabBadgeSignature()}|" + string.Join('|', CurrentProfile.Pages.Select(p => $"{p.Name}{p.Hidden}{p.IsWeb}"));
-
-    /// <summary>Met à jour l'onglet actif sans recréer les onglets.</summary>
-    void MarkActiveTab()
-    {
-        foreach (var tab in Tabs) tab.IsActive = tab.Index == _page;
-    }
-
-    void BuildTabs()
-    {
-        // Navigation sans changement de la liste des pages : seuls les états « actif » changent (AUDIT-3 1.3)
-        var shape = TabsShape();
-        if (shape == _tabsShape && Tabs.Count > 0) { MarkActiveTab(); return; }
-        _tabsShape = shape;
-        _tabBadges = TabBadgeSignature();
-        Tabs.Clear();
-        var pages = CurrentProfile.Pages;
-        for (int i = 0; i < pages.Count; i++)
-        {
-            var p = pages[i];
-            if (!IsEdit && p.Hidden) continue;
-            int target = i;
-            Tabs.Add(new TabViewModel
-            {
-                Text = p.Hidden ? p.Name + Loc.T(" (masquée)") : p.Name, IsActive = i == _page, Badge = p.IsWeb ? NotificationCountFor(p.Url, p.BadgeEnabled) : null,
-                Command = new RelayCommand(() => GoTo(target)),
-                Index = i, Edit = IsEdit ? new RelayCommand(() => OpenPageMenuAt(target)) : null,
-            });
-        }
-    }
-
-    // ---------- menu ----------
-
-    void BuildMenu()
-    {
-        if (_sheetMenu.IsOpen) { _sheetMenu.Render(); return; }
-        MenuEntries.Clear();
-        // Les entrées qui changent la vue la reconstruisent elles-mêmes (document modifié, fenêtre redimensionnée) : pas de reconstruction systématique (AUDIT-3 1.4)
-        void Add(SymbolRegular symbol, string text, Action act, bool danger = false, string? trailing = null, bool keepOpen = false, bool rebuild = false) =>
-            MenuEntries.Add(new MenuEntryViewModel
-            {
-                Symbol = symbol, Text = text, IsDanger = danger, Trailing = trailing,
-                Command = new RelayCommand(() => { if (!keepOpen) MenuOpen = false; act(); if (rebuild) Rebuild(); }),
-            });
-
-        if (_profileMenu)
-        {
-            Add(SymbolRegular.ArrowLeft24, Loc.T("Retour"), () => { _profileMenu = false; BuildMenu(); }, keepOpen: true);
-            MenuEntries.Add(new MenuSeparatorViewModel());
-            foreach (var p in _doc.Config.Profiles)
-            {
-                var name = p.Name;
-                Add(SymbolRegular.Person24, name, () => SwitchProfile(name), trailing: name.Equals(CurrentProfile.Name, StringComparison.Ordinal) ? "✓" : null);
-            }
-            return;
-        }
-
-        Add(SymbolRegular.Edit24, IsEdit ? Loc.T("Terminer la modification") : Loc.T("Modifier le deck"), () => IsEdit = !IsEdit, rebuild: true);
-        if (ProfileCount > 1)
-            Add(SymbolRegular.PersonSwap24, Loc.T("Changer de profil"), () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
-        if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, Loc.F($"Version {_updates.NewVersionText} disponible"), () => _windows.OpenSettings("updates"));
-        Add(SymbolRegular.Phone24, Loc.T("Piloter depuis un téléphone"), () => _windows.OpenSettings("phone"));
-        Add(SymbolRegular.Settings24, Loc.T("Paramètres"), () => _windows.OpenSettings());
-        Add(SymbolRegular.DarkTheme24, Loc.T("Thème"), CycleTheme, trailing: ThemeLabel(_doc.Config.Theme));
-        Add(SymbolRegular.Desktop24, Loc.T("Changer d'écran"), _shell.NextScreen);
-        Add(_shell.IsFullscreen ? SymbolRegular.FullScreenMinimize24 : SymbolRegular.FullScreenMaximize24, _shell.IsFullscreen ? Loc.T("Passer en fenêtre") : Loc.T("Passer en plein écran"), _shell.ToggleFullscreen);
-        Add(SymbolRegular.Pin24, Loc.T("Toujours au premier plan"), () => _doc.UpdateSettings(c => c.AlwaysOnTop = !c.AlwaysOnTop, Loc.T("Premier plan")), trailing: _shell.IsOnTop ? "✓" : null);
-        Add(SymbolRegular.ArrowSync24, Loc.T("Recharger la configuration"), _persistence.ReloadFromDisk);
-        MenuEntries.Add(new MenuSeparatorViewModel());
-        Add(SymbolRegular.Power24, Loc.T("Quitter StreamDak"), () => Application.Current.Shutdown(), danger: true);
-    }
-
-    /// <summary>Ordre du menu « Thème » : le même que la liste des paramètres (TIXIA compris).</summary>
-    internal static readonly string[] ThemeCycle = { "system", "dark", "amoled", "light", "tixia" };
-
-    /// <summary>Nom court du thème affiché à droite de l'entrée « Thème ».</summary>
-    internal static string ThemeLabel(string theme) => theme.ToLowerInvariant() switch
-    {
-        "dark" => Loc.T("Sombre"), "amoled" => "AMOLED", "light" => Loc.T("Clair"), "tixia" => "TIXIA", _ => Loc.T("Auto"),
-    };
-
-    /// <summary>Thème suivant du cycle ; un thème inconnu repart de « Suivre Windows ».</summary>
-    internal static string NextTheme(string theme)
-    {
-        int at = Array.IndexOf(ThemeCycle, theme.ToLowerInvariant());
-        return ThemeCycle[(at + 1) % ThemeCycle.Length];
-    }
-
-    void CycleTheme()
-    {
-        var next = NextTheme(_doc.Config.Theme);
-        _doc.UpdateSettings(c => c.Theme = next, Loc.T("Thème"));
-    }
-
     // ---------- commandes de la vue ----------
 
-    [RelayCommand] void OpenMenu() { _sheetMenu.Close(); _profileMenu = false; BuildMenu(); MenuOpen = true; }
-    /// <summary>Pastille du profil : ouvre directement la liste des profils.</summary>
-    [RelayCommand] void OpenProfiles() { if (IsEdit) { OpenProfileEditMenu(); return; } if (!HasProfiles) { OpenMenu(); return; } _sheetMenu.Close(); _profileMenu = true; BuildMenu(); MenuOpen = true; }
-    [RelayCommand] void CloseMenu() => MenuOpen = false;
     [RelayCommand] void EndEdit() { IsEdit = false; Rebuild(); }
     [RelayCommand] void Minimize() => _shell.Minimize();
     [RelayCommand] void ToggleFullscreen() { _shell.ToggleFullscreen(); IsFullscreen = _shell.IsFullscreen; }
@@ -1035,18 +399,4 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     /// <summary>La fenêtre signale un changement de placement (plein écran / fenêtre) pour mettre à jour l'icône.</summary>
     public void NotifyWindowState() => IsFullscreen = _shell.IsFullscreen;
-    [RelayCommand] void PrevSub() { int subs = SubPages(BuildView().Count); _sub = (_sub - 1 + subs) % subs; Rebuild(); }
-    [RelayCommand] void NextSub() { int subs = SubPages(BuildView().Count); _sub = (_sub + 1) % subs; Rebuild(); }
-
-    [RelayCommand]
-    void AddPage()
-    {
-        var r = _doc.AddPage(CurrentProfile.Name);
-        if (!r.Ok) { SetStatus(r.Message); return; }
-        _previousPage = _page;
-        _page = r.Index;
-        _sub = 0;
-        _folder.Clear();
-        Rebuild();
-    }
 }
