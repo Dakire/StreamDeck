@@ -1,0 +1,39 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.DiagnosticSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel>
+    <TextBlock Text="{l:Tr 'Diagnostic'}" Style="{StaticResource SectionTitle}"/>
+    <controls:SettingRow Symbol="DocumentText24" Title="{l:Tr 'Niveau du journal'}" Description="{l:Tr 'Détaillé : pour comprendre un problème. 1 Mo au plus, 3 fichiers. Grisé si la variable STREAMDAK_LOG_LEVEL l\'impose.'}">
+      <ComboBox ItemsSource="{Binding LogLevelOptions, Mode=OneTime}" SelectedIndex="{Binding LogLevelIndex}" Width="260"
+              AutomationProperties.Name="{l:Tr 'Niveau du journal'}">
+      <ComboBox.Style>
+        <Style TargetType="ComboBox" BasedOn="{StaticResource {x:Type ComboBox}}">
+          <Style.Triggers><DataTrigger Binding="{Binding LogLevelLocked}" Value="True"><Setter Property="IsEnabled" Value="False"/></DataTrigger></Style.Triggers>
+        </Style>
+      </ComboBox.Style>
+    </ComboBox>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="DocumentSearch24" Title="{l:Tr 'Journal'}">
+      <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenLogCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir le journal'}"/>
+    </controls:SettingRow>
+    <TextBlock Text="{l:Tr 'État de StreamDak'}" Style="{StaticResource GroupTitle}"/>
+    <Border Style="{StaticResource SettingsCard}">
+    <StackPanel>
+    <TextBlock Text="{Binding ConsumptionText}" TextWrapping="Wrap" AutomationProperties.Name="{l:Tr 'Consommation de mémoire'}"/>
+    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,4,0,8"
+               Text="{l:Tr 'Pauses de l\'interface de 200 ms ou plus, tâches longues, état des intégrations et derniers avertissements. Aucun secret n\'y figure.'}"/>
+    <TextBox Text="{Binding DiagnosticText, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" AcceptsReturn="True" FontFamily="Consolas, Segoe UI"
+             MaxHeight="300" VerticalScrollBarVisibility="Auto" Margin="0,0,0,10" AutomationProperties.Name="{l:Tr 'Texte du diagnostic'}"/>
+    <WrapPanel>
+      <ui:Button Content="{l:Tr 'Copier le diagnostic'}" Icon="{ui:SymbolIcon Copy24}" Command="{Binding CopyDiagnosticCommand}" Style="{StaticResource EditorChip}"/>
+      <ui:Button Content="{l:Tr 'Actualiser'}" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding RefreshDiagnosticCommand}" Style="{StaticResource EditorChip}"/>
+      <ui:Button Content="{l:Tr 'Remettre les pauses à zéro'}" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetPausesCommand}" Style="{StaticResource EditorChip}"/>
+    </WrapPanel>
+    </StackPanel>
+    </Border>
+  </StackPanel>
+</local:SettingsSectionView>

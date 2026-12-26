@@ -1,0 +1,63 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.DeckSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel>
+    <TextBlock Text="{l:Tr 'Écran et grille'}" Style="{StaticResource SectionTitle}"/>
+    <controls:SettingRow Symbol="Desktop24" Title="{l:Tr 'Écran du deck'}" Description="{l:Tr 'S\'il est débranché, le deck passe sur l\'écran principal et revient dès qu\'il est rebranché.'}">
+      <ComboBox ItemsSource="{Binding Screens}" SelectedItem="{Binding SelectedScreen, Mode=TwoWay}" Width="320" AutomationProperties.Name="{l:Tr 'Écran du deck'}"/>
+    </controls:SettingRow>
+    <Border Style="{StaticResource SettingsCard}">
+    <StackPanel>
+    <Grid Margin="0,0,0,10" AutomationProperties.LiveSetting="Polite">
+      <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
+      <ui:SymbolIcon FontSize="20" Width="20" Margin="0,0,16,0" VerticalAlignment="Center">
+        <ui:SymbolIcon.Style>
+          <Style TargetType="ui:SymbolIcon">
+            <Setter Property="Symbol" Value="PlugDisconnected24"/>
+            <Setter Property="Foreground" Value="{DynamicResource DeckDanger}"/>
+            <Style.Triggers>
+              <DataTrigger Binding="{Binding DeviceConnected}" Value="True">
+                <Setter Property="Symbol" Value="PlugConnected24"/>
+                <Setter Property="Foreground" Value="{DynamicResource DeckSuccess}"/>
+              </DataTrigger>
+            </Style.Triggers>
+          </Style>
+        </ui:SymbolIcon.Style>
+      </ui:SymbolIcon>
+      <TextBlock Grid.Column="1" Text="{Binding DeviceText}" VerticalAlignment="Center" TextWrapping="Wrap"/>
+    </Grid>
+    <TextBlock Text="{l:Tr 'Écrans détectés'}" Style="{StaticResource EditorCaption}" Margin="36,0,0,4"/>
+    <ItemsControl ItemsSource="{Binding Displays}" Focusable="False" Margin="36,0,0,0">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate><TextBlock Text="{Binding}" Margin="0,2" Foreground="{DynamicResource DeckTextSoft}"/></DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    </StackPanel>
+    </Border>
+    <TextBlock Text="{l:Tr 'Fenêtre'}" Style="{StaticResource GroupTitle}"/>
+    <controls:SettingRow Symbol="FullScreenMaximize24" Title="{l:Tr 'Plein écran'}" Description="{l:Tr 'Le deck occupe tout l\'écran choisi.'}">
+      <ui:ToggleSwitch IsChecked="{Binding Fullscreen, Mode=TwoWay}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="Pin24" Title="{l:Tr 'Toujours au premier plan'}" Description="{l:Tr 'Désactivé, les autres fenêtres peuvent le recouvrir ; il repasse devant quand tu le touches.'}">
+      <ui:ToggleSwitch IsChecked="{Binding AlwaysOnTop, Mode=TwoWay}"/>
+    </controls:SettingRow>
+    <TextBlock Text="{l:Tr 'Grille'}" Style="{StaticResource GroupTitle}"/>
+    <TextBlock Style="{StaticResource SettingsHint}" Margin="0,-4,0,8" Text="{l:Tr 'Pour les profils au format « Automatique ». Le format propre à un profil se choisit en mode édition.'}"/>
+    <controls:SettingRow Symbol="SplitVertical24" Title="{l:Tr 'Colonnes'}" Description="{l:Tr '0 : automatique'}">
+      <ui:NumberBox Value="{Binding Columns, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Colonnes par défaut, zéro pour automatique'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="SplitHorizontal24" Title="{l:Tr 'Lignes'}" Description="{l:Tr '0 : automatique'}">
+      <ui:NumberBox Value="{Binding Rows, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="20" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Lignes par défaut, zéro pour automatique'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="ArrowAutofitWidth24" Title="{l:Tr 'Espacement'}" Description="{l:Tr 'En pixels, entre les touches'}">
+      <ui:NumberBox Value="{Binding Spacing, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" Minimum="0" Maximum="80" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Espacement entre les boutons'}"/>
+    </controls:SettingRow>
+  </StackPanel>
+</local:SettingsSectionView>

@@ -1,8 +1,12 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using StreamDak.SettingsSections;
 using StreamDak.ViewModels;
 
 namespace StreamDak;
@@ -18,8 +22,9 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
     {
         _vm = ActivatorUtilities.CreateInstance<SettingsViewModel>(services, this);   // la fenêtre est le « shell » du ViewModel
         DataContext = _vm;
+        Resources.MergedDictionaries.Add(SettingsSectionView.CommonStyles());   // avant la lecture du XAML, qui s'en sert
         InitializeComponent();
-        ShortcutList.ItemsSource = SettingsViewModel.Shortcuts.Select(s => new { s.Keys, s.What }).ToList();
+        AddSectionCards();
         Icon = Application.Current.MainWindow?.Icon;
         if (_vm.SavedWindowSize is { } size)
         {
@@ -31,63 +36,6 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         Closed += (_, _) => OnClosed();
     }
 
-    // ---------- ordre des intégrations : glisser la poignée d'une carte sur une autre (ou Alt + flèches) ----------
-
-    const string IntegrationFormat = "StreamDak.Integration";
-    IntegrationCardViewModel? _gripSource;
-    Point _gripStart;
-
-    static IntegrationCardViewModel? CardOf(object sender) => (sender as FrameworkElement)?.DataContext as IntegrationCardViewModel;
-
-    void OnIntegrationGripDown(object sender, System.Windows.Input.MouseButtonEventArgs e)
-    {
-        _gripSource = CardOf(sender);
-        _gripStart = e.GetPosition(null);
-    }
-
-    void OnIntegrationGripMove(object sender, System.Windows.Input.MouseEventArgs e)
-    {
-        if (_gripSource == null || e.LeftButton != System.Windows.Input.MouseButtonState.Pressed) return;
-        var now = e.GetPosition(null);
-        if (Math.Abs(now.X - _gripStart.X) < SystemParameters.MinimumHorizontalDragDistance && Math.Abs(now.Y - _gripStart.Y) < SystemParameters.MinimumVerticalDragDistance) return;
-        var source = _gripSource;
-        _gripSource = null;
-        DragDrop.DoDragDrop((DependencyObject)sender, new DataObject(IntegrationFormat, source), DragDropEffects.Move);
-    }
-
-    void OnIntegrationGripKey(object sender, System.Windows.Input.KeyEventArgs e)
-    {
-        if ((System.Windows.Input.Keyboard.Modifiers & System.Windows.Input.ModifierKeys.Alt) == 0 || CardOf(sender) is not { } card) return;
-        var key = e.Key == System.Windows.Input.Key.System ? e.SystemKey : e.Key;
-        int delta = key == System.Windows.Input.Key.Up ? -1 : key == System.Windows.Input.Key.Down ? 1 : 0;
-        if (delta == 0) return;
-        e.Handled = true;
-        int at = _vm.Integrations.IndexOf(card);
-        _vm.MoveIntegration(at, at + delta);
-        Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => ((UIElement)sender).Focus());
-    }
-
-    void OnIntegrationDragEnter(object sender, DragEventArgs e)
-    {
-        if (e.Data.GetDataPresent(IntegrationFormat)) Behaviors.DropState.SetIsOver((DependencyObject)sender, true);
-    }
-
-    void OnIntegrationDragLeave(object sender, DragEventArgs e) => Behaviors.DropState.SetIsOver((DependencyObject)sender, false);
-
-    void OnIntegrationDragOver(object sender, DragEventArgs e)
-    {
-        e.Effects = e.Data.GetDataPresent(IntegrationFormat) ? DragDropEffects.Move : DragDropEffects.None;
-        e.Handled = true;
-    }
-
-    void OnIntegrationDrop(object sender, DragEventArgs e)
-    {
-        e.Handled = true;
-        Behaviors.DropState.SetIsOver((DependencyObject)sender, false);
-        if (e.Data.GetData(IntegrationFormat) is IntegrationCardViewModel moved && CardOf(sender) is { } target)
-            _vm.MoveIntegration(_vm.Integrations.IndexOf(moved), _vm.Integrations.IndexOf(target));
-    }
-
     /// <summary>
     /// Libération à la fermeture, une seule fois, chronométrée étape par étape : une ligne dans le journal, en avertissement au-delà de 100 ms
     /// (la fermeture gelait l'interface 6 s avant la correction du parcours de <see cref="WindowCleanup"/>).
@@ -97,6 +45,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         if (_closed) return;
         _closed = true;
         var total = System.Diagnostics.Stopwatch.StartNew();
+        foreach (var (section, _) in _cards) section.PropertyChanged -= OnSectionChanged;   // la liste liée garde les sections un moment : elles retiendraient la fenêtre
         _vm.Dispose();
         long vm = total.ElapsedMilliseconds;
         WindowCleanup.ReleaseTitleBars(this);
@@ -122,6 +71,58 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
         var answer = _vm.ShowInWindowAsync(box);
         await Dispatcher.InvokeAsync(() => DialogOk.Focus(), System.Windows.Threading.DispatcherPriority.Loaded);
         return await answer;
+    }
+
+    // ---------- cartes des sections : une vue n'est construite qu'à son premier affichage, puis gardée (TODO 5.1) ----------
+
+    readonly List<(SettingsSectionViewModel Section, Border Card)> _cards = new();
+    bool _fillQueued;
+
+    void AddSectionCards()
+    {
+        var style = (Style)FindResource("SettingsSection");
+        foreach (var section in _vm.Sections)
+        {
+            var card = new Border { Style = style, Tag = section.Id };
+            _cards.Add((section, card));
+            CardsPanel.Children.Add(card);
+            section.PropertyChanged += OnSectionChanged;
+            ShowCard(section, card);
+        }
+    }
+
+    void OnSectionChanged(object? sender, System.ComponentModel.PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(SettingsSectionViewModel.IsShown) && _cards.FirstOrDefault(c => c.Section == sender) is { Card: { } card } shown) ShowCard(shown.Section, card);
+    }
+
+    void ShowCard(SettingsSectionViewModel section, Border card)
+    {
+        card.Visibility = section.IsShown ? Visibility.Visible : Visibility.Collapsed;
+        if (!section.IsShown || card.Child != null) return;
+        if (!_vm.IsSearching) { card.Child = SettingsSectionView.Create(section.Id); return; }
+        // Une recherche peut montrer toutes les sections dès la première lettre : construites une par une, la frappe ne se fige pas
+        if (_fillQueued) return;
+        _fillQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, FillNextCard);
+    }
+
+    void FillNextCard()
+    {
+        _fillQueued = false;
+        if (_closed || Unfilled().FirstOrDefault() is not { Card: { } card } next) return;
+        card.Child = SettingsSectionView.Create(next.Section.Id);
+        if (!Unfilled().Any()) return;
+        _fillQueued = true;
+        Dispatcher.BeginInvoke(DispatcherPriority.Background, FillNextCard);
+    }
+
+    IEnumerable<(SettingsSectionViewModel Section, Border Card)> Unfilled() => _cards.Where(c => c.Section.IsShown && c.Card.Child == null);
+
+    /// <summary>Construit tout de suite les sections affichées qu'une recherche n'a pas encore remplies.</summary>
+    internal void FillShownSections()
+    {
+        foreach (var (section, card) in Unfilled().ToList()) card.Child = SettingsSectionView.Create(section.Id);
     }
 
     /// <summary>Une section choisie dans la liste : hors recherche elle remplace la précédente, pendant une recherche la page défile jusqu'à elle.</summary>
@@ -156,6 +157,8 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
     {
         var card = CardsPanel.Children.OfType<FrameworkElement>().FirstOrDefault(c => Equals(c.Tag, id));
         if (card is not { Visibility: Visibility.Visible }) return false;
+        FillShownSections();       // celles qui la précèdent la décalent
+        CardsPanel.UpdateLayout();
         var top = card.TransformToAncestor(CardsPanel).Transform(new Point()).Y;
         Scroller.ScrollToVerticalOffset(Math.Max(0, top - 8));
         return true;

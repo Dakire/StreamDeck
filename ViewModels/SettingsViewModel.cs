@@ -139,7 +139,13 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
 
     void RefreshShownSections()
     {
-        foreach (var section in Sections) section.IsShown = section.IsVisible && (IsSearching || section == _lastSection);
+        foreach (var section in Sections)
+        {
+            bool shown = section.IsVisible && (IsSearching || section == _lastSection);
+            // Lu à l'affichage seulement (relevé des processus, environ 80 ms à froid), une fois par recherche : la frappe ne doit pas l'attendre
+            if (shown && !section.IsShown && section.Id == "diagnostic" && (!IsSearching || DiagnosticText.Length == 0)) RefreshDiagnostic();
+            section.IsShown = shown;
+        }
     }
 
     /// <summary>true si la recherche ne trouve aucune section.</summary>
@@ -258,7 +264,6 @@ public sealed partial class SettingsViewModel : ObservableObject, IDisposable
         OnSettingsSearchChanged("");
         SelectedSection = Sections[0];
         Load();
-        RefreshDiagnostic();
         _doc.Changed += OnChanged;
         _displays.Changed += RefreshDevices;
     }

@@ -21,6 +21,7 @@ public class SettingsNavigationTests
         var vm = (SettingsViewModel)win.DataContext;
         vm.SettingsSearch = "e";
         Assert.All(vm.Sections.Where(s => s.Available), s => Assert.True(s.IsShown, s.Id));
+        win.FillShownSections();
         foreach (var card in vm.Integrations) card.IsExpanded = true;
         return win;
     }
@@ -62,6 +63,43 @@ public class SettingsNavigationTests
             }
             finally { win.Close(); }
         });
+    }
+
+    static string[] Built(SettingsWindow win) =>
+        ((Panel)win.FindName("CardsPanel")).Children.OfType<Border>().Where(c => c.Child != null).Select(c => (string)c.Tag).ToArray();
+
+    /// <summary>TODO 5.1 : l'ouverture ne construit que la section affichée ; les autres le sont à leur premier affichage et gardées, une recherche les remplit sans figer la frappe.</summary>
+    [Fact]
+    public void ASectionIsBuiltTheFirstTimeItIsShownAndKept()
+    {
+        _host.Reset();
+        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        try
+        {
+            var vm = (SettingsViewModel)_host.Run(() => win.DataContext);
+            _host.Run(() =>
+            {
+                Assert.Equal(new[] { "appearance" }, Built(win));
+                Assert.Equal("", vm.DiagnosticText);                                    // relevé des processus : seulement si on le regarde
+                var first = ((Panel)win.FindName("CardsPanel")).Children.OfType<Border>().First().Child;
+                win.ShowSection("diagnostic");
+                Assert.NotEqual("", vm.DiagnosticText);
+                win.ShowSection("appearance");
+                Assert.Equal(new[] { "appearance", "diagnostic" }, Built(win));
+                Assert.Same(first, ((Panel)win.FindName("CardsPanel")).Children.OfType<Border>().First().Child);
+                vm.SettingsSearch = "e";
+                Assert.Equal(2, Built(win).Length);                                     // la lettre tapée ne les attend pas
+                vm.SettingsSearch = "";
+            });
+            _host.Settle();
+            Assert.Equal(2, _host.Run(() => Built(win)).Length);                        // recherche effacée avant : rien à construire
+            _host.Run(() => vm.SettingsSearch = "sauvegarde");
+            _host.Settle();
+            Assert.Contains("backups", _host.Run(() => Built(win)));
+            _host.Run(() => { vm.SettingsSearch = "e"; Assert.True(win.ScrollToSection("about")); });
+            Assert.Equal(_host.Run(() => vm.Sections.Where(s => s.Available).Select(s => s.Id).ToArray()), _host.Run(() => Built(win)));
+        }
+        finally { _host.Run(win.Close); }
     }
 
     [Fact]

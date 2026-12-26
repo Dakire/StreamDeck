@@ -1,0 +1,25 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.TouchSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel>
+    <TextBlock Text="{l:Tr 'Toucher'}" Style="{StaticResource SectionTitle}"/>
+    <controls:SettingRow Symbol="SwipeRight24" Title="{l:Tr 'Balayer pour changer de page'}" Description="{l:Tr 'Vers la gauche : page suivante. Une page web garde son propre défilement : utilise alors les onglets.'}">
+      <ui:ToggleSwitch IsChecked="{Binding SwipePagesEnabled, Mode=TwoWay}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="ArrowMove24" Title="{l:Tr 'Déplacer un bouton par appui long'}" Description="{l:Tr 'Hors mode édition. Le bouton se soulève : glisse-le vers une case, un dossier, un onglet ou la corbeille. Relâché sans glisser, il s\'ouvre en modification.'}">
+      <ui:ToggleSwitch IsChecked="{Binding LiftDragEnabled, Mode=TwoWay}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="Timer24" Title="{l:Tr 'Durée de l\'appui long'}" Description="{l:Tr 'En millisecondes, de 300 à 1500'}" Visibility="{Binding LiftDragEnabled, Converter={StaticResource BoolVis}}">
+      <ui:NumberBox Value="{Binding LiftDelayMs, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="300" Maximum="1500" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Durée de l\'appui long qui soulève un bouton, en millisecondes'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="Globe24" Title="{l:Tr 'Pages web « Toucher pour activer »'}" Description="{l:Tr 'Redeviennent inactives après ce délai sans geste, en secondes (5 à 300). Les autres pages web réagissent dès le premier toucher.'}">
+      <ui:NumberBox Value="{Binding WebIdleSeconds, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="5" Maximum="300" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Délai sans geste avant qu\'une page web en mode toucher pour activer redevienne inactive, en secondes'}"/>
+    </controls:SettingRow>
+  </StackPanel>
+</local:SettingsSectionView>
