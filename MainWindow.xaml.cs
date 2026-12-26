@@ -90,10 +90,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         StateChanged += (_, _) => { _vm.NotifyWindowState(); _vm.SetActive(IsVisible && WindowState != WindowState.Minimized); BringInFront(); };
         ContentRendered += (_, _) => BringInFront();   // affiché sans activation : il s'ouvrirait derrière la fenêtre active
         IsVisibleChanged += (_, _) => _vm.SetActive(IsVisible && WindowState != WindowState.Minimized);
+        var session = services.GetRequiredService<SessionLock>();
+        void SessionChanged() => _vm.SetSessionLocked(session.IsLocked);
+        session.Changed += SessionChanged;
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Dialog)) OnDialogChanged(); };
         _vm.Announced += Announce;
         Closed += (_, _) =>
         {
+            session.Changed -= SessionChanged;
             _vm.StopWidgets();
             _vm.Dispose();
             if (_isEditing) { _isEditing = false; _editing = false; }

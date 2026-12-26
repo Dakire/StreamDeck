@@ -69,10 +69,9 @@ public partial class App : Application
         _services.GetRequiredService<RemoteService>().Start();
         _tray = new TrayIcon(_services.GetRequiredService<IApiShell>());
         _watchdog = new UiWatchdog(Dispatcher);
-        // Deck masqué ou réduit : une vérification par seconde au lieu de dix
-        void WatchVisibility() => _watchdog?.SetBackground(!MainWindow.IsVisible || MainWindow.WindowState == WindowState.Minimized);
-        MainWindow.IsVisibleChanged += (_, _) => WatchVisibility();
-        MainWindow.StateChanged += (_, _) => WatchVisibility();
+        // Deck que personne ne regarde (réduit, masqué, session verrouillée, sans téléphone) : une pause de l'interface ne gêne personne, la surveillance s'arrête
+        var deck = ((MainWindow)MainWindow).Deck;
+        deck.PropertyChanged += (_, a) => { if (a.PropertyName == nameof(ViewModels.MainViewModel.IsActive)) _watchdog?.SetBackground(!deck.IsActive); };
         if (!options.Simulate) _ = _services.GetRequiredService<UpdateService>().StartBackgroundCheck(every: UpdateService.RecheckPeriod);
         Dispatcher.BeginInvoke(ReportPreviousCrash, DispatcherPriority.ApplicationIdle);   // une fois par jour au plus, 20 s après le démarrage, désactivable
         // « StreamDak.exe --edit » ouvre aussi l'éditeur au lancement

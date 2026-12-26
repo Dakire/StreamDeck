@@ -84,7 +84,7 @@ public partial class MainViewModel
         WidgetTypes.IsWebAddress(def.Option(WidgetOptionKeys.Url), out var uri);   // adresse absente ou refusée : uri reste null, la tuile le dit
         var web = new WebWidgetViewModel
         {
-            Button = def, Edit = edit, AccessibleName = name, Source = uri, Suspended = MenuOpen || HasDialog,
+            Button = def, Edit = edit, AccessibleName = name, Source = uri, Suspended = WebSuspended,
             FrameKey = uri == null ? null : $"widget|{place.Profile}|{place.Page}|{string.Join('.', place.Path)}|{index}|{uri.AbsoluteUri}",
             ZoomPercent = def.OptionInt(WidgetOptionKeys.Zoom, WebZoom.Normal, WebZoom.Min, WebZoom.Max),
             IdleExit = ThemeOverrideKeys.WebIdle(_doc.Config),
@@ -144,10 +144,16 @@ public partial class MainViewModel
             if (!ReferenceEquals(w, except) && w.IsInteracting) w.EndInteraction();
     }
 
-    /// <summary>Le cadre d'une page web est une fenêtre Win32 : un menu ou une boîte de dialogue ouvert le masque (la page garde son état).</summary>
+    /// <summary>
+    /// Page web à masquer : sous un menu ou une boîte de dialogue, et quand personne ne voit le deck. Une fenêtre réduite reste « visible » pour WPF, donc pour la page :
+    /// sans cela ses animations continuent à plein régime. La page masquée garde son état, son et notifications compris ; le téléphone ne la montre pas.
+    /// </summary>
+    bool WebSuspended => MenuOpen || HasDialog || !OnScreen;
+
+    /// <summary>Applique <see cref="WebSuspended"/> aux pages affichées.</summary>
     void UpdateWebSuspension()
     {
-        bool suspended = MenuOpen || HasDialog;
+        bool suspended = WebSuspended;
         foreach (var w in Tiles.OfType<WebWidgetViewModel>()) w.Suspended = suspended;
     }
 

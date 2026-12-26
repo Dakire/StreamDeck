@@ -76,11 +76,7 @@ public partial class WebWidgetView : UserControl
         InitializeComponent();
         Loaded += OnLoaded;
         Unloaded += OnUnloaded;
-        _fieldTimer.Tick += async (_, _) =>
-        {
-            if (!IsVisible || Window.GetWindow(this) is not { WindowState: not WindowState.Minimized }) return;   // deck masqué ou réduit : rien à relever
-            SyncZoom(); await PollFocusedFieldAsync();
-        };
+        _fieldTimer.Tick += async (_, _) => { SyncZoom(); await PollFocusedFieldAsync(); };
         DataContextChanged += OnDataContextChanged;
     }
 
@@ -112,6 +108,7 @@ public partial class WebWidgetView : UserControl
 
     void OnViewModelChanged(object? sender, PropertyChangedEventArgs e)
     {
+        if (e.PropertyName == nameof(WebWidgetViewModel.ShowPage)) UpdateFieldTimer();
         // La saisie au clavier commence : le focus passe à la page (la fenêtre vient de devenir activable)
         if (e.PropertyName == nameof(WebWidgetViewModel.ZoomPercent) && Web != null && _vm != null) Web.ZoomFactor = _vm.ZoomPercent / 100.0;
         if (e.PropertyName == nameof(WebWidgetViewModel.IsInteracting) && _vm is { IsInteracting: true }) _lastGesture = Environment.TickCount64;
@@ -119,6 +116,12 @@ public partial class WebWidgetView : UserControl
         if (e.PropertyName == nameof(WebWidgetViewModel.IsTyping) && _vm is { IsTyping: true })
             Dispatcher.BeginInvoke(DispatcherPriority.Input, () => { if (Web?.CoreWebView2 != null) Web.Focus(); });
     }
+
+    /// <summary>Les relevés (champ de saisie, zoom) ne tournent que si la page est montrée : ni sous un menu, ni deck masqué ou session verrouillée.</summary>
+    void UpdateFieldTimer() => _fieldTimer.IsEnabled = _frame != null && _vm is { ShowPage: true };
+
+    /// <summary>true tant que les relevés de la page tournent (tests).</summary>
+    internal bool IsPolling => _fieldTimer.IsEnabled;
 
     /// <summary>Recharge la page ; si le cadre ne s'est pas ouvert ou si le processus du navigateur est mort, il est recréé (le recharger lèverait une exception).</summary>
     void ReloadFrame()
@@ -184,7 +187,7 @@ public partial class WebWidgetView : UserControl
         frame.Web.ZoomFactor = vm.ZoomPercent / 100.0;
         frame.Web.ZoomFactorChanged += OnZoomFactorChanged;
         _readyTicks = fresh ? 0 : FieldIdleTicks;
-        _fieldTimer.Start();
+        UpdateFieldTimer();
         if (!fresh) return;   // page déjà chargée : rien d'autre à faire
 
         try

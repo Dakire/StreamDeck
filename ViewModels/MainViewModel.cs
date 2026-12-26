@@ -195,7 +195,11 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _firstRun = startup.FirstRun;
     }
 
-    void OnIntegrationValues(IReadOnlyCollection<string> _) => QueueIntegrationRefresh();
+    void OnIntegrationValues(IReadOnlyCollection<string> keys)
+    {
+        // Deck au repos : seul un badge change encore quelque chose de visible (barre des tâches) ; le reste est relu au retour, sans réveiller l'interface
+        if (_active || keys.Any(k => k.StartsWith(NotifyId + ".", StringComparison.OrdinalIgnoreCase))) QueueIntegrationRefresh();
+    }
     void OnIntegrationState(StreamDak.Integrations.IIntegration _) => QueueIntegrationRefresh();
 
     void OnThemeChanged() { ApplyBackground(); TileFaceData.ClearCache(); Tiles.Clear(); _tileKeys.Clear(); Rebuild(); }
@@ -534,7 +538,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         {
             Button = button, Edit = new RelayCommand(OpenPageMenu), AccessibleName = Loc.F($"Page web {page.Name}"), Source = uri,
             FrameKey = uri == null ? null : $"page|{CurrentProfile.Name}|{page.Name}|{uri.AbsoluteUri}",
-            Suspended = MenuOpen || HasDialog,
+            Suspended = WebSuspended,
             MissingAddressMessage = Loc.T("Cette page web n'a pas d'adresse valide : mode édition › Page › Adresse de la page web"),
             Cell = 0, ColSpan = WholeGrid, RowSpan = WholeGrid,
             ZoomPercent = page.Zoom == 0 ? WebZoom.Normal : WebZoom.Clamp(page.Zoom),
@@ -836,25 +840,31 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         _ui.BeginInvoke(DispatcherPriority.Background, () =>
         {
             lock (_refreshGate) _integrationRefreshPending = false;
-            foreach (var t in Tiles.OfType<DeckTileViewModel>())
-                if (t.Button is { IsFolder: false } b && (LabelTemplate.ValueKeys(b.Label).Count > 0 || b.Actions.Any(a => _integrations.Find(a.Type) != null) || NotificationSource(b) != null
-                    || b.States?.Source != null))
-                    UpdateFace(t);
-            foreach (var agenda in Tiles.OfType<AgendaWidgetViewModel>()) RefreshAgenda(agenda);
-            foreach (var meter in Tiles.OfType<SystemMeterWidgetViewModel>()) RefreshSystem(meter);
-            // Badges des pages web : les onglets ne sont recréés que si un badge a réellement changé
-            if (CurrentProfile.Pages.Any(p => p.IsWeb) && TabBadgeSignature() != _tabBadges) BuildTabs();
-            UpdateTotalUnread();
+            if (_active) RefreshIntegrationTiles();   // deck masqué : les touches sont relues d'un coup au retour
+            UpdateTotalUnread();                      // pastille de la barre des tâches : visible même deck réduit
         });
+    }
+
+    /// <summary>Relit les touches, widgets et onglets qui montrent une valeur d'intégration.</summary>
+    void RefreshIntegrationTiles()
+    {
+        foreach (var t in Tiles.OfType<DeckTileViewModel>())
+            if (t.Button is { IsFolder: false } b && (LabelTemplate.ValueKeys(b.Label).Count > 0 || b.Actions.Any(a => _integrations.Find(a.Type) != null) || NotificationSource(b) != null
+                || b.States?.Source != null))
+                UpdateFace(t);
+        foreach (var agenda in Tiles.OfType<AgendaWidgetViewModel>()) RefreshAgenda(agenda);
+        foreach (var meter in Tiles.OfType<SystemMeterWidgetViewModel>()) RefreshSystem(meter);
+        // Badges des pages web : les onglets ne sont recréés que si un badge a réellement changé
+        if (CurrentProfile.Pages.Any(p => p.IsWeb) && TabBadgeSignature() != _tabBadges) BuildTabs();
     }
 
     bool IsLive(DeckTileViewModel t) =>
         t.Button is { } b && (LabelTemplate.HasClockTokens(b.Label) || _engine.Context.Countdowns.Remaining(b) != null);
 
-    /// <summary>L'horloge ne tourne que si une tuile visible l'utilise (ou qu'un minuteur est en cours).</summary>
+    /// <summary>L'horloge ne tourne que si une tuile visible l'utilise, ou qu'un minuteur est en cours : lancé par l'utilisateur, il sonne à l'heure même deck masqué.</summary>
     void UpdateLiveTimer()
     {
-        bool needed = _active && (_engine.Context.Countdowns.Any || Tiles.OfType<DeckTileViewModel>().Any(IsLive) || Tiles.OfType<ClockWidgetViewModel>().Any() || Tiles.OfType<AgendaWidgetViewModel>().Any());
+        bool needed = _engine.Context.Countdowns.Any || _active && (Tiles.OfType<DeckTileViewModel>().Any(IsLive) || Tiles.OfType<ClockWidgetViewModel>().Any() || Tiles.OfType<AgendaWidgetViewModel>().Any());
         if (needed && !_liveTimer.IsEnabled) _liveTimer.Start();
         else if (!needed) _liveTimer.Stop();
     }
@@ -863,6 +873,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     void RefreshLive()
     {
         _engine.Context.Countdowns.Tick();
+        if (!_active) { UpdateLiveTimer(); return; }   // deck masqué : le minuteur sonne, rien n'est redessiné
         var now = DateTime.Now;
         foreach (var clock in Tiles.OfType<ClockWidgetViewModel>()) clock.Update(now);
         var minute = DateTime.Now.ToString("yyyyMMddHHmm", CultureInfo.InvariantCulture);
@@ -888,7 +899,9 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
 
     void OnCountdownFinished(DeckButton button)
     {
-        SetStatus(Loc.F($"Minuteur terminé : {button.Label.Replace("{timer}", "").Trim()}"), error: false);
+        var message = Loc.F($"Minuteur terminé : {button.Label.Replace("{timer}", "").Trim()}");
+        SetStatus(message, error: false);
+        if (!OnScreen) _missedMessage = message;   // le bandeau s'efface seul : il est remontré au retour
         System.Media.SystemSounds.Asterisk.Play();
         foreach (var t in Tiles.OfType<DeckTileViewModel>().Where(t => ReferenceEquals(t.Button, button)))
         {
@@ -1019,52 +1032,6 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
     [RelayCommand] void ToggleFullscreen() { _shell.ToggleFullscreen(); IsFullscreen = _shell.IsFullscreen; }
     [RelayCommand] void CloseApp() => Application.Current.Shutdown();
     [RelayCommand] void ParentFolder() => FolderUp();
-
-    bool _active = true;
-    bool _visible = true, _watched;
-
-    /// <summary>true si les minuteries du deck tournent (fenêtre visible, ou téléphone qui la regarde) ; faux : réduit dans la barre des tâches ou masqué.</summary>
-    internal bool IsActive => _active;
-
-    /// <summary>true tant que la minuterie des horloges et minuteurs est en marche (tests).</summary>
-    internal bool LiveTimerRunning => _liveTimer.IsEnabled;
-
-    /// <summary>
-    /// Fenêtre réduite ou masquée : plus aucune minuterie ne tourne (horloges, minuteurs, suivi de l'application au premier plan),
-    /// donc plus de réveil du processeur pour un deck que personne ne voit. Au retour, tout est remis à jour d'un coup.
-    /// </summary>
-    public void SetActive(bool active)
-    {
-        _visible = active;
-        ApplyActivity();
-    }
-
-    /// <summary>Un téléphone regarde le deck (télécommande) : il reste à jour même réduit ou masqué sur le PC.</summary>
-    internal void SetWatched(bool watched)
-    {
-        _watched = watched;
-        ApplyActivity();
-    }
-
-    void ApplyActivity()
-    {
-        bool active = _visible || _watched;
-        if (_active == active) return;
-        _active = active;
-        _integrations.SetBackground(!active || _doc.Config.EconomyMode);
-        _live.SetPaused(!active);
-        if (active)
-        {
-            _appTimer.Start();
-            RefreshLive();            // l'heure, les minuteurs et l'agenda ont avancé pendant l'absence
-            PollForeground();
-        }
-        else
-        {
-            _appTimer.Stop();
-            _liveTimer.Stop();
-        }
-    }
 
     /// <summary>La fenêtre signale un changement de placement (plein écran / fenêtre) pour mettre à jour l'icône.</summary>
     public void NotifyWindowState() => IsFullscreen = _shell.IsFullscreen;
