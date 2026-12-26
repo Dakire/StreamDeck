@@ -1,7 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
-  <!-- Système Windows : charge processeur et mémoire, média en cours (SMTC). Cible Windows 10 2004 minimum pour l'API WinRT du média. -->
+  <!-- Système Windows : charge processeur et mémoire, média en cours (SMTC, lu par la plateforme Windows : ADR 0053). -->
+  <!-- Pas de version de Windows dans la cible : elle ajouterait Microsoft.Windows.SDK.NET.dll (55 Mo) à l'application. -->
   <PropertyGroup>
-    <TargetFramework>net10.0-windows10.0.19041.0</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>StreamDak.Integrations.WindowsSystem</AssemblyName>
@@ -9,6 +10,7 @@
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\StreamDak.Core.csproj" />
+    <ProjectReference Include="..\..\Platform\Windows\StreamDak.Platform.Windows.csproj" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Diagnostics.PerformanceCounter" Version="11.0.0" />

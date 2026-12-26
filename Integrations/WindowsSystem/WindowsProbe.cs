@@ -1,7 +1,7 @@
 using System;
 using System.Diagnostics;
 using System.Threading.Tasks;
-using Windows.Media.Control;
+using StreamDak.Platform.Windows;
 
 namespace StreamDak.Integrations.WindowsSystem;
 
@@ -10,7 +10,7 @@ sealed class WindowsProbe : ISystemProbe
 {
     readonly PerformanceCounter? _cpu;
     readonly PerformanceCounter? _availableMemory;
-    GlobalSystemMediaTransportControlsSessionManager? _sessions;
+    readonly NativeMediaSession _media = new();
 
     public WindowsProbe()
     {
@@ -44,34 +44,16 @@ sealed class WindowsProbe : ISystemProbe
         return (Math.Clamp(total - (long)_availableMemory.NextValue(), 0, total), total);
     }
 
-    async Task<GlobalSystemMediaTransportControlsSession?> CurrentAsync()
-    {
-        _sessions ??= await GlobalSystemMediaTransportControlsSessionManager.RequestAsync();
-        return _sessions.GetCurrentSession();
-    }
+    public async Task<MediaInfo?> GetMediaAsync() =>
+        await _media.ReadAsync() is { } media ? new MediaInfo(media.Title, media.Artist, Friendly(media.AppId), media.Playing) : null;
 
-    public async Task<MediaInfo?> GetMediaAsync()
+    public Task<bool> SendMediaAsync(string command) => command switch
     {
-        var session = await CurrentAsync();
-        if (session == null) return null;
-        var props = await session.TryGetMediaPropertiesAsync();
-        var status = session.GetPlaybackInfo()?.PlaybackStatus;
-        return new MediaInfo(props?.Title ?? "", props?.Artist ?? "", Friendly(session.SourceAppUserModelId),
-            status == GlobalSystemMediaTransportControlsSessionPlaybackStatus.Playing);
-    }
-
-    public async Task<bool> SendMediaAsync(string command)
-    {
-        var session = await CurrentAsync();
-        if (session == null) return false;
-        return command switch
-        {
-            "playpause" => await session.TryTogglePlayPauseAsync(),
-            "next" => await session.TrySkipNextAsync(),
-            "previous" => await session.TrySkipPreviousAsync(),
-            _ => false,
-        };
-    }
+        "playpause" => _media.SendAsync(NativeMediaCommand.PlayPause),
+        "next" => _media.SendAsync(NativeMediaCommand.Next),
+        "previous" => _media.SendAsync(NativeMediaCommand.Previous),
+        _ => Task.FromResult(false),
+    };
 
     // « Spotify.exe » → « Spotify » ; « Microsoft.ZuneMusic_8wekyb3d8bbwe!Microsoft.ZuneMusic » → « Microsoft.ZuneMusic »
     static string Friendly(string appId)
@@ -84,5 +66,6 @@ sealed class WindowsProbe : ISystemProbe
     {
         _cpu?.Dispose();
         _availableMemory?.Dispose();
+        _media.Dispose();
     }
 }
