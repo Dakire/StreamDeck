@@ -19,6 +19,9 @@ public sealed class WindowsPlatform : IKeyboardService, IAppLauncher, IWindowSer
     /// <summary>Vérificateur de signature Authenticode (mise à jour : l'installateur téléchargé).</summary>
     public static ISignatureVerifier CreateSignatureVerifier() => new AuthenticodeVerifier();
 
+    /// <summary>Logiciels présents et état du pare-feu, pour les paramètres (lecture seule).</summary>
+    public static IPcInspector CreatePcInspector() => new PcInspector();
+
     /// <summary>État de la batterie (widget Batterie), ou null si Windows ne le donne pas.</summary>
     public static BatteryState? ReadBattery() => NativePower.Read();
 
