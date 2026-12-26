@@ -57,6 +57,8 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 - Deck : touches dessinées par `TileFace` selon `TileKind` (corps teinté, pastille, variantes) ; seule la tuile change pendant une exécution.
 - Écran du deck : `MonitorDevice` (identifiant) prioritaire sur `Monitor` (index), résolu par `DisplayResolver` ; au premier lancement ou si l'écran a disparu,
   le deck propose le choix dans sa feuille de menu (`ScreenPrompt`, `MainViewModel.OfferScreenChoice`).
+- Projection WinRT réduite à la compilation (`installer/TrimWindowsProjection.targets`, ADR 0053) : seuls les types utilisés par WebView2 sont livrés. Une autre API WinRT
+  s'appelle comme `NativeMediaSession`, jamais par la projection.
 - Tests : `tests/StreamDak.Tests` (xUnit). `UiHarness` démarre une vraie application WPF sur un thread STA et rend les fenêtres hors écran
   (aucune fenêtre affichée, dossier de config temporaire) ; il capte aussi les erreurs de liaison de données. Définir `STREAMDAK_SHOTS` pour garder les PNG.
 
