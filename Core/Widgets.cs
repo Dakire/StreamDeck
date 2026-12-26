@@ -450,7 +450,7 @@ public static class SystemMeter
         culture ??= CultureInfo.CurrentCulture;
         if (!TryNumber(percent, out var p)) return null;
         p = Math.Clamp(p, 0, 100);
-        return new SystemReading(p, $"{p.ToString("0", culture)} %", "", p >= HighPercent);
+        return new SystemReading(p, Loc.F($"{p.ToString("0", culture)} %"), "", p >= HighPercent);
     }
 
     /// <summary>Mémoire : « 12,4 Go » en grand, « sur 31,9 Go · 39 % » dessous. Null si une valeur manque ou est incohérente (total nul).</summary>
@@ -459,7 +459,7 @@ public static class SystemMeter
         culture ??= CultureInfo.CurrentCulture;
         if (!TryNumber(usedGb, out var used) || !TryNumber(totalGb, out var total) || used < 0 || total <= 0) return null;
         var p = Math.Clamp(used * 100 / total, 0, 100);
-        return new SystemReading(p, $"{used.ToString("0.0", culture)} Go", Loc.F($"sur {total.ToString("0.0", culture)} Go · {p.ToString("0", culture)} %"), p >= HighPercent);
+        return new SystemReading(p, used.ToString("0.0", culture) + " " + Loc.T("Go"), Loc.F($"sur {total.ToString("0.0", culture)} Go · {p.ToString("0", culture)} %"), p >= HighPercent);
     }
 
     static bool TryNumber(string? text, out double value) =>

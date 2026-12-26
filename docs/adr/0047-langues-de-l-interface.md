@@ -17,10 +17,12 @@ Tous les textes (plus de 2 000) étaient écrits en français dans le code, le X
    Réglage dans Paramètres › Apparence.
 4. **Fixée au démarrage** : beaucoup de textes sont lus une seule fois (catalogue, sections, widgets). Un changement s'applique au lancement suivant.
 5. **Dates et nombres** : `Loc.Culture`, celle de Windows si elle est dans la langue de l'interface.
-6. **Restent en français** : le journal, le rapport de plantage et les commentaires du code. Les titres déjà enregistrés dans `config.json` appartiennent à l'utilisateur et ne changent pas.
+6. **Un mot français à deux sens** porte une précision jamais affichée : « Annuler » (Undo) et « Annuler##fermer » (Cancel).
+7. **Restent en français** : le journal, le rapport de plantage et les commentaires du code. Les titres déjà enregistrés dans `config.json` appartiennent à l'utilisateur et ne changent pas.
 
 ## Conséquences
 
 - `TranslationTests` refuse un texte sans traduction, un trou `{0}` inconnu, une traduction devenue inutile et un nouveau texte accentué hors de `Loc`.
 - Un texte affiché ne doit pas servir d'identité ni être comparé, sauf au même `Loc.T`.
+- Un mot reconnu dans une valeur enregistrée (« entrée:Focusrite ») reste reconnu en français dans toutes les langues ; sa traduction s'y ajoute.
 - Dans les tests, la langue est toujours le français, quelle que soit celle de la machine.

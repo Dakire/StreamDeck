@@ -38,7 +38,7 @@ public static class StartupLoader
                 ConfigStore.CopyBeforeNextWrite();
                 note = Loc.T(" Ton fichier n'est pas modifié : il sera copié avant tout enregistrement.");
             }
-            Log.Error(problem + " au démarrage", ex);
+            Log.Error("Configuration non chargée au démarrage", ex);
             // Mieux qu'un deck vide : la sauvegarde valide la plus récente
             foreach (var backup in ConfigStore.ListBackups())
             {

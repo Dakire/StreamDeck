@@ -44,7 +44,7 @@ public sealed class BatteryWidget : IWidget
         var detail = state.Charging ? Loc.T("En charge, sur secteur")
             : state.Remaining is { } left ? Loc.F($"Sur batterie · {WidgetFormat.Duration(left, context.Culture)} restantes") : Loc.T("Sur batterie");
         var level = state.Charging ? WidgetLevel.Good : percent <= DangerPercent ? WidgetLevel.Danger : percent <= WarnPercent ? WidgetLevel.Warning : WidgetLevel.Normal;
-        return Task.FromResult(new WidgetReading($"{percent} %", detail, percent, level));
+        return Task.FromResult(new WidgetReading(Loc.F($"{percent} %"), detail, percent, level));
     }
 }
 
@@ -107,7 +107,7 @@ public sealed class AudioDevicesWidget : IWidget
             try
             {
                 var s = _audio.ReadEndpoint(e.Id);
-                return $"{what} : {e.Name} · {(s.Muted ? Loc.T("coupé") : s.Percent + " %")}";
+                return $"{what} : {e.Name} · {(s.Muted ? Loc.T("coupé") : Loc.F($"{s.Percent} %"))}";
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { return Loc.F($"{what} : {e.Name}"); }
         }

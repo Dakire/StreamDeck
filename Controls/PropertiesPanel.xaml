@@ -337,7 +337,7 @@
         </Style>
       </Border.Style>
       <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <ui:Button Content="{l:Tr 'Annuler'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelButtonCommand}" MinHeight="36" MinWidth="120" Margin="0,0,10,0" CornerRadius="10"
+        <ui:Button Content="{l:Tr 'Annuler##fermer'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelButtonCommand}" MinHeight="36" MinWidth="120" Margin="0,0,10,0" CornerRadius="10"
                    AutomationProperties.Name="{l:Tr 'Annuler les modifications de cette case'}" ToolTip="{l:Tr 'Revenir à l\'état de la case à l\'ouverture (Échap)'}"/>
         <ui:Button Content="{l:Tr 'Enregistrer'}" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding SaveButtonCommand}" Appearance="Primary" MinHeight="36" MinWidth="140" CornerRadius="10"
                    AutomationProperties.Name="{l:Tr 'Enregistrer cette case'}" ToolTip="{l:Tr 'Valider et enregistrer (Entrée dans le titre)'}"/>

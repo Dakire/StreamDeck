@@ -400,7 +400,7 @@
                 <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="{l:Tr '3. Ajoute la page à l\'écran d\'accueil pour l\'ouvrir comme une application. Si elle redemande un code, recopie celui-ci :'}"/>
                 <TextBlock Text="{Binding CodeText}" FontFamily="Consolas, Segoe UI" FontSize="{StaticResource FontSizeDisplay}" Margin="0,8,0,0" AutomationProperties.Name="{Binding CodeText, StringFormat='Code {0}'}"/>
                 <TextBlock Text="{Binding RemainingText}" Style="{StaticResource SettingsHint}" TextWrapping="Wrap"/>
-                <ui:Button Content="{l:Tr 'Annuler'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelPairingCommand}" MinHeight="36" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr 'Annuler l\'association'}"/>
+                <ui:Button Content="{l:Tr 'Annuler##fermer'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelPairingCommand}" MinHeight="36" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr 'Annuler l\'association'}"/>
               </StackPanel>
             </Grid>
             </Border>
@@ -687,7 +687,7 @@
                     </ProgressBar.Style>
                   </ProgressBar>
                   <TextBlock Text="{Binding ProgressText}" Margin="0,6,0,8" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
-                  <ui:Button Content="{l:Tr 'Annuler'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelDownloadCommand}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Annuler le téléchargement'}"/>
+                  <ui:Button Content="{l:Tr 'Annuler##fermer'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelDownloadCommand}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Annuler le téléchargement'}"/>
                 </StackPanel>
                 <WrapPanel>
                   <WrapPanel.Style>
@@ -837,7 +837,7 @@
             </ItemsControl>
           </StackPanel>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,18,0,0">
-            <ui:Button Content="{l:Tr 'Annuler'}" Command="{Binding CancelCommand}" MinHeight="36" MinWidth="100" Padding="16,0" Margin="0,0,8,0"/>
+            <ui:Button Content="{l:Tr 'Annuler##fermer'}" Command="{Binding CancelCommand}" MinHeight="36" MinWidth="100" Padding="16,0" Margin="0,0,8,0"/>
             <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinHeight="36" MinWidth="100" Padding="16,0">
               <ui:Button.Style>
                 <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">

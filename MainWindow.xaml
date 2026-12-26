@@ -837,7 +837,7 @@
           <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeBody}" Margin="2,6,0,0"
                      AutomationProperties.LiveSetting="Assertive" Visibility="{Binding HasError, Converter={StaticResource BoolVis}}"/>
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
-            <ui:Button Content="{l:Tr 'Annuler'}" Command="{Binding CancelCommand}" MinHeight="52" MinWidth="120" Padding="24,0" Margin="0,0,10,0"
+            <ui:Button Content="{l:Tr 'Annuler##fermer'}" Command="{Binding CancelCommand}" MinHeight="52" MinWidth="120" Padding="24,0" Margin="0,0,10,0"
                        Visibility="{Binding ShowCancel, Converter={StaticResource BoolVis}}"/>
             <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Appearance="Primary" MinHeight="52" MinWidth="120" Padding="24,0"/>
           </StackPanel>

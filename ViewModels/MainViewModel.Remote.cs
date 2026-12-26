@@ -92,7 +92,7 @@ public partial class MainViewModel
         };
     }
 
-    static string LevelText(LevelWidgetViewModel level) => level.IsMuted ? Loc.T("Muet") : $"{level.Level} %";
+    static string LevelText(LevelWidgetViewModel level) => level.IsMuted ? Loc.T("Muet") : Loc.F($"{level.Level} %");
 
     static double? Share(double? percent) => percent is { } p && double.IsFinite(p) ? Math.Round(Math.Clamp(p / 100, 0, 1), 2) : null;
 

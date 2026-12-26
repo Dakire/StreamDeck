@@ -76,8 +76,16 @@ public static class Loc
         return JsonSerializer.Deserialize<Dictionary<string, string>>(stream)!;
     }
 
+    /// <summary>Sépare un texte d'une précision jamais affichée, pour un mot français à deux sens : « Annuler##fermer » (Cancel) et « Annuler » (Undo).</summary>
+    const string Sense = "##";
+
     /// <summary>Texte dans la langue en cours (le texte français lui-même s'il n'est pas traduit).</summary>
-    public static string T(string text) => _texts != null && _texts.TryGetValue(text, out var translated) ? translated : text;
+    public static string T(string text)
+    {
+        if (_texts != null && _texts.TryGetValue(text, out var translated)) return translated;
+        var sense = text.IndexOf(Sense, StringComparison.Ordinal);
+        return sense < 0 ? text : text[..sense];
+    }
 
     /// <summary>Texte à trous : <c>Loc.F($"Page {n}")</c>, avec la clé « Page {0} ». La traduction peut changer l'ordre des trous ou en omettre.</summary>
     public static string F(FormattableString text) => string.Format(CultureInfo.CurrentCulture, T(text.Format), text.GetArguments());

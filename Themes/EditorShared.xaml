@@ -8,12 +8,12 @@
 
     <!-- ===== Propriétés : étape d'un bouton ===== -->
     <DataTemplate DataType="{x:Type vm:IssueViewModel}">
-      <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
-        <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="16" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource DeckText}"/>
-        <TextBlock FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" MaxWidth="290" Foreground="{DynamicResource DeckText}">
+      <DockPanel Margin="0,6,0,0">
+        <ui:SymbolIcon DockPanel.Dock="Left" Symbol="{Binding Symbol}" FontSize="16" VerticalAlignment="Top" Margin="0,2,8,0" Foreground="{DynamicResource DeckText}"/>
+        <TextBlock FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" MaxWidth="290" HorizontalAlignment="Left" Foreground="{DynamicResource DeckText}">
           <Run Text="{Binding Prefix, Mode=OneWay}" FontWeight="Bold"/><Run Text="{Binding Message, Mode=OneWay}"/>
         </TextBlock>
-      </StackPanel>
+      </DockPanel>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ActionStepViewModel}">

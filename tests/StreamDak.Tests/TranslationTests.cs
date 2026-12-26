@@ -143,6 +143,26 @@ public partial class TranslationTests
     }
 
     [Fact]
+    public void AWordWithTwoMeaningsHasOneTranslationEachAndShowsNoHintInFrench()
+    {
+        var english = Loc.Load("en");
+        Assert.Equal(("Undo", "Cancel"), (english["Annuler"], english["Annuler##fermer"]));
+        if (Loc.Current == Loc.Source) Assert.Equal("Annuler", Loc.T("Annuler##fermer"));
+        Assert.DoesNotContain(english.Values, v => v.Contains("##", StringComparison.Ordinal));
+    }
+
+    /// <summary>Un mot enregistré dans la configuration (« entrée:Focusrite ») se comprend dans toutes les langues : il doit exister aussi hors de <c>Loc.T</c>.</summary>
+    [Fact]
+    public void AudioDirectionsSavedInFrenchAreReadInEveryLanguage()
+    {
+        var file = CSharpSyntaxTree.ParseText(File.ReadAllText(Path.Combine(Root(), "Core", "Actions", "AudioDeviceQuery.cs"))).GetRoot();
+        var fixedWords = file.DescendantNodes().OfType<LiteralExpressionSyntax>()
+            .Where(l => l.IsKind(SyntaxKind.StringLiteralExpression) && l.Parent?.Parent?.Parent is not InvocationExpressionSyntax).Select(l => l.Token.ValueText).ToList();
+        Assert.Contains("entrée", fixedWords);
+        Assert.Contains("sortie", fixedWords);
+    }
+
+    [Fact]
     public void ThePhonePageHasNoTokenLeft()
     {
         foreach (var path in new[] { "/", "/aide", "/app.js", "/manifest.webmanifest" })

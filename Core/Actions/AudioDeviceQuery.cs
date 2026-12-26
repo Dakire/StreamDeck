@@ -12,10 +12,11 @@ namespace StreamDak.Actions;
 /// </summary>
 public sealed record AudioDeviceQuery(AudioFlow? Flow, string Text)
 {
+    // Les mots français restent reconnus dans toutes les langues : ils sont enregistrés dans la configuration
     static readonly (string Prefix, AudioFlow Flow)[] Prefixes =
     {
-        ("capture", AudioFlow.Capture), ("entree", AudioFlow.Capture), (Loc.T("entrée"), AudioFlow.Capture), ("micro", AudioFlow.Capture), ("in", AudioFlow.Capture),
-        ("render", AudioFlow.Render), (Loc.T("sortie"), AudioFlow.Render), ("lecture", AudioFlow.Render), ("out", AudioFlow.Render),
+        ("capture", AudioFlow.Capture), ("entree", AudioFlow.Capture), ("entrée", AudioFlow.Capture), (Loc.T("entrée"), AudioFlow.Capture), ("micro", AudioFlow.Capture), ("in", AudioFlow.Capture),
+        ("render", AudioFlow.Render), ("sortie", AudioFlow.Render), (Loc.T("sortie"), AudioFlow.Render), ("lecture", AudioFlow.Render), ("out", AudioFlow.Render),
     };
 
     /// <summary>Découpe « sens:nom » (le sens est facultatif) ; lève <see cref="ArgumentException"/> si le nom est vide.</summary>

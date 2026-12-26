@@ -60,7 +60,7 @@ public sealed partial class DiskWidget : IWidget
         if (_space(drive) is not { Total: > 0 } space) throw new InvalidOperationException(Loc.F($"Le lecteur {drive} est introuvable ou n'est pas prêt"));
         double percent = Math.Clamp((space.Total - space.Free) * 100.0 / space.Total, 0, 100);
         var level = percent >= DangerPercent ? WidgetLevel.Danger : percent >= WarnPercent ? WidgetLevel.Warning : WidgetLevel.Normal;
-        return Task.FromResult(new WidgetReading($"{percent.ToString("0", context.Culture)} %",
+        return Task.FromResult(new WidgetReading(Loc.F($"{percent.ToString("0", context.Culture)} %"),
             Loc.F($"{drive} · {WidgetFormat.Bytes(space.Free, context.Culture)} libres sur {WidgetFormat.Bytes(space.Total, context.Culture)}"), percent, level));
     }
 }

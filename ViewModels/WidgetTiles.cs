@@ -172,7 +172,7 @@ public sealed partial class WebWidgetViewModel : WidgetTileViewModel
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ZoomText))] int _zoomPercent = WebZoom.Normal;
 
     /// <summary>Zoom affiché entre les boutons − et + (« 125 % »).</summary>
-    public string ZoomText => $"{ZoomPercent} %";
+    public string ZoomText => Loc.F($"{ZoomPercent} %");
 
     /// <summary>Appelé quand l'utilisateur change le zoom (boutons ou pincement) : le deck l'enregistre (renseigné par le deck).</summary>
     public Action<int>? ZoomChanged { get; set; }

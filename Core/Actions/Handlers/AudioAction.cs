@@ -29,7 +29,7 @@ public sealed class AudioAction : BackgroundMessageActionHandler
                 if (!int.TryParse(action.Args, NumberStyles.Integer, CultureInfo.InvariantCulture, out var level) || level is < 0 or > 100)
                     throw new ArgumentException(Loc.T("Le volume doit être un nombre entre 0 et 100"));
                 audio.SetVolume(AudioDevice.Output, level);
-                return $"Volume {level} %";
+                return Loc.F($"Volume {level} %");
             default:
                 throw new ArgumentException(Loc.F($"Commande audio inconnue : « {action.Value} »"));
         }
