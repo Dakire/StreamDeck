@@ -148,7 +148,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         _windows = windows;
         _profile = _doc.ActiveProfile.Name;
         _integrations = integrations;
-        Catalog = new CatalogViewModel(_doc, a => integrations.CatalogStatus(a.Actions)) { Choose = a => AddCatalogAction(a) };
+        Catalog = new CatalogViewModel(_doc, a => integrations.CatalogStatus(a.Actions), IsInactiveCategory) { Choose = a => AddCatalogAction(a) };
         Properties = new PropertiesViewModel(_doc, this, shell, platform.Windows, integrations, platform.Audio);
 
         _doc.Changed += OnDocumentChanged;
@@ -719,6 +719,13 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     }
 
     // ---------- catalogue ----------
+
+    /// <summary>true pour la catégorie d'une intégration (ou de plusieurs) dont aucune n'est activée.</summary>
+    bool IsInactiveCategory(string category)
+    {
+        var owners = _integrations.Integrations.Where(i => i.Category == category).ToList();
+        return owners.Count > 0 && !owners.Any(i => _integrations.IsEnabled(i.Id));
+    }
 
     /// <summary>Ajoute une action du catalogue dans la case visée, sinon sélectionnée, sinon la première libre.</summary>
     public void AddCatalogAction(CatalogAction action, int? targetIndex = null)

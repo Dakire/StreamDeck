@@ -61,7 +61,11 @@
             <TextBlock Text="{Binding CountText}" FontSize="{StaticResource FontSizeCaption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
           </StackPanel>
         </Expander.Header>
-        <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
+          <!-- Intégrations non activées : une rubrique par intégration, en retrait -->
+          <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" Margin="8,0,0,0"/>
+        </StackPanel>
       </Expander>
     </DataTemplate>
   </UserControl.Resources>
