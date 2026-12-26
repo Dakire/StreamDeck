@@ -1,3 +1,4 @@
+using Microsoft.Extensions.DependencyInjection;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -173,6 +174,32 @@ public class SettingsNavigationTests
             try { Assert.All(((SettingsViewModel)win.DataContext).ThemeEditor.Preview, f => Assert.False(f.IsDisabled)); }
             finally { win.Close(); }
         });
+    }
+
+    [Theory]
+    [InlineData("dark")]
+    [InlineData("tixia")]
+    public void TheDeckPreviewStaysBesideTheSettingsWhenTheWindowIsWideAndFollowsTheDeck(string theme)
+    {
+        _host.Reset();
+        _host.SetTheme(theme);
+        var win = _host.Run(() => new SettingsWindow(_host.Services));
+        try
+        {
+            var vm = (SettingsViewModel)_host.Run(() => win.DataContext);
+            _host.Render(win, $"parametres-apercu-etroit-{theme}", 1000, 860);
+            Assert.False(vm.ShowSidePreview);                       // trop étroit : l'aperçu reste dans la section Apparence
+            _host.Render(win, $"parametres-apercu-{theme}", 1160, 860);
+            Assert.True(vm.ShowSidePreview);
+            _host.Run(() =>
+            {
+                Assert.Equal(6, vm.ThemeEditor.DeckPreview.Count);
+                var first = _host.Services.GetRequiredService<StreamDak.DeckDocument>().Config.Profiles[0].Pages[0].Buttons.First(b => !b.Blank && b.Widget == null);
+                Assert.Equal(first.Label, vm.ThemeEditor.DeckPreview[0].Label);    // les vraies touches, pas des exemples
+            });
+            Assert.Empty(BindingProblems());
+        }
+        finally { _host.Run(win.Close); }
     }
 
     [Theory]

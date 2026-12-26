@@ -32,10 +32,14 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
             Width = Math.Min(size.Width, SystemParameters.WorkArea.Width);
             Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
         }
+        ((FrameworkElement)Content).SizeChanged += (_, e) => _vm.ShowSidePreview = e.NewSize.Width >= SidePreviewMinWidth;
         Closing += (_, _) => { if (WindowState == WindowState.Normal) _vm.RememberWindowSize(ActualWidth, ActualHeight); };
         Activated += (_, _) => _vm.OnWindowActivated();
         Closed += (_, _) => OnClosed();
     }
+
+    /// <summary>Largeur à partir de laquelle l'aperçu du deck tient à côté des réglages.</summary>
+    const double SidePreviewMinWidth = 1100;
 
     /// <summary>
     /// Libération à la fermeture, une seule fois, chronométrée étape par étape : une ligne dans le journal, en avertissement au-delà de 100 ms

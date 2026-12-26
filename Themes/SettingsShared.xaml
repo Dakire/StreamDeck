@@ -11,12 +11,14 @@
     <Setter Property="Background" Value="{DynamicResource DeckCard}"/>
     <Setter Property="BorderBrush" Value="{DynamicResource DeckEdge}"/>
     <Setter Property="BorderThickness" Value="1"/>
-    <Setter Property="CornerRadius" Value="10"/>
-    <Setter Property="Padding" Value="16,14"/>
-    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="CornerRadius" Value="18"/>
+    <Setter Property="Padding" Value="20,16"/>
+    <Setter Property="Margin" Value="0,0,0,6"/>
   </Style>
   <Style x:Key="SectionTitle" TargetType="TextBlock" BasedOn="{StaticResource TextDisplay}">
-    <Setter Property="Margin" Value="0,0,0,12"/>
+    <Setter Property="FontSize" Value="{StaticResource FontSizePage}"/>
+    <Setter Property="FontWeight" Value="Bold"/>
+    <Setter Property="Margin" Value="0,0,0,16"/>
     <Setter Property="AutomationProperties.HeadingLevel" Value="Level1"/>
   </Style>
   <Style x:Key="SectionIntro" TargetType="TextBlock" BasedOn="{StaticResource TextBody}">
@@ -31,7 +33,7 @@
   <Style x:Key="RowButton" TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
     <Setter Property="MinHeight" Value="36"/>
     <Setter Property="MinWidth" Value="120"/>
-    <Setter Property="CornerRadius" Value="8"/>
+    <Setter Property="CornerRadius" Value="18"/>
     <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
   </Style>
   <Style TargetType="Expander" BasedOn="{StaticResource {x:Type Expander}}">
@@ -40,17 +42,17 @@
   </Style>
   <!-- Ligne de réglage : icône, titre et explication, commande à droite -->
   <Style TargetType="controls:SettingRow">
-    <Setter Property="Margin" Value="0,0,0,4"/>
+    <Setter Property="Margin" Value="0,0,0,6"/>
     <Setter Property="Template">
       <Setter.Value>
         <ControlTemplate TargetType="controls:SettingRow">
-          <Border x:Name="Body" Background="{DynamicResource DeckCard}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1" CornerRadius="10" MinHeight="60" Padding="16,9,14,9">
+          <Border x:Name="Body" Background="{DynamicResource DeckCard}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1" CornerRadius="18" MinHeight="64" Padding="20,10,18,10">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="Auto"/><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
               <Grid.RowDefinitions><RowDefinition Height="Auto"/><RowDefinition Height="Auto"/></Grid.RowDefinitions>
               <ui:SymbolIcon x:Name="Glyph" Symbol="{TemplateBinding Symbol}" FontSize="20" Width="20" Margin="0,0,16,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
               <StackPanel x:Name="Words" Grid.Column="1" VerticalAlignment="Center" Margin="0,0,20,0">
-                <TextBlock Text="{TemplateBinding Title}" FontSize="{StaticResource FontSizeSubtitle}" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"/>
+                <TextBlock Text="{TemplateBinding Title}" FontSize="{StaticResource FontSizeSubtitle}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"/>
                 <TextBlock x:Name="Help" Text="{TemplateBinding Description}" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource DeckDim}" TextWrapping="Wrap" Margin="0,2,0,0"/>
               </StackPanel>
               <ContentPresenter x:Name="Control" Grid.Column="2" VerticalAlignment="Center"/>

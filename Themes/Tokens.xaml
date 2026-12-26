@@ -22,12 +22,13 @@
   <Thickness x:Key="PadMd">12</Thickness>
   <Thickness x:Key="PadLg">16</Thickness>
 
-  <!-- Typographie (AUDIT-3 3.1) : Segoe UI Variable, repli Segoe UI. Six tailles nommées, les seules permises pour du texte dans le XAML :
-       affichage 22 (titre d'un dialogue du deck), titre 16 (en-tête de panneau), sous-titre 14 (section, message), corps 13, légende 12, petit 11.
+  <!-- Typographie (AUDIT-3 3.1) : Segoe UI Variable, repli Segoe UI. Sept tailles nommées, les seules permises pour du texte dans le XAML :
+       page 30 (titre d'une section des paramètres), affichage 22 (titre d'un dialogue du deck), titre 16 (en-tête de panneau), sous-titre 14 (section, message), corps 13, légende 12, petit 11.
        Hors échelle : les tailles calculées depuis la taille des cases (LayoutMetrics), les icônes (SymbolIcon, emoji) et les chiffres des widgets,
        mis à l'échelle par leur Viewbox. DesignSystemTests refuse toute autre taille en dur sur un TextBlock. -->
   <FontFamily x:Key="FontText">Segoe UI Variable Text, Segoe UI</FontFamily>
   <FontFamily x:Key="FontDisplay">Segoe UI Variable Display, Segoe UI</FontFamily>
+  <sys:Double x:Key="FontSizePage">30</sys:Double>
   <sys:Double x:Key="FontSizeDisplay">22</sys:Double>
   <sys:Double x:Key="FontSizeTitle">16</sys:Double>
   <sys:Double x:Key="FontSizeSubtitle">14</sys:Double>

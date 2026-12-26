@@ -15,20 +15,23 @@
       <ItemsControl.ItemTemplate>
         <DataTemplate DataType="{x:Type vm:ThemeCardViewModel}">
           <!-- Carte de thème : aperçu (fond, surface, accent, texte) ; la carte choisie porte un liseré d'accent et une coche -->
-          <Button Command="{Binding Command}" Width="124" Height="84" Padding="0" Margin="0,0,8,8" AutomationProperties.Name="{Binding Label}"
+          <Button Command="{Binding Command}" Width="140" Height="96" Padding="0" Margin="0,0,10,10" AutomationProperties.Name="{Binding Label}"
                   BorderThickness="2" Background="{Binding Window}">
             <Button.Style>
               <Style TargetType="Button" BasedOn="{StaticResource {x:Type Button}}">
                 <Setter Property="BorderBrush" Value="{DynamicResource DeckLine}"/>
-                <Setter Property="Border.CornerRadius" Value="10"/>
+                <Setter Property="Border.CornerRadius" Value="18"/>
                 <Style.Triggers><DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource DeckAccent}"/></DataTrigger></Style.Triggers>
               </Style>
             </Button.Style>
-            <Grid Width="118" Height="78">
-              <Border Background="{Binding Surface}" CornerRadius="6" Margin="8,8,8,30"/>
-              <Border Background="{Binding Accent}" CornerRadius="6" Width="34" Height="12" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="16,16,0,0"/>
-              <TextBlock Text="{Binding Label}" Foreground="{Binding Text}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeCaption}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="10,0,0,8"/>
-              <ui:SymbolIcon Symbol="Checkmark24" Foreground="{Binding Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,8,8"
+            <Grid Width="134" Height="90">
+              <StackPanel Orientation="Horizontal" HorizontalAlignment="Left" VerticalAlignment="Top" Margin="12,12,0,0">
+                <Border Background="{Binding Accent}" CornerRadius="8" Width="26" Height="26" Margin="0,0,6,0"/>
+                <Border Background="{Binding Surface}" CornerRadius="8" Width="26" Height="26" Margin="0,0,6,0"/>
+                <Border Background="{Binding Text}" CornerRadius="8" Width="26" Height="26"/>
+              </StackPanel>
+              <TextBlock Text="{Binding Label}" Foreground="{Binding Text}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeCaption}" VerticalAlignment="Bottom" HorizontalAlignment="Left" Margin="13,0,0,11"/>
+              <ui:SymbolIcon Symbol="Checkmark24" Foreground="{Binding Accent}" HorizontalAlignment="Right" VerticalAlignment="Bottom" Margin="0,0,10,9"
                              Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}"/>
             </Grid>
           </Button>
@@ -36,6 +39,13 @@
       </ItemsControl.ItemTemplate>
     </ItemsControl>
 
+    <StackPanel>
+      <StackPanel.Style>
+        <!-- Fenêtre large : l'aperçu est déjà à droite, avec les vraies touches -->
+        <Style TargetType="StackPanel">
+          <Style.Triggers><DataTrigger Binding="{Binding ShowSidePreview}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+        </Style>
+      </StackPanel.Style>
     <TextBlock Text="{l:Tr 'Aperçu en direct'}" Style="{StaticResource GroupTitle}" Margin="0,10,0,10"/>
     <Border Background="{DynamicResource DeckWindow}" CornerRadius="10" Padding="8">
       <ItemsControl ItemsSource="{Binding ThemeEditor.Preview}" Focusable="False" IsHitTestVisible="False">
@@ -50,6 +60,7 @@
         </ItemsControl.ItemTemplate>
       </ItemsControl>
     </Border>
+    </StackPanel>
     <Border Background="{DynamicResource DeckStatusBg}" BorderBrush="{DynamicResource DeckStatusLine}" BorderThickness="1" CornerRadius="8" Padding="12,8" Margin="0,8,0,0"
             Visibility="{Binding ThemeEditor.HasWarnings, Converter={StaticResource BoolVis}}" AutomationProperties.LiveSetting="Polite">
       <StackPanel>
