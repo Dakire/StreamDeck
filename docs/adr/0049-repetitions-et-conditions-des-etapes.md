@@ -1,6 +1,6 @@
 # 0049 — Répétitions et conditions des étapes
 
-- **Statut** : acceptée (clés facultatives validées par l'utilisateur pour la 2.2.0 ; TODO 9.1). L'interface de réglage vient dans un second temps.
+- **Statut** : acceptée (clés facultatives validées par l'utilisateur pour la 2.2.0 ; TODO 9.1).
 - **Date** : 26 décembre 2026.
 
 ## Contexte
@@ -35,6 +35,13 @@ Trois clés facultatives sur une étape, omises quand elles valent leur défaut 
   l'étape échoue avec un message. `ConfigNormalizer` garde une condition inconnue : la retirer rendrait l'étape inconditionnelle.
 - Le moteur borne lui-même les répétitions : l'API locale lui passe des étapes qui n'ont pas été normalisées.
 - Une étape à risque le reste, avec ou sans condition : le compte affiché à l'import ne change pas.
+
+- **Réglage** : bloc « Options de l'étape » de l'inspecteur, replié tant que rien n'est réglé. Changer pour un type jamais répété retire la répétition ; une condition écrite
+  par une version plus récente est montrée et gardée. Les étapes de l'état B d'une bascule ne s'éditent toujours que dans `config.json`.
+- **Aucune condition remplie** : ni coche ni « action réussie », un message sobre ; une bascule sans source garde son état.
+- **Arrêter une macro** (plusieurs étapes, ou une étape répétée) : un nouvel appui sur sa touche l'annule, une fois le carré « arrêt » affiché dans l'anneau, soit après une seconde
+  sans appui. Tout appui plus tôt est ignoré et repousse ce délai : un double appui n'arrête jamais rien. Une action simple garde son comportement (second appui ignoré). Même règle pour
+  le raccourci global et le téléphone, qui n'envoie qu'un appui ordinaire (ADR 0045). L'API locale n'est pas concernée.
 
 ## Écarté
 
