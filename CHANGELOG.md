@@ -2,7 +2,7 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les dates sont au format AAAA-MM-JJ.
 
-## [Non publié]
+## [2.3.0] — 2026-12-26
 
 ### Modifié
 - **Nouvelle interface** : touches en couleur pleine avec une grande icône, dock flottant au centre, menus clairs, couleurs plus chaudes. Tes boutons, tes couleurs et les quatre thèmes sont conservés.
