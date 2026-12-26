@@ -205,18 +205,24 @@ public class WebInputModeFrameTests
                 return new POINT { X = (int)p.X, Y = (int)p.Y };
             });
 
+            void UnderThePointIsTheDeck()
+            {
+                var under = WindowFromPoint(center);
+                Assert.True(deck == under, $"point {center.X},{center.Y} : {WpfHost.DescribeWindow(under)} au lieu de {WpfHost.DescribeWindow(deck)}");
+            }
+
             Assert.False(_host.Run(() => web.IsEnabled));                   // le cadre ne reçoit plus rien…
-            Assert.Equal(deck, WindowFromPoint(center));                    // …le pointeur au-dessus de la page appartient au deck
+            UnderThePointIsTheDeck();                    // …le pointeur au-dessus de la page appartient au deck
             await Task.Delay(1500);
             Assert.Equal(0, typingRequests);                                // le champ « autofocus » de la page ne vole pas le clavier
 
             _host.Run(() => vm.InteractCommand.Execute(null));
             Assert.True(_host.Run(() => web.IsEnabled));
-            Assert.Equal(deck, WindowFromPoint(center));                    // en interaction aussi : le deck reçoit le doigt et le transmet à la page
+            UnderThePointIsTheDeck();                    // en interaction aussi : le deck reçoit le doigt et le transmet à la page
 
             _host.Run(() => vm.EndInteraction());
             Assert.False(_host.Run(() => web.IsEnabled));
-            Assert.Equal(deck, WindowFromPoint(center));
+            UnderThePointIsTheDeck();
         }
         finally { _host.Run(() => window.Close()); }
     }

@@ -116,7 +116,8 @@ public class WebTouchTests
                 return (new POINT { X = (int)c.X, Y = (int)c.Y }, new WindowInteropHelper(window).Handle);
             });
             // Le point sous le doigt appartient à la fenêtre du deck : Windows lui envoie le WM_POINTER, que le deck retire du traitement par défaut (aucune souris synthétique)
-            Assert.Equal(top, WindowFromPoint(center));
+            var under = WindowFromPoint(center);
+            Assert.True(top == under, $"point {center.X},{center.Y} : {WpfHost.DescribeWindow(under)} au lieu de {WpfHost.DescribeWindow(top)}");
         }
         finally { _host.Run(window.Close); listener.Close(); }
     }

@@ -59,12 +59,13 @@ public sealed class WebRemotePageTests : IAsyncLifetime
             _web = new WebView2();
             _window = new Window { Left = -30000, Top = -30000, Width = 420, Height = 800, ShowInTaskbar = false, ShowActivated = false, Content = _web };
             _window.Show();
-            // Fenêtre hors écran : sans ce réglage, Chromium peut la juger recouverte et déclarer la page masquée
+            // Fenêtre hors écran : sans ce réglage, Chromium peut la juger recouverte et déclarer la page masquée.
             var options = new CoreWebView2EnvironmentOptions("--disable-features=CalculateNativeWinOcclusion");
             await _web.EnsureCoreWebView2Async(await CoreWebView2Environment.CreateAsync(null, _profile, options));
             // L'autorité de StreamDak n'est pas installée dans ce navigateur : accepté pour l'adresse de bouclage du test, comme l'utilisateur sur son téléphone
             _web.CoreWebView2.ServerCertificateErrorDetected += (_, e) =>
                 e.Action = new Uri(e.RequestUri).IsLoopback ? CoreWebView2ServerCertificateErrorAction.AlwaysAllow : CoreWebView2ServerCertificateErrorAction.Cancel;
+            _web.CoreWebView2.NavigationCompleted += (_, e) => _navigation = $"{e.IsSuccess}, {e.WebErrorStatus}, HTTP {e.HttpStatusCode}";
             return true;
         });
     }
@@ -94,7 +95,20 @@ public sealed class WebRemotePageTests : IAsyncLifetime
         }
     }
 
-    Task Shows(string script, string expected) => Eventually(async () => await Eval(script) == expected, $"« {expected} » attendu pour {script}");
+    async Task Shows(string script, string expected)
+    {
+        var end = DateTime.UtcNow + Limit;
+        while (await Eval(script) != expected)
+        {
+            if (DateTime.UtcNow > end)
+                Assert.Fail($"« {expected} » attendu pour {script} ; page : " + await Eval(PageState) + $" ; navigation : {_navigation}");
+            await Task.Delay(30);
+        }
+    }
+
+    /// <summary>Ce que montre la page, pour comprendre un échec vu seulement en CI.</summary>
+    const string PageState = "location.href.split('#')[0] + ' | ' + document.readyState + ' | ' + document.visibilityState + ' | ' + (document.getElementById('message')?.textContent ?? 'sans message') + ' | ' + document.body.innerText.slice(0, 200)";
+    string _navigation = "aucune";
 
     const string Label = "document.querySelector('#grille .titre')?.textContent ?? ''";
     const string Message = "document.getElementById('message').textContent";
@@ -107,7 +121,15 @@ public sealed class WebRemotePageTests : IAsyncLifetime
     async Task OpenPairedAsync()
     {
         var address = $"https://127.0.0.1:{_server.Port}/#{_access.StartPairing()}";
-        _host.Run(() => _web.CoreWebView2.Navigate(address));
+        // Chromium abandonne parfois la première négociation TLS (ERR_SSL_PROTOCOL_ERROR, environ une fois sur 75, avec un certificat accepté à l'essai suivant) :
+        // la page n'a alors jamais été chargée, on la rouvre comme l'utilisateur. Une page chargée mais fautive n'est pas rechargée.
+        for (int attempt = 0; attempt < 3; attempt++)
+        {
+            _navigation = "";
+            _host.Run(() => _web.CoreWebView2.Navigate(address));
+            await Eventually(() => Task.FromResult(_navigation.Length > 0), "la navigation n'a pas fini");
+            if (_navigation.StartsWith("True", StringComparison.Ordinal)) break;
+        }
         await Shows(Label, "Micro");
         await Eventually(() => Task.FromResult(_deck.Watched), "la page n'a pas ouvert le flux");
     }
