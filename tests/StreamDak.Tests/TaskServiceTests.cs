@@ -80,6 +80,38 @@ public class TaskServiceTests
         Assert.Equal(ConnectionState.Error, notion.State);
     }
 
+    [Theory]
+    [InlineData(503, "<html>", "en panne ou en maintenance (code 503)")]
+    [InlineData(401, """{"code":"unauthorized","message":"API token is invalid. pk_secret_de_test"}""", "a expiré ou a été révoqué")]
+    [InlineData(403, """{"code":"restricted_resource","message":"x"}""", "notion.so/my-integrations")]
+    [InlineData(404, """{"code":"object_not_found","message":"x"}""", "connecte l'intégration à la base")]
+    [InlineData(409, "{}", "réessaie")]
+    [InlineData(400, """{"code":"validation_error","message":"Nom is not a property that exists. pk_secret_de_test"}""", "(Nom is not a property that exists. ***)")]
+    [InlineData(400, "[]", "Notion a répondu 400")]
+    public async Task EveryNotionFailureSaysWhatToDoWithoutEchoingTheToken(int status, string body, string expected)
+    {
+        using var server = new FakeHttpServer { Handler = _ => (200, "{}") };
+        using var notion = new NotionIntegration();
+        await notion.ConnectAsync(For(server, ("database", "db")), CancellationToken.None);
+        server.Handler = _ => (status, body);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => notion.ExecuteAsync("page", "x", default));
+        Assert.Contains(expected, ex.Message);
+        Assert.DoesNotContain(Token, ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task NotionRepeatsTheWaitAskedByTheServiceAndReportsALostNetwork()
+    {
+        var server = new FakeHttpServer { Handler = _ => (200, "{}") };
+        using var notion = new NotionIntegration();
+        await notion.ConnectAsync(For(server, ("database", "db")), CancellationToken.None);
+        server.Handler = _ => (429, "{}");
+        server.ReplyHeaders["Retry-After"] = "7";
+        Assert.Contains("réessaie dans 7 s", (await Assert.ThrowsAsync<InvalidOperationException>(() => notion.ExecuteAsync("page", "x", default))).Message);
+        server.Dispose();
+        Assert.Contains("vérifie la connexion Internet", (await Assert.ThrowsAsync<InvalidOperationException>(() => notion.ExecuteAsync("page", "x", default))).Message);
+    }
+
     [Fact]
     public async Task ConnectingWithoutATokenAsksForIt()
     {

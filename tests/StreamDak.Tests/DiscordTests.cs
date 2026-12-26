@@ -209,6 +209,22 @@ public class DiscordTests : IAsyncLifetime
         Assert.True(condition());
     }
 
+    [Theory]
+    [InlineData(429, "limite le nombre de requêtes")]
+    [InlineData(503, "en panne ou en maintenance")]
+    public async Task ALimitOrAnOutageAsksToWaitAndKeepsTheAuthorization(int status, string expected)
+    {
+        var normal = _oauth.Handler;
+        _oauth.Handler = _ => (status, "");
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => _integration.ConnectAsync(Settings("R1"), CancellationToken.None));
+        Assert.Contains(expected, ex.Message);
+        Assert.DoesNotContain("Client Secret", ex.Message, StringComparison.Ordinal);
+
+        _oauth.Handler = normal;
+        await _integration.ConnectAsync(Settings("R1"), CancellationToken.None);   // le même jeton sert encore
+        Assert.Equal(ConnectionState.Connected, _integration.State);
+    }
+
     [Fact]
     public async Task PairingAsksDiscordForTheVoiceScopesAndReturnsTheRefreshToken()
     {

@@ -114,7 +114,7 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
                 do
                 {
                     result = await socket.ReceiveAsync(buffer, timeout.Token);
-                    if (result.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException(Loc.T("Teams a refusé l'association"));
+                    if (result.MessageType == WebSocketMessageType.Close) throw new InvalidOperationException(Loc.T("Teams a refusé l'association : vérifie Paramètres › Confidentialité › Gérer l'API dans Teams, puis accepte la demande"));
                     message.Write(buffer, 0, result.Count);
                 } while (!result.EndOfMessage);
                 if (JsonNode.Parse(message.ToArray())?["tokenRefresh"]?.GetValue<string>() is { Length: > 0 } token) return token;
@@ -124,13 +124,15 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
         {
             throw new InvalidOperationException(Loc.T("Aucune réponse de Teams : accepte la demande d'association affichée dans Teams, puis réessaie."));
         }
-        catch (WebSocketException ex) { throw new InvalidOperationException(Loc.T("Teams a refusé l'association"), ex); }
+        catch (WebSocketException ex) { throw new InvalidOperationException(Loc.T("Teams a refusé l'association : vérifie Paramètres › Confidentialité › Gérer l'API dans Teams, puis accepte la demande"), ex); }
     }
+
+    static string LostText => Loc.T("Connexion à Teams perdue : relance Teams, StreamDak se reconnecte tout seul. Si cela continue, refais « Associer à Teams »");
 
     async Task ReceiveLoopAsync(ClientWebSocket socket, CancellationToken stop)
     {
         var buffer = new byte[16 * 1024];
-        string reason = Loc.T("Teams a fermé la connexion");
+        string reason = LostText;
         bool unreadableLogged = false;   // une seule ligne de journal par connexion
         try
         {
@@ -155,9 +157,9 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
             }
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
+        catch (Exception ex) { Log.Info($"{Name} : réception interrompue ({ex.Message})"); }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
         closed:
-        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(Loc.T("Connexion à Teams perdue")));
+        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(LostText));
         if (!stop.IsCancellationRequested) ConnectionLost(reason);
     }
 
@@ -219,9 +221,9 @@ public sealed class TeamsIntegration : IntegrationBase, IPairableIntegration, ID
             await SendRawAsync(new JsonObject { ["action"] = action, ["parameters"] = parameters, ["requestId"] = id }, cancellation);
             var response = await pending.Task.WaitAsync(ActionTimeout, cancellation);
             if (response.Length > 0 && !response.Equals("Success", StringComparison.OrdinalIgnoreCase))
-                throw new InvalidOperationException(Loc.F($"Teams a refusé la commande : {response}"));
+                throw new InvalidOperationException(Loc.F($"Teams a refusé la commande : {response} (l'organisateur ou l'organisation peut l'interdire dans cette réunion)"));
         }
-        catch (TimeoutException) { throw new InvalidOperationException(Loc.T("Teams n'a pas répondu à la commande")); }
+        catch (TimeoutException) { throw new InvalidOperationException(Loc.T("Teams n'a pas répondu à la commande : vérifie que la réunion est toujours ouverte, puis réessaie")); }
         finally { _pending.TryRemove(id, out _); }
         return command.ToLowerInvariant() switch
         {

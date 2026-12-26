@@ -151,8 +151,8 @@ public static class SonarApi
     /// </summary>
     public static Uri SonarAddress(JsonNode? subApps)
     {
-        var sonar = (subApps?["subApps"] ?? subApps)?["sonar"] ?? throw new InvalidOperationException(Loc.T("GG répond, mais Sonar n'y est pas (Sonar n'est pas installé ou pas activé dans GG)"));
-        if (sonar["isEnabled"]?.GetValue<bool>() == false) throw new InvalidOperationException(Loc.T("Sonar est désactivé dans SteelSeries GG"));
+        var sonar = (subApps?["subApps"] ?? subApps)?["sonar"] ?? throw new InvalidOperationException(Loc.T("GG répond, mais Sonar n'y est pas : installe-le ou active-le dans GG"));
+        if (sonar["isEnabled"]?.GetValue<bool>() == false) throw new InvalidOperationException(Loc.T("Sonar est désactivé dans SteelSeries GG : active-le dans GG"));
         if (sonar["isRunning"]?.GetValue<bool>() == false || sonar["isReady"]?.GetValue<bool>() == false)
             throw new InvalidOperationException(Loc.T("Sonar démarre ou n'est pas prêt : réessaie dans un instant"));
         var metadata = sonar["metadata"] as JsonObject;

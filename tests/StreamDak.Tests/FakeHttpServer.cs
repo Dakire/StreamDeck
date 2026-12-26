@@ -20,6 +20,8 @@ sealed class FakeHttpServer : IDisposable
     public int Port { get; }
     public ConcurrentQueue<SeenRequest> Requests { get; } = new();
     public Func<SeenRequest, (int Status, string Body)> Handler { get; set; } = _ => (404, "");
+    /// <summary>En-têtes ajoutés à chaque réponse (attente demandée par le service).</summary>
+    public System.Collections.Generic.Dictionary<string, string> ReplyHeaders { get; } = new();
 
     public FakeHttpServer()
     {
@@ -48,6 +50,7 @@ sealed class FakeHttpServer : IDisposable
                 var (status, text) = Handler(seen);
                 var bytes = Encoding.UTF8.GetBytes(text);
                 context.Response.StatusCode = status;
+                foreach (var (name, value) in ReplyHeaders) context.Response.Headers[name] = value;
                 context.Response.ContentType = text.TrimStart().StartsWith('<') ? "text/xml" : "application/json";
                 context.Response.ContentLength64 = bytes.Length;
                 await context.Response.OutputStream.WriteAsync(bytes);

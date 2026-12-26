@@ -91,16 +91,26 @@ public sealed class HueIntegration : PolledHttpIntegration, IPairableIntegration
     }
 
     /// <inheritdoc/>
-    protected override string Unreachable(HttpRequestException ex) =>
-        ex.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized
-            ? Loc.T("Clé d'application refusée : refais l'association (bouton du pont puis « Associer »)")
-            : Loc.T("Le pont Hue ne répond pas. Vérifie son adresse IP et qu'il est sur le même réseau que ce PC.");
+    protected override string Unreachable(HttpRequestException ex) => ex.StatusCode switch
+    {
+        null => Loc.T("Le pont Hue ne répond pas. Vérifie son adresse IP et qu'il est sur le même réseau que ce PC."),
+        System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized => Loc.T("Clé d'application refusée : refais l'association (bouton du pont puis « Associer »)"),
+        System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.ServiceUnavailable => Loc.T("Le pont Hue reçoit trop de demandes : réessaie dans un instant"),
+        System.Net.HttpStatusCode.NotFound => Loc.T("Cet appareil ne connaît pas l'API Hue v2 : vérifie l'adresse IP, puis mets le pont à jour dans l'application Hue"),
+        { } code => Loc.F($"Le pont Hue a répondu {(int)code} : redémarre-le s'il ne revient pas tout seul"),
+    };
+
+    static JsonNode? Parse(string text)
+    {
+        try { return JsonNode.Parse(text); }
+        catch (System.Text.Json.JsonException ex) { throw new InvalidOperationException(Loc.T("Cet appareil n'est pas un pont Hue : vérifie l'adresse IP"), ex); }
+    }
 
     async Task<JsonArray> GetAsync(string resource, CancellationToken cancellation)
     {
         using var response = await Http.GetAsync($"{_origin}/clip/v2/resource/{resource}", cancellation);
         response.EnsureSuccessStatusCode();
-        return JsonNode.Parse(await response.Content.ReadAsStringAsync(cancellation))?["data"]?.AsArray() ?? new JsonArray();
+        return Parse(await response.Content.ReadAsStringAsync(cancellation))?["data"]?.AsArray() ?? new JsonArray();
     }
 
     /// <inheritdoc/>
@@ -147,14 +157,19 @@ public sealed class HueIntegration : PolledHttpIntegration, IPairableIntegration
         using var request = new HttpRequestMessage(HttpMethod.Put, $"{_origin}/clip/v2/resource/{path}") { Content = new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json") };
         using var response = await Http.SendAsync(request, cancellation);
         var text = await response.Content.ReadAsStringAsync(cancellation);
-        if (!response.IsSuccessStatusCode || JsonNode.Parse(text)?["errors"]?.AsArray() is { Count: > 0 } errors)
-            throw new InvalidOperationException(Loc.T("Le pont Hue a refusé : ") + (JsonNode.Parse(text)?["errors"]?.AsArray().FirstOrDefault()?["description"]?.GetValue<string>() ?? $"code {(int)response.StatusCode}"));
+        if (response.StatusCode is System.Net.HttpStatusCode.Forbidden or System.Net.HttpStatusCode.Unauthorized or System.Net.HttpStatusCode.TooManyRequests or System.Net.HttpStatusCode.ServiceUnavailable)
+            response.EnsureSuccessStatusCode();   // message de Unreachable : clé à refaire, attente
+        var errors = Parse(text)?["errors"]?.AsArray();
+        if (!response.IsSuccessStatusCode || errors is { Count: > 0 })
+            throw new InvalidOperationException(Loc.T("Le pont Hue a refusé : ") + (errors?.FirstOrDefault()?["description"]?.GetValue<string>() ?? $"code {(int)response.StatusCode}"));
     }
 
     static string PathOf(Target t) => $"{t.Kind}/{t.Id}";
 
     /// <inheritdoc/>
-    public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)
+    public override Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation) => TranslateAsync(() => RunAsync(command, argument, cancellation), cancellation);
+
+    async Task<string?> RunAsync(string command, string? argument, CancellationToken cancellation)
     {
         string message;
         switch (command.ToLowerInvariant())
@@ -216,8 +231,8 @@ public sealed class HueIntegration : PolledHttpIntegration, IPairableIntegration
             using var response = await http.PostAsync($"{Origin(settings)}/api", new StringContent(body.ToJsonString(), Encoding.UTF8, "application/json"), cancellation);
             text = await response.Content.ReadAsStringAsync(cancellation);
         }
-        catch (HttpRequestException) { throw new InvalidOperationException(Loc.T("Le pont Hue ne répond pas. Vérifie son adresse IP.")); }
-        var first = JsonNode.Parse(text)?.AsArray().FirstOrDefault();
+        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Le pont Hue ne répond pas. Vérifie son adresse IP et qu'il est sur le même réseau que ce PC."), ex); }
+        var first = (Parse(text) as JsonArray)?.FirstOrDefault();
         if (first?["success"]?["username"]?.GetValue<string>() is { Length: > 0 } key) return key;
         var type = first?["error"]?["type"]?.GetValue<int>();
         throw new InvalidOperationException(type == 101 ? Loc.T("Le bouton du pont n'a pas été pressé : appuie dessus, puis réessaie dans les 30 secondes.")

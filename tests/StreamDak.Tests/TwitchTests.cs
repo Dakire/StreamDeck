@@ -121,4 +121,90 @@ public class TwitchTests
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => twitch.ExecuteAsync("chat", "salut", default));
         Assert.Contains("Message en double", ex.Message);
     }
+
+    async Task<(TwitchIntegration, FakeHttpServer)> ConnectedAsync()
+    {
+        var server = new FakeHttpServer { Handler = Helix };
+        var twitch = new TwitchIntegration();
+        await twitch.ConnectAsync(For(server), CancellationToken.None);
+        return (twitch, server);
+    }
+
+    static async Task<string> FailureAsync(TwitchIntegration twitch, string command, string? argument = null)
+    {
+        var message = (await Assert.ThrowsAsync<InvalidOperationException>(() => twitch.ExecuteAsync(command, argument, default))).Message;
+        Assert.DoesNotContain(Token, message, StringComparison.Ordinal);
+        return message;
+    }
+
+    [Theory]
+    [InlineData(500)]
+    [InlineData(503)]
+    public async Task AnOutageSaysToWaitAndTheNextTryWorks(int status)
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch; using var __ = server;
+        server.Handler = _ => (status, "<html>panne</html>");
+        var message = await FailureAsync(twitch, "clip");
+        Assert.Contains("en panne ou en maintenance", message);
+        Assert.Contains("réessaie", message);
+
+        server.Handler = Helix;
+        Assert.Contains("Clip créé", await twitch.ExecuteAsync("clip", null, default));
+    }
+
+    [Fact]
+    public async Task ATokenThatExpiresDuringTheSessionSaysToReplaceIt()
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch; using var __ = server;
+        server.Handler = _ => (401, $$"""{"error":"Unauthorized","status":401,"message":"Invalid OAuth token {{Token}}"}""");
+        var message = await FailureAsync(twitch, "title", "Soirée");
+        Assert.Contains("a expiré ou a été révoqué", message);
+        Assert.Contains("Paramètres › Intégrations › Twitch", message);
+    }
+
+    [Fact]
+    public async Task AMissingScopeIsNamed()
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch; using var __ = server;
+        server.Handler = _ => (401, """{"error":"Unauthorized","status":401,"message":"Missing scope: clips:edit"}""");
+        Assert.Contains("« clips:edit »", await FailureAsync(twitch, "clip"));
+        server.Handler = _ => (401, """{"message":"Client ID and OAuth token do not match"}""");
+        Assert.Contains("même application", await FailureAsync(twitch, "clip"));
+    }
+
+    [Fact]
+    public async Task TheRateLimitSaysHowLongToWait()
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch; using var __ = server;
+        server.Handler = _ => (429, """{"message":"Too Many Requests"}""");
+        Assert.Contains("réessaie dans un instant", await FailureAsync(twitch, "clip"));
+
+        server.ReplyHeaders["Ratelimit-Reset"] = DateTimeOffset.UtcNow.AddSeconds(50).ToUnixTimeSeconds().ToString(System.Globalization.CultureInfo.InvariantCulture);
+        Assert.Matches(@"réessaie dans (4\d|50) s", await FailureAsync(twitch, "clip"));
+        server.ReplyHeaders["Ratelimit-Reset"] = "9223372036854775807";     // valeur aberrante : pas d'exception
+        Assert.Contains("réessaie dans un instant", await FailureAsync(twitch, "clip"));
+    }
+
+    [Fact]
+    public async Task ClipAndMarkerSayTheChannelMustBeLive()
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch; using var __ = server;
+        server.Handler = _ => (404, """{"message":"Clipping is not possible for an offline channel."}""");
+        Assert.Contains("pas en direct", await FailureAsync(twitch, "clip"));
+        Assert.Contains("en direct", await FailureAsync(twitch, "marker"));
+    }
+
+    [Fact]
+    public async Task WithoutANetworkTheMessageSaysToCheckTheConnection()
+    {
+        var (twitch, server) = await ConnectedAsync();
+        using var _ = twitch;
+        server.Dispose();
+        Assert.Equal("Twitch est injoignable : vérifie la connexion Internet, puis réessaie", await FailureAsync(twitch, "clip"));
+    }
 }

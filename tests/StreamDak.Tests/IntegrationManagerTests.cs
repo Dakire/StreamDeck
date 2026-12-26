@@ -270,6 +270,7 @@ public class IntegrationManagerTests
 
         var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => handler.ExecuteAsync(step, context, default));
         Assert.Contains("n'est pas connecté", ex.Message);
+        Assert.Contains("active l'intégration dans Paramètres", ex.Message);
 
         using var h = new Harness(fake);
         h.Enable("fake");
