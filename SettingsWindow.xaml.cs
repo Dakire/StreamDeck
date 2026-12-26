@@ -33,6 +33,7 @@ public partial class SettingsWindow : Wpf.Ui.Controls.FluentWindow, ISettingsShe
             Height = Math.Min(size.Height, SystemParameters.WorkArea.Height);
         }
         Closing += (_, _) => { if (WindowState == WindowState.Normal) _vm.RememberWindowSize(ActualWidth, ActualHeight); };
+        Activated += (_, _) => _vm.OnWindowActivated();
         Closed += (_, _) => OnClosed();
     }
 

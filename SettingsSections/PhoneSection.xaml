@@ -15,6 +15,16 @@
     <TextBlock Text="{Binding ErrorText}" Visibility="{Binding ErrorText.Length, Converter={StaticResource CountVis}}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,6,0,4" AutomationProperties.LiveSetting="Assertive"/>
     <TextBlock Text="{Binding StatusText}" Margin="2,6,0,4" Visibility="{Binding StatusText.Length, Converter={StaticResource CountVis}}" Foreground="{DynamicResource DeckTextSoft}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite"/>
 
+    <!-- Pare-feu (ADR 0045) : état lu sans droits administrateur ; StreamDak n'ajoute ni ne modifie aucune règle -->
+    <TextBlock Text="{Binding FirewallText}" Margin="2,6,0,4" Visibility="{Binding FirewallText.Length, Converter={StaticResource CountVis}}" TextWrapping="Wrap" AutomationProperties.LiveSetting="Polite">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock">
+          <Setter Property="Foreground" Value="{DynamicResource DeckTextSoft}"/>
+          <Style.Triggers><DataTrigger Binding="{Binding FirewallBlocks}" Value="True"><Setter Property="Foreground" Value="{DynamicResource DeckDanger}"/></DataTrigger></Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+
     <ui:Button Content="{l:Tr 'Associer un téléphone'}" Icon="{ui:SymbolIcon QrCode24}" Appearance="Primary" Command="{Binding PairCommand}" MinHeight="36" CornerRadius="8" Margin="0,8,0,8"
                Visibility="{Binding CanPair, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Associer un téléphone'}"/>
 
@@ -59,6 +69,24 @@
       <TextBlock TextWrapping="Wrap" Text="{l:Tr 'Sur le téléphone, touche « Supprimer l\'avertissement du navigateur » et suis les étapes : le certificat de ce PC s\'installe une seule fois. Il ne vaut que pour les adresses d\'un réseau local, jamais pour un site d\'Internet. Compare d\'abord son empreinte SHA-256 avec celle-ci :'}"/>
       <TextBox Text="{Binding Fingerprint, Mode=OneWay}" IsReadOnly="True" TextWrapping="Wrap" FontFamily="Consolas, Segoe UI" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr 'Empreinte du certificat'}"/>
     </StackPanel>
+
+    <Expander Header="{l:Tr 'Le téléphone n\'atteint pas ce PC ?'}" Margin="0,12,0,0" IsExpanded="{Binding HelpIsOpen, Mode=TwoWay}" Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}"
+              AutomationProperties.Name="{l:Tr 'Le téléphone n\'atteint pas ce PC ?'}" FocusVisualStyle="{StaticResource DeckFocusVisual}">
+      <StackPanel Margin="0,6,0,0">
+        <TextBlock TextWrapping="Wrap" Text="{l:Tr '1. Vérifie que le téléphone est sur le même réseau que ce PC, et pas sur un Wi-Fi invité.'}"/>
+        <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="{l:Tr '2. Dans les autorisations du pare-feu, choisis « Modifier les paramètres » puis coche StreamDak et sa case « Privé ». S\'il n\'est pas dans la liste, « Autoriser une autre application » et ce programme :'}"/>
+        <TextBox Text="{Binding ProgramPath, Mode=OneTime}" IsReadOnly="True" TextWrapping="Wrap" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr 'Programme à autoriser dans le pare-feu'}"/>
+        <TextBlock TextWrapping="Wrap" Margin="0,6,0,0" Text="{l:Tr '3. Chez toi, vérifie que Windows considère le réseau comme privé. Ne le fais jamais sur un Wi-Fi public.'}"/>
+        <TextBlock TextWrapping="Wrap" Margin="0,6,0,10" Text="{Binding OtherFirewallText}"/>
+        <controls:SettingRow Symbol="Shield24" Title="{l:Tr 'Autorisations du pare-feu'}" Description="{l:Tr 'StreamDak ne change jamais le pare-feu lui-même.'}">
+          <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenFirewallSettingsCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir les autorisations du pare-feu de Windows'}"/>
+        </controls:SettingRow>
+        <controls:SettingRow Symbol="Globe24" Title="{l:Tr 'Type de réseau'}" Description="{l:Tr 'Dans les propriétés du réseau : public ou privé.'}">
+          <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon Open24}" Command="{Binding OpenNetworkSettingsCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir les réglages réseau de Windows'}"/>
+        </controls:SettingRow>
+        <ui:Button Content="{l:Tr 'Vérifier de nouveau'}" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding CheckFirewallCommand}" MinHeight="36" CornerRadius="8" Margin="0,6,0,0" AutomationProperties.Name="{l:Tr 'Vérifier de nouveau le pare-feu'}"/>
+      </StackPanel>
+    </Expander>
 
     <Expander Header="{l:Tr 'Réglages avancés'}" Margin="0,12,0,4" AutomationProperties.Name="{l:Tr 'Réglages avancés de la télécommande'}" FocusVisualStyle="{StaticResource DeckFocusVisual}">
       <StackPanel Margin="0,6,0,0">

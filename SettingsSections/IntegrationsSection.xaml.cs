@@ -47,16 +47,20 @@ public partial class IntegrationsSection : SettingsSectionView
         Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () => ((UIElement)sender).Focus());
     }
 
+    bool CanDrop(object target, DragEventArgs e) => e.Data.GetData(IntegrationFormat) is IntegrationCardViewModel moved && CardOf(target) is { } card
+        && Vm.CanMoveIntegration(Vm.Integrations.IndexOf(moved), Vm.Integrations.IndexOf(card));
+
     void OnIntegrationDragEnter(object sender, DragEventArgs e)
     {
-        if (e.Data.GetDataPresent(IntegrationFormat)) Behaviors.DropState.SetIsOver((DependencyObject)sender, true);
+        if (CanDrop(sender, e)) Behaviors.DropState.SetIsOver((DependencyObject)sender, true);
     }
 
     void OnIntegrationDragLeave(object sender, DragEventArgs e) => Behaviors.DropState.SetIsOver((DependencyObject)sender, false);
 
     void OnIntegrationDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = e.Data.GetDataPresent(IntegrationFormat) ? DragDropEffects.Move : DragDropEffects.None;
+        // Une carte reste dans son groupe : activées, ou autres
+        e.Effects = CanDrop(sender, e) ? DragDropEffects.Move : DragDropEffects.None;
         e.Handled = true;
     }
 

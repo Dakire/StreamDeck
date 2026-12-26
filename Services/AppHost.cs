@@ -202,6 +202,7 @@ public static class AppHost
         services.AddSingleton(sp => new StreamDak.Remote.RemoteAccess(sp.GetRequiredService<ISecretStore>()));
         services.AddSingleton<RemoteDeck>();
         services.AddSingleton<RemoteService>();
+        services.AddSingleton<IPcInspector>(_ => options.Simulate ? new SimulatedPcInspector() : WindowsPlatform.CreatePcInspector());   // paramètres : logiciels présents, pare-feu
 
         long tRegistered = clock.ElapsedMilliseconds;
         var sp = services.BuildServiceProvider();
@@ -255,14 +256,26 @@ public static class AppHost
     /// <summary>Ajoute les intégrations des plugins posés dans le dossier <c>plugins</c> (code de confiance, voir <see cref="PluginLoader"/>).</summary>
     static void AddPlugins(IServiceCollection services, HashSet<string> takenIds)
     {
-        foreach (var plugin in PluginLoader.Load(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName), PluginTrust.Open(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName))))
+        var report = PluginLoader.LoadAll(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName), PluginTrust.Open(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName)));
+        services.AddSingleton(report);   // affiché dans Paramètres › Plugins
+        foreach (var plugin in report.Loaded)
         {
             foreach (var type in plugin.Integrations)
             {
                 string id;
                 try { id = IdOf(type); }
-                catch (Exception ex) { Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, construction impossible ({ex.Message})"); continue; }
-                if (!takenIds.Add(id)) { Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, l'identifiant « {id} » est déjà pris"); continue; }
+                catch (Exception ex)
+                {
+                    Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, construction impossible ({ex.Message})");
+                    report.AddProblem(plugin.Name, plugin.ContentHash, Loc.F($"{type.Name} ne démarre pas ({ex.Message})"));
+                    continue;
+                }
+                if (!takenIds.Add(id))
+                {
+                    Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, l'identifiant « {id} » est déjà pris");
+                    report.AddProblem(plugin.Name, plugin.ContentHash, Loc.F($"l'identifiant « {id} » est déjà pris"));
+                    continue;
+                }
                 services.AddSingleton(type);
                 services.AddSingleton<IIntegration>(sp => (IIntegration)sp.GetRequiredService(type));
                 services.AddSingleton<IActionHandler>(sp => new IntegrationAction((IIntegration)sp.GetRequiredService(type)));

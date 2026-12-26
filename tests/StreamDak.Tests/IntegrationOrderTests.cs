@@ -78,4 +78,66 @@ public class SettingsIntegrationOrderTests
         try { _host.Run(() => Assert.Equal(_host.Document.Config.IntegrationOrder, ((SettingsViewModel)next.DataContext).Integrations.Select(c => c.Id).ToList())); }
         finally { _host.Run(next.Close); }
     }
+
+    [Fact]
+    public void EnabledIntegrationsComeFirstWithoutChangingTheChosenOrder()
+    {
+        _host.Reset();
+        var pc = (SimulatedPcInspector)_host.Services.GetService(typeof(IPcInspector))!;
+        pc.Installed.Add("obs");
+        pc.Installed.Add("discord");
+        var window = _host.Run(() => new SettingsWindow(_host.Services));
+        try
+        {
+            var vm = _host.Run(() => (SettingsViewModel)window.DataContext);
+            _host.Run(() =>
+            {
+                window.ShowSection("integrations");
+                Assert.All(vm.Integrations, c => Assert.Equal("", c.GroupTitle));                  // un seul groupe : aucun titre
+                var chosen = vm.Integrations.Select(c => c.Id).ToList();
+                string second = chosen[1], last = chosen[^1];
+
+                vm.Integrations.Single(c => c.Id == last).IsEnabled = true;
+                vm.Integrations.Single(c => c.Id == second).IsEnabled = true;
+                Assert.Equal(chosen, vm.Integrations.Select(c => c.Id));                            // rien ne bouge sous le doigt
+                window.ShowSection("about");
+                window.ShowSection("integrations");
+                Assert.Equal(new[] { second, last }.Concat(chosen.Where(id => id != second && id != last)), vm.Integrations.Select(c => c.Id));
+                Assert.Equal(new[] { (0, Loc.T("Activées")), (2, Loc.T("Autres intégrations")) }, vm.Integrations.Select((c, i) => (i, c.GroupTitle)).Where(x => x.GroupTitle != ""));
+                Assert.Null(_host.Document.Config.IntegrationOrder);
+
+                Assert.False(vm.CanMoveIntegration(1, 2));                                          // une carte reste dans son groupe
+                vm.MoveIntegration(1, 2);
+                Assert.Null(_host.Document.Config.IntegrationOrder);
+                vm.MoveIntegration(3, 2);                                                           // chosen[2] passe avant chosen[0] ; les activées gardent leur place dans l'ordre
+                var expected = chosen.ToList();
+                expected.Remove(chosen[2]);
+                expected.Insert(0, chosen[2]);
+                Assert.Equal(expected, _host.Document.Config.IntegrationOrder);
+                Assert.Equal(Loc.T("Autres intégrations"), vm.Integrations[2].GroupTitle);
+                Assert.Equal("", vm.Integrations[3].GroupTitle);
+
+                foreach (var card in vm.Integrations) card.IsEnabled = false;
+                window.ShowSection("about");
+                window.ShowSection("integrations");
+                Assert.Equal(expected, vm.Integrations.Select(c => c.Id));                          // toutes désactivées : l'ordre choisi revient tel quel
+                vm.Integrations.Single(c => c.Id == "discord").IsEnabled = true;
+                window.ShowSection("about");
+                window.ShowSection("integrations");
+            });
+            Assert.True(System.Threading.SpinWait.SpinUntil(() => { _host.Settle(); return _host.Run(() => vm.Integrations.Any(c => c.IsInstalled)); }, System.TimeSpan.FromSeconds(5)));
+            _host.Run(() =>
+            {
+                Assert.Equal(new[] { "discord", "obs" }, vm.Integrations.Where(c => c.IsInstalled).Select(c => c.Id).Order());
+                Assert.Equal(new[] { "obs" }, vm.Integrations.Where(c => c.ShowInstalled).Select(c => c.Id));
+            });
+            _host.Render(window, "parametres-integrations-groupes", 1000, 1300);
+        }
+        finally
+        {
+            pc.Installed.Clear();
+            _host.Run(window.Close);
+            _host.Reset();
+        }
+    }
 }

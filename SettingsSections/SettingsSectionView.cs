@@ -33,6 +33,7 @@ public class SettingsSectionView : UserControl
         ["touch"] = () => new TouchSection(),
         ["phone"] = () => new PhoneSection(),
         ["integrations"] = () => new IntegrationsSection(),
+        ["plugins"] = () => new PluginsSection(),
         ["startup"] = () => new StartupSection(),
         ["backups"] = () => new BackupsSection(),
         ["updates"] = () => new UpdatesSection(),
