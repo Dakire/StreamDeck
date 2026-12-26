@@ -20,5 +20,8 @@
     <controls:SettingRow Symbol="FolderOpen24" Title="{l:Tr 'Dossier de configuration'}" Description="{Binding ConfigDirectory}">
       <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir le dossier de configuration'}"/>
     </controls:SettingRow>
+    <controls:SettingRow Symbol="Sparkle24" Title="{l:Tr 'Accueil du premier lancement'}" Description="{l:Tr 'Écran, thème, modèle de page et téléphone, dans le deck. Rien n\'est effacé.'}">
+      <ui:Button Content="{l:Tr 'Revoir l\'accueil'}" Icon="{ui:SymbolIcon Sparkle24}" Command="{Binding ReviewWelcomeCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Revoir l\'accueil'}"/>
+    </controls:SettingRow>
   </StackPanel>
 </local:SettingsSectionView>

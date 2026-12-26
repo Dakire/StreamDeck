@@ -185,6 +185,7 @@ public partial class MainViewModel : ObservableObject, INavigator, IDisposable
         SyncHotkeys();
         if (startup.Message != null) SetStatus(startup.Message, error: false);
         _firstRun = startup.FirstRun;
+        _welcome = startup.Welcome;
     }
 
     void OnIntegrationValues(IReadOnlyCollection<string> keys)

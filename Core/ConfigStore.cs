@@ -99,6 +99,14 @@ public static class ConfigStore
     /// <param name="LockedActions">Requêtes web chiffrées pour un autre compte ou un autre PC, à ressaisir (expliqué par le premier avertissement).</param>
     public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings, bool Created = false, int LockedActions = 0);
 
+    /// <summary>
+    /// true si ce dossier a déjà servi (sauvegarde, copie d'un ancien fichier) : config.json absent n'est alors pas un premier lancement.
+    /// À lire avant la sauvegarde du démarrage.
+    /// </summary>
+    public static bool WasUsedBefore() =>
+        ListBackups().Count > 0 || File.Exists(LegacyBackupPath) || File.Exists(PlainCopyPath)
+        || (Directory.Exists(Dir) && Directory.EnumerateFiles(Dir, "config.invalide-*.json").Any());
+
     static string? _lastWrittenHash;
 
     /// <summary>true si le dernier config.json lu contenait un secret de requête web en clair : il est à réécrire, même si rien d'autre ne change.</summary>
@@ -421,7 +429,7 @@ public static class ConfigStore
                             B("Folder24", Loc.T("Explorateur"), "#334155", ActionTypes.Hotkey, "win+e"),
                             B("Globe24", "Google", "#2563EB", ActionTypes.Url, "https://www.google.com"),
                             B("Keyboard24", Loc.T("Texte"), "#334155", ActionTypes.Text, Loc.T("Bonjour !")),
-                            B("Flash24", Loc.T("Script PS"), "#7C3AED", ActionTypes.Script, "Get-Date | Out-File \"$env:TEMP\\streamdak.txt\"; notepad \"$env:TEMP\\streamdak.txt\""),
+                            B("Timer24", Loc.T("Minuteur 5 min"), "#7C3AED", ActionTypes.Timer, "300"),
                             B("Home24", Loc.T("Retour"), "#B45309", ActionTypes.Page, PageTargets.Home),
                         }
                     },
