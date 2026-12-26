@@ -76,3 +76,8 @@ Ne touchez pas à `%APPDATA%\StreamDak`.
    ajoutez une décision dans `docs/adr/`.
 4. Tout changement du format de `config.json` est validé avec le mainteneur avant d'être codé
    (voir [docs/configuration.md](docs/configuration.md)).
+
+## Licence
+
+StreamDak est un logiciel propriétaire ([LICENSE.txt](LICENSE.txt)). En proposant une modification, vous autorisez son titulaire à
+l'utiliser et à la distribuer dans StreamDak (article 4). Après l'ajout ou la mise à jour d'un paquet, mettez à jour [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).

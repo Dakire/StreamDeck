@@ -91,8 +91,8 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 ## 11. Sécurité
 
 - [ ] **11.1 Webhooks en clair dans `config.json`** (M) 🔒. Masqués à l'export seulement. Les chiffrer (DPAPI) change le format.
-- [ ] **11.2 Protections gratuites de GitHub** (S) 🔒. Détection de secrets, blocage à la poussée et correctifs Dependabot sont désactivés sur ce dépôt public.
-- [ ] **11.3 Protéger `main`** (S) 🔒. Interdire la poussée forcée et la suppression, sans gêner les poussées directes.
+- [x] **11.2 Protections gratuites de GitHub** (S) 🔒. Détection de secrets, blocage à la poussée et correctifs Dependabot sont désactivés sur ce dépôt public.
+- [x] **11.3 Protéger `main`** (S) 🔒. Interdire la poussée forcée et la suppression, sans gêner les poussées directes.
 - [ ] **11.4 Preuve d'origine des installateurs** (S). Attestation GitHub et liste des composants (SBOM) à chaque release.
 - [ ] **11.5 Analyse CodeQL** (S). C# et JavaScript, chaque semaine et à chaque demande de fusion.
 
@@ -105,7 +105,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 ## 13. Documentation et dépôt
 
-- [ ] **13.1 Choisir une licence** (S) 🔒. Dépôt public sans licence : personne n'a le droit de réutiliser le code.
+- [x] **13.1 Choisir une licence** (S). Propriétaire, tous droits réservés (`LICENSE.txt`), avec les licences des composants tiers (`THIRD-PARTY-NOTICES.txt`).
 - [ ] **13.2 Présentation GitHub** (S) 🔒. Description et sujets vides.
 - [x] **13.3 `FEATURE_PARITY.md`** (S). Arrêté au 3 décembre : il manque la télécommande, et les reports « pour la v2.1 » sont à revoir.
 - [x] **13.4 `SECURITY.md`** (S). Mêmes mentions « proposé pour la v2.1 » dépassées ; la CI fixe désormais la version d'Inno Setup, contrairement à ce que dit la ligne 135.

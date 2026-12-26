@@ -462,3 +462,8 @@ utiliser un dossier de configuration jetable.
 Les actions `script` et `launch` exécutent du code avec vos droits. N'importez que des fichiers de confiance : l'import liste ces actions et demande confirmation.
 Les arguments d'un script ne sont jamais assemblés en ligne de commande, les secrets sont chiffrés (DPAPI) et masqués dans le journal, aucune télémétrie.
 L'audit complet, ses résultats et ce qui reste à traiter sont dans [SECURITY.md](SECURITY.md).
+
+## Licence
+
+Logiciel propriétaire, **tous droits réservés** : tu peux installer et utiliser StreamDak gratuitement, mais pas copier, modifier ni redistribuer son code ou
+l'application sans accord écrit. Texte complet : [LICENSE.txt](LICENSE.txt). Composants tiers et leurs licences : [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt).
