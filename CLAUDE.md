@@ -54,7 +54,7 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 - Actions : `Core/Actions/ActionEngine` (délai par étape, annulation, `ActionResult`), un gestionnaire par type dans `Core/Actions/Handlers/`
   enregistrés dans `ActionRegistry` ; appels système via les interfaces de `Core/Actions/Platform.cs` (Windows : `Platform/Windows/`,
   tests et `--simulate` : `SimulatedPlatform`). Détail : `docs/ARCHITECTURE.md`.
-- Deck : touches dessinées par `TileFace` selon `TileKind` (corps teinté, pastille, variantes) ; seule la tuile change pendant une exécution.
+- Deck : touches dessinées par `TileFace` selon `TileKind` (couleur pleine, icône en haut à gauche, anneau si actif ; surface calme pour les widgets et les bascules éteintes : ADR 0055) ; seule la tuile change pendant une exécution.
 - Écran du deck : `MonitorDevice` (identifiant) prioritaire sur `Monitor` (index), résolu par `DisplayResolver` ; au premier lancement ou si l'écran a disparu,
   le deck propose le choix dans sa feuille de menu (`ScreenPrompt`, `MainViewModel.OfferScreenChoice`).
 - Projection WinRT réduite à la compilation (`installer/TrimWindowsProjection.targets`, ADR 0053) : seuls les types utilisés par WebView2 sont livrés. Une autre API WinRT
@@ -65,7 +65,7 @@ Le projet s'appelle `StreamDak` (assembly et namespace), le dépôt `StreamDeck`
 ## État de la modernisation Fluent / Material
 
 Fait : WPF-UI (`ThemesDictionary` / `ControlsDictionary`), `ui:FluentWindow` avec Mica (fond uni en repli hors Windows 11), thème clair, sombre ou AMOLED
-(palettes Material Design 3 générées depuis `Theme.Seed`, ADR 0026), interface en XAML + MVVM, ressources `DynamicResource`, icônes Fluent.
+(neutres chauds écrits à la main, un accent orange `Theme.Seed`, menus `DeckMenu*`, ADR 0055), interface en XAML + MVVM, ressources `DynamicResource`, icônes Fluent.
 Non retenu : `NavigationView` (la navigation se fait par onglets de pages et dock, adaptés au tactile).
 
 Contraintes à ne pas casser :

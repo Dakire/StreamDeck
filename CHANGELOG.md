@@ -4,6 +4,16 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 
 ## [Non publié]
 
+### Modifié
+- **Nouvelle interface** : touches en couleur pleine avec une grande icône, dock flottant au centre, menus clairs, couleurs plus chaudes. Tes boutons, tes couleurs et les quatre thèmes sont conservés.
+- **Touches actives bien visibles** : une bascule allumée a sa couleur pleine et un anneau, une bascule éteinte devient discrète.
+- **Paramètres** : une couleur par section et un aperçu de tes vraies touches, toujours visible à droite quand la fenêtre est assez large.
+- **Page du téléphone** au même style.
+- **Nouvelle icône**.
+
+### Corrigé
+- **Boutons réduire, plein écran et fermer** : toute la hauteur de la barre répond, jusqu'au coin de l'écran. Un appui juste à côté ne déplace plus la fenêtre et ne quitte plus le plein écran.
+
 ## [2.2.0] — 2026-12-26
 
 ### Ajouté
