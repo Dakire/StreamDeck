@@ -112,7 +112,7 @@ public sealed partial class DeckDocument
 
     // ---------- historique ----------
 
-    /// <summary>Point de contrôle : l'état courant de la configuration, pour y revenir (« Quitter » le mode édition sans enregistrer).</summary>
+    /// <summary>Point de contrôle : l'état courant de la configuration, pour y revenir (« Tout annuler » du mode édition).</summary>
     public string Checkpoint() => Snapshot();
 
     /// <summary>true si la configuration n'est plus celle du point de contrôle.</summary>

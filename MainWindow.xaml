@@ -646,11 +646,11 @@
                     AutomationProperties.Name="{l:Tr 'Rétablir la modification annulée'}" ToolTip="{Binding Editor.RedoTooltip}">
               <ui:SymbolIcon Symbol="ArrowRedo24"/>
             </Button>
-            <Button Style="{StaticResource DockButton}" Command="{Binding QuitEditCommand}" AutomationProperties.Name="{l:Tr 'Quitter sans enregistrer'}"
-                    ToolTip="{l:Tr 'Quitter en annulant les modifications faites depuis l\'ouverture du mode édition'}">
+            <Button Style="{StaticResource DockButton}" Command="{Binding QuitEditCommand}" AutomationProperties.Name="{l:Tr 'Tout annuler et quitter le mode édition'}"
+                    ToolTip="{l:Tr 'Annuler toutes les modifications faites depuis l\'ouverture du mode édition, puis le quitter'}">
               <StackPanel Orientation="Horizontal">
                 <ui:SymbolIcon Symbol="Dismiss24" Margin="0,0,8,0"/>
-                <TextBlock Text="{l:Tr 'Quitter'}" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:Tr 'Tout annuler'}" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
             <Button Style="{StaticResource DockAccentButton}" Command="{Binding EndEditCommand}" AutomationProperties.Name="{l:Tr 'Terminer la modification'}" ToolTip="{l:Tr 'Garder les modifications et quitter'}">

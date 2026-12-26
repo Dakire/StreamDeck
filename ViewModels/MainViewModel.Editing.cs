@@ -354,12 +354,12 @@ public partial class MainViewModel
         IsDragging = false;
     }
 
-    // ---------- quitter sans enregistrer ----------
+    // ---------- tout annuler et quitter ----------
 
     string? _editCheckpoint;
 
     /// <summary>
-    /// « Quitter » : sort du mode édition en annulant tout ce qui a été fait depuis son ouverture (après confirmation s'il y a quelque chose
+    /// « Tout annuler » : sort du mode édition en annulant tout ce qui a été fait depuis son ouverture (après confirmation s'il y a quelque chose
     /// à perdre ; le retour en arrière reste annulable). « Terminer » garde les modifications.
     /// </summary>
     [RelayCommand]
@@ -368,9 +368,9 @@ public partial class MainViewModel
         Editor?.Properties.DiscardDraft();   // une saisie en attente ne doit pas être réécrite après le retour en arrière
         if (_editCheckpoint != null && _doc.HasChangesSince(_editCheckpoint))
         {
-            if (!await ConfirmAsync(Loc.T("Quitter sans enregistrer ?"), Loc.T("Les modifications faites depuis l'ouverture du mode édition seront annulées. Tu pourras les rétablir avec « Annuler »."), Loc.T("Quitter sans enregistrer"), danger: true))
+            if (!await ConfirmAsync(Loc.T("Tout annuler ?"), Loc.T("Les modifications faites depuis l'ouverture du mode édition seront annulées. Tu pourras les rétablir avec « Annuler »."), Loc.T("Tout annuler"), danger: true))
                 return;
-            _doc.RevertTo(_editCheckpoint, Loc.T("Quitter sans enregistrer"));
+            _doc.RevertTo(_editCheckpoint, Loc.T("Abandon des modifications"));
         }
         IsEdit = false;
         Rebuild();

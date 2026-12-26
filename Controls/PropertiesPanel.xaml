@@ -328,14 +328,19 @@
       </StackPanel>
     </ScrollViewer>
 
-    <!-- Valider ou annuler la case en cours d'édition (cibles tactiles de 48 px) -->
+    <!-- Valider ou annuler la case en cours d'édition : seulement s'il y a une modification, pour ne pas se confondre avec « Tout annuler » et « Terminer » du dock -->
     <Border Grid.Row="1" BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,1,0,0" Padding="16,10">
       <Border.Style>
         <Style TargetType="Border">
           <Setter Property="Visibility" Value="Collapsed"/>
           <Style.Triggers>
-            <!-- Case vide : rien à enregistrer ni à annuler, les propositions suffisent -->
-            <DataTrigger Binding="{Binding Properties.IsEditable}" Value="True"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+            <MultiDataTrigger>
+              <MultiDataTrigger.Conditions>
+                <Condition Binding="{Binding Properties.IsEditable}" Value="True"/>
+                <Condition Binding="{Binding Properties.HasPendingChanges}" Value="True"/>
+              </MultiDataTrigger.Conditions>
+              <Setter Property="Visibility" Value="Visible"/>
+            </MultiDataTrigger>
           </Style.Triggers>
         </Style>
       </Border.Style>

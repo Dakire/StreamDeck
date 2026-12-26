@@ -43,8 +43,41 @@
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:ActionStepViewModel}">
+      <Grid Margin="0,0,0,6">
+      <!-- Étape réduite : une ligne qui dit ce qu'elle fait ; toucher la ligne la déplie (et réduit la précédente) -->
+      <Button Command="{Binding ExpandCommand}" MinHeight="36" Padding="12,4" HorizontalContentAlignment="Stretch" Background="{DynamicResource DeckSurface}"
+              BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1" FocusVisualStyle="{StaticResource DeckFocusVisual}"
+              AutomationProperties.Name="{Binding LineName}" ToolTip="{l:Tr 'Afficher les réglages de l\'étape'}">
+        <Button.Style>
+          <Style TargetType="Button">
+            <Setter Property="Visibility" Value="Visible"/>
+            <Style.Triggers><DataTrigger Binding="{Binding IsExpanded}" Value="True"><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+          </Style>
+        </Button.Style>
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Row" CornerRadius="12" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                    Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSurfaceHi}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/></Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+        <DockPanel>
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource DeckText}" VerticalAlignment="Center"/>
+          <TextBlock Text="{Binding TypeLabel}" FontSize="{StaticResource FontSizeCaption}" Foreground="{DynamicResource DeckDim}" Margin="12,0,0,0" VerticalAlignment="Center"/>
+          <ui:SymbolIcon DockPanel.Dock="Right" Symbol="ChevronDown24" FontSize="16" Foreground="{DynamicResource DeckDim}" Margin="8,0,0,0"/>
+          <ui:SymbolIcon DockPanel.Dock="Right" Symbol="{Binding IssueSymbol}" FontSize="16" Foreground="{DynamicResource DeckText}" Margin="8,0,0,0"
+                         Visibility="{Binding HasIssues, Converter={StaticResource BoolVis}}"/>
+          <TextBlock Text="{Binding Summary}" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource DeckText}" Margin="12,0,0,0" VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Button>
       <Border Background="{DynamicResource DeckSurface}" BorderBrush="{DynamicResource DeckEdge}" BorderThickness="1"
-              CornerRadius="12" Padding="12,4,12,10" Margin="0,0,0,6">
+              CornerRadius="12" Padding="12,4,12,10" Visibility="{Binding IsExpanded, Converter={StaticResource BoolVis}}">
         <StackPanel>
           <Grid>
             <Grid.ColumnDefinitions>
@@ -54,13 +87,13 @@
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeSubtitle}" VerticalAlignment="Center"/>
             <StackPanel Grid.Column="1" Orientation="Horizontal">
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowUp24}" Command="{Binding MoveUpCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : monter'}" ToolTip="{l:Tr 'Monter l\'étape'}"
+                         AutomationProperties.Name="{Binding MoveUpName}" ToolTip="{l:Tr 'Monter l\'étape'}"
                          Visibility="{Binding CanMoveUp, Converter={StaticResource BoolVis}}"/>
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon ArrowDown24}" Command="{Binding MoveDownCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : descendre'}" ToolTip="{l:Tr 'Descendre l\'étape'}"
+                         AutomationProperties.Name="{Binding MoveDownName}" ToolTip="{l:Tr 'Descendre l\'étape'}"
                          Visibility="{Binding CanMoveDown, Converter={StaticResource BoolVis}}"/>
               <ui:Button Style="{StaticResource IconButton}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveCommand}"
-                         AutomationProperties.Name="{Binding Title, StringFormat='{}{0} : supprimer'}" ToolTip="{l:Tr 'Supprimer l\'étape'}"
+                         AutomationProperties.Name="{Binding RemoveName}" ToolTip="{l:Tr 'Supprimer l\'étape'}"
                          Visibility="{Binding CanRemove, Converter={StaticResource BoolVis}}"/>
             </StackPanel>
           </Grid>
@@ -148,6 +181,7 @@
           <ItemsControl ItemsSource="{Binding Issues}" Focusable="False" AutomationProperties.LiveSetting="Polite"/>
         </StackPanel>
       </Border>
+      </Grid>
     </DataTemplate>
 
     <DataTemplate DataType="{x:Type vm:IconPickViewModel}">

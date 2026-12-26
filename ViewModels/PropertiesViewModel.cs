@@ -48,6 +48,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     Place? _place;
     int _index = -1;
     bool _loading;
+    int _expandedStep = -1;               // étape dépliée, gardée quand la même case est rechargée ; -1 : à choisir
     List<SymbolRegular>? _allSymbols;
 
     // brouillon : saisies pas encore écrites dans le document (clé = champ, la dernière frappe remplace la précédente)
@@ -62,8 +63,13 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public bool IsApplying { get; private set; }
     /// <summary>Raison du refus du raccourci global d'un bouton (doublon, déjà pris par une autre application), donnée par le deck ; null s'il est actif.</summary>
     public Func<DeckButton, string?>? HotkeyProblem { get; set; }
+    string _baselineJson = "";            // état d'origine sérialisé (vide : case vide), comparé à chaque saisie
+    readonly HashSet<string> _rejected = new();   // champs dont la saisie est refusée : visible à l'écran, absente du brouillon
+
     /// <summary>true si des saisies attendent d'être validées.</summary>
     public bool HasDraft => _draft.Count > 0;
+    /// <summary>true si la case diffère de son état à l'ouverture ou au dernier enregistrement (saisie en cours comprise) : « Annuler » et « Enregistrer » ne s'affichent qu'alors.</summary>
+    [ObservableProperty] bool _hasPendingChanges;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNone), nameof(IsEmpty), nameof(IsButton), nameof(IsFolder), nameof(IsEditable))] PropertiesMode _mode;
     [ObservableProperty] string _title = "";
@@ -168,12 +174,26 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         _place = place; _index = index;
         if (place != null && index >= 0 && !(_baselineIndex == index && place.Equals(_baselinePlace)))
         {
+            _expandedStep = -1;
             // Nouvelle case : on retient son état d'origine. La même case rechargée garde le sien (annuler défait aussi une création).
-            _baselinePlace = place; _baselineIndex = index;
-            _baseline = _doc.Get(place, index) is { } cur ? ConfigStore.Clone(cur) : null;
+            SetBaseline(place, index);
         }
         Reload();
     }
+
+    void SetBaseline(Place place, int index)
+    {
+        _baselinePlace = place; _baselineIndex = index;
+        var current = _doc.Get(place, index);
+        _baseline = current != null ? ConfigStore.Clone(current) : null;
+        _baselineJson = Json(current);
+    }
+
+    static string Json(DeckButton? button) => button == null ? "" : JsonSerializer.Serialize(button, ConfigStore.Options);
+
+    /// <summary>Compare la case (<paramref name="shown"/> : le bouton, saisies en attente comprises) à son état d'origine.</summary>
+    void RefreshPending(DeckButton? shown) =>
+        HasPendingChanges = _place != null && _index >= 0 && _baselineIndex == _index && (_rejected.Count > 0 || Json(shown) != _baselineJson);
 
     /// <summary>La prochaine sélection ouvre une nouvelle session d'édition (ouverture depuis le deck) : l'état d'origine est relevé à nouveau.</summary>
     public void BeginSession() => _baselineIndex = -2;
@@ -187,6 +207,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             var b = _place != null && _index >= 0 ? _doc.Get(_place, _index) : null;
             _target = b;
             _draft.Clear();
+            _rejected.Clear();
+            RefreshPending(b);
             Mode = _place == null || _index < 0 ? PropertiesMode.None
                 : b == null ? PropertiesMode.Empty
                 : b.IsFolder ? PropertiesMode.Folder : PropertiesMode.Button;
@@ -206,6 +228,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             if (!b.IsFolder)
                 foreach (var a in b.Actions) Steps.Add(new ActionStepViewModel(a, this));
             RefreshOrder();
+            // Même case rechargée : la même étape reste dépliée ; sinon la première à compléter, à défaut la première
+            var current = Steps.ElementAtOrDefault(_expandedStep) ?? Steps.FirstOrDefault(s => s.HasErrors) ?? Steps.FirstOrDefault();
+            if (current != null) ExpandStep(current);
             RefreshDerived(b);
         }
         finally { _loading = false; }
@@ -304,13 +329,16 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         if (_loading || _place == null || _index < 0 || _target == null) return;
         _draft[key] = (label, edit);
+        _rejected.Remove(key);
         RefreshDraftPreview();
     }
 
     /// <summary>Retire un brouillon devenu invalide (le champ contient une valeur refusée).</summary>
     void DropDraft(string key)
     {
-        if (_draft.Remove(key)) RefreshDraftPreview();
+        _rejected.Add(key);
+        _draft.Remove(key);
+        RefreshDraftPreview();
     }
 
     void RefreshDraftPreview()
@@ -319,6 +347,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         var preview = ConfigStore.Clone(_target);
         foreach (var d in _draft.Values) d.Edit(preview);
         Preview = TileFaceData.From(preview);
+        RefreshPending(preview);
     }
 
     /// <summary>Valide les saisies en attente : une écriture dans le document par champ modifié (titre, icône, couleurs, étapes).</summary>
@@ -348,8 +377,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public void MarkSaved()
     {
         if (_place == null || _index < 0) return;
-        _baselinePlace = _place; _baselineIndex = _index;
-        _baseline = _doc.Get(_place, _index) is { } cur ? ConfigStore.Clone(cur) : null;
+        SetBaseline(_place, _index);
+        RefreshPending(_target);
     }
 
     /// <summary>Remet la case dans l'état où elle était à l'ouverture (supprime le bouton qu'on y a créé) ; annulable. Faux si rien n'a été relevé.</summary>
@@ -362,7 +391,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         {
             if (cur != null) _doc.ClearButton(_place, _index, Loc.T("Annuler la création"));
         }
-        else if (cur == null || JsonSerializer.Serialize(cur, ConfigStore.Options) != JsonSerializer.Serialize(_baseline, ConfigStore.Options))
+        else if (Json(cur) != _baselineJson)
             _doc.PutButton(_place, _index, ConfigStore.Clone(_baseline), Loc.T("Annuler les modifications"));
         Reload();
         return true;
@@ -386,6 +415,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         }
         finally { IsApplying = false; }
         _target = _doc.Get(_place, _index);
+        RefreshPending(_target);
         RefreshDerived(_target);
         RefreshSelection();
     }
@@ -522,20 +552,39 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public void StepChanged(ActionStepViewModel step) => CommitSteps(Loc.T("Modifier l'action"), "steps", draft: true);
 
     /// <inheritdoc/>
+    public void ExpandStep(ActionStepViewModel step)
+    {
+        foreach (var s in Steps) s.IsExpanded = ReferenceEquals(s, step);
+        _expandedStep = Steps.IndexOf(step);
+    }
+
+    /// <summary>Déplie la première étape à compléter ou à corriger, pour y amener le clavier.</summary>
+    public void ExpandFirstInvalidStep()
+    {
+        if (Steps.FirstOrDefault(s => s.HasErrors) is { } step) ExpandStep(step);
+    }
+
+    /// <inheritdoc/>
     public void MoveStep(ActionStepViewModel step, int delta)
     {
         int i = Steps.IndexOf(step), j = i + delta;
         if (i < 0 || j < 0 || j >= Steps.Count) return;
         Steps.Move(i, j);
         RefreshOrder();
+        ExpandStep(step);
         CommitSteps(Loc.T("Réordonner les étapes"), null);
     }
 
     /// <inheritdoc/>
     public void RemoveStep(ActionStepViewModel step)
     {
-        if (!Steps.Remove(step)) return;
+        int at = Steps.IndexOf(step);
+        if (at < 0) return;
+        Steps.RemoveAt(at);
         RefreshOrder();
+        // L'étape courante est supprimée : la suivante prend sa place (ou la dernière)
+        if (step.IsExpanded && Steps.Count > 0) ExpandStep(Steps[Math.Min(at, Steps.Count - 1)]);
+        else _expandedStep = Steps.IndexOf(Steps.FirstOrDefault(s => s.IsExpanded)!);
         CommitSteps(Loc.T("Supprimer l'étape"), null);
     }
 
@@ -544,6 +593,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         Steps.Add(new ActionStepViewModel(new DeckAction { Type = ActionTypes.Hotkey }, this));
         RefreshOrder();
+        ExpandStep(Steps[^1]);
         CommitSteps(Loc.T("Ajouter une étape"), null);
     }
 
