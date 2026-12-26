@@ -53,13 +53,25 @@ public static class HotkeyConflicts
         return string.Join("+", mods.Concat(keys));
     }
 
-    /// <summary>Combinaison lisible : « Ctrl+Maj+M ».</summary>
+    /// <summary>Combinaison lisible, dans la langue de l'interface : « ctrl+shift+esc » → « Ctrl + Maj + Échap ». Pour l'affichage seulement : la valeur enregistrée ne change pas.</summary>
     public static string Display(string? combo) =>
-        string.Join("+", Normalize(combo).Split('+', StringSplitOptions.RemoveEmptyEntries).Select(p => p switch
-        {
-            "ctrl" => Loc.T("Ctrl"), "alt" => Loc.T("Alt"), "shift" => Loc.T("Maj"), "win" => Loc.T("Win"),
-            _ => p.Length == 1 ? p.ToUpperInvariant() : char.ToUpperInvariant(p[0]) + p[1..],
-        }));
+        string.Join(" + ", Normalize(combo).Split('+', StringSplitOptions.RemoveEmptyEntries).Select(KeyLabel));
+
+    /// <summary>Comme <see cref="Display"/>, ou une chaîne vide si la combinaison n'est pas valide : la saisie s'affiche alors telle quelle.</summary>
+    public static string DisplayIfValid(string? combo) => HotkeySyntax.TryValidate(combo, out _) ? Display(combo) : "";
+
+    static string KeyLabel(string key) => key switch
+    {
+        "ctrl" => Loc.T("Ctrl"), "alt" => Loc.T("Alt"), "shift" => Loc.T("Maj"), "win" => Loc.T("Win"),
+        "esc" or "escape" => Loc.T("Échap"), "enter" or "return" => Loc.T("Entrée"), "space" => Loc.T("Espace"),
+        "backspace" => Loc.T("Retour arrière"), "delete" or "del" => Loc.T("Suppr"), "insert" => Loc.T("Inser"),
+        "home" => Loc.T("Début"), "end" => Loc.T("Fin"), "pageup" => Loc.T("Page préc."), "pagedown" => Loc.T("Page suiv."),
+        "left" => Loc.T("Flèche gauche"), "up" => Loc.T("Flèche haut"), "right" => Loc.T("Flèche droite"), "down" => Loc.T("Flèche bas"),
+        "printscreen" => Loc.T("Impr. écran"),
+        "playpause" => Loc.T("Lecture / Pause"), "next" => Loc.T("Piste suivante"), "prev" => Loc.T("Piste précédente"), "stop" => Loc.T("Stop"),
+        "mute" => Loc.T("Muet"), "voldown" => Loc.T("Volume -"), "volup" => Loc.T("Volume +"),
+        _ => key.Length == 1 ? key.ToUpperInvariant() : char.ToUpperInvariant(key[0]) + key[1..],
+    };
 
     /// <summary>Combinaisons que le bouton envoie à l'application au premier plan (étapes « hotkey » qui ne suivent aucune mise au premier plan).</summary>
     public static IEnumerable<string> UntargetedHotkeys(DeckButton button)

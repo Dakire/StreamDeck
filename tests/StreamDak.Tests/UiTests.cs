@@ -603,7 +603,15 @@ ulle\part.exe" } } });
         var vm = NewVm();
         _host.Run(() =>
         {
-            Assert.Equal(ActionCatalog.Categories.Count, vm.Catalog.Sections.Count);
+            // Les intégrations non activées sont regroupées dans une seule section repliée, en bas ; aucune catégorie ne disparaît
+            var inactive = vm.Catalog.Sections[^1];
+            Assert.Equal("Intégrations non activées", inactive.Title);
+            Assert.False(inactive.IsExpanded);
+            Assert.Empty(inactive.Items);
+            Assert.All(inactive.Groups, g => Assert.False(g.IsExpanded));
+            Assert.Contains(inactive.Groups, g => g.Title == "OBS Studio");
+            Assert.Equal(ActionCatalog.Categories.OrderBy(c => c), vm.Catalog.Sections.SkipLast(1).Concat(inactive.Groups).Select(s => s.Title).OrderBy(t => t));
+            Assert.NotNull(vm.Catalog.FindItem(inactive.Groups[0].Items[0].Action.Id));
             vm.Catalog.Search = "volume";
             Assert.All(vm.Catalog.Sections, s => Assert.True(s.IsExpanded));
             Assert.Contains(vm.Catalog.Sections.SelectMany(s => s.Items), i => i.Action.Id == "audio.up");
@@ -620,7 +628,10 @@ ulle\part.exe" } } });
             vm.SelectIndex(12);
             vm.AddCatalogAction(ActionCatalog.Find("audio.mute")!);
             Assert.Equal("Muet", Doc.Get(vm.Place, 12)!.Label);
-            Assert.Contains(vm.Catalog.Sections, s => s.Title == "Récemment utilisées");
+            Assert.Equal(new[] { "Récemment utilisées", "Favoris" }, vm.Catalog.Sections.Take(2).Select(s => s.Title));   // les récentes en tête
+            foreach (var id in new[] { "key.copy", "key.paste", "key.cut", "key.undo", "key.redo", "key.save" }) Doc.AddRecent(id);
+            Assert.Equal(CatalogViewModel.ShownRecents, vm.Catalog.Sections[0].Items.Count);
+            Assert.Equal("key.save", vm.Catalog.Sections[0].Items[0].Action.Id);
 
             // une action à compléter amène l'utilisateur sur le champ à remplir
             var shell = new FakeShell();
@@ -629,6 +640,24 @@ ulle\part.exe" } } });
             vm2.AddCatalogAction(ActionCatalog.Find("key.hotkey")!);
             Assert.Contains("focus:properties", shell.Calls);
             Assert.True(vm2.Properties.Steps[0].HasIssues);
+        });
+    }
+
+    [Fact]
+    public void EnablingAnIntegrationMovesItsActionsOutOfTheInactiveGroup()
+    {
+        _host.Reset();
+        _host.Run(() =>
+        {
+            bool enabled = false;
+            var catalog = new CatalogViewModel(Doc, null, category => category == "OBS Studio" && !enabled);
+            Assert.DoesNotContain(catalog.Sections, s => s.Title == "OBS Studio");
+            Assert.Equal("OBS Studio", Assert.Single(catalog.Sections[^1].Groups).Title);
+            Assert.Equal("1 intégration", catalog.Sections[^1].CountText);
+            enabled = true;
+            catalog.Refresh();
+            Assert.Contains(catalog.Sections, s => s.Title == "OBS Studio");
+            Assert.All(catalog.Sections, s => Assert.Empty(s.Groups));
         });
     }
 

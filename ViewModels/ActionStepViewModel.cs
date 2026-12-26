@@ -15,6 +15,8 @@ public interface IStepOwner
     void StepChanged(ActionStepViewModel step);
     /// <summary>Déplace l'étape de <paramref name="delta"/> rangs.</summary>
     void MoveStep(ActionStepViewModel step, int delta);
+    /// <summary>Déplie cette étape et réduit les autres à une ligne.</summary>
+    void ExpandStep(ActionStepViewModel step);
     /// <summary>Supprime l'étape.</summary>
     void RemoveStep(ActionStepViewModel step);
     /// <summary>Pages du profil, proposées pour l'action « page ».</summary>
@@ -79,6 +81,7 @@ public partial class ActionStepViewModel : ObservableObject
     static string ScriptFilter => Loc.T("Scripts|*.ps1;*.bat;*.cmd|Tous les fichiers|*.*");
 
     readonly IStepOwner _owner;
+    readonly DeckAction _source;   // champs que l'éditeur ne connaît pas : gardés tels quels
     readonly List<(string Key, string Label)> _types = new(Types);
     readonly List<string> _commandKeys = new();
     readonly List<string> _pageKeys = new();
@@ -87,13 +90,15 @@ public partial class ActionStepViewModel : ObservableObject
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowValue), nameof(ShowCommand), nameof(ShowMedia), nameof(ShowAudio), nameof(ShowAudioDevice), nameof(ShowPage), nameof(ShowProfile), nameof(ShowProcesses),
         nameof(ShowBrowseValue), nameof(ShowBrowseArgs), nameof(ShowArgs), nameof(ValueCaption), nameof(ValueHint),
-        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras))]
+        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras), nameof(HotkeyText), nameof(Summary), nameof(LineName))]
     string _type;
-    [ObservableProperty] string _value;
-    [ObservableProperty] string _args;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HotkeyText), nameof(Summary), nameof(LineName))] string _value;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(Summary), nameof(LineName))] string _args;
     [ObservableProperty] string _headers = "";
     [ObservableProperty] string _method = "";
-    [ObservableProperty] string _title = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(LineName), nameof(MoveUpName), nameof(MoveDownName), nameof(RemoveName))] string _title = "";
+    /// <summary>true pour l'étape courante, affichée avec ses réglages ; les autres tiennent sur une ligne.</summary>
+    [ObservableProperty] bool _isExpanded = true;
     /// <summary>true : toutes les pastilles de type sont affichées ; sinon seul le type choisi (plus de place pour les réglages).</summary>
     [ObservableProperty] bool _isTypePickerOpen;
     [ObservableProperty] bool _canMoveUp;
@@ -121,6 +126,50 @@ public partial class ActionStepViewModel : ObservableObject
 
     /// <summary>true si l'étape a au moins un problème.</summary>
     public bool HasIssues => Issues.Count > 0;
+    /// <summary>true si l'étape ne peut pas s'exécuter telle quelle (à compléter ou à corriger).</summary>
+    public bool HasErrors => Issues.Any(i => i.Severity == Severity.Error);
+    /// <summary>Icône du problème le plus grave, sur la ligne d'une étape réduite.</summary>
+    public Wpf.Ui.Controls.SymbolRegular IssueSymbol => (Issues.FirstOrDefault(i => i.Severity == Severity.Error) ?? Issues.FirstOrDefault())?.Symbol ?? Wpf.Ui.Controls.SymbolRegular.Warning24;
+    /// <summary>Ce que fait l'étape, en une ligne, sans son type : « Ctrl + C », « 500 ms », « notepad.exe ».</summary>
+    public string Summary
+    {
+        get
+        {
+            var text = Describe().ReplaceLineEndings(" ").Trim();
+            return text.Length > 0 ? text : Loc.T("à compléter");
+        }
+    }
+    /// <summary>Nom accessible de la ligne d'une étape réduite : rang, type, résumé et problème éventuel.</summary>
+    public string LineName => $"{Title}, {TypeLabel} : {Summary}" + (Issues.Count > 0 ? ". " + Issues[0].Prefix + Issues[0].Message : "");
+    /// <summary>Nom accessible de « monter ».</summary>
+    public string MoveUpName => Loc.F($"{Title} : monter");
+    /// <summary>Nom accessible de « descendre ».</summary>
+    public string MoveDownName => Loc.F($"{Title} : descendre");
+    /// <summary>Nom accessible de « supprimer ».</summary>
+    public string RemoveName => Loc.F($"{Title} : supprimer");
+
+    string Describe()
+    {
+        if (IsIntegration) return Join(Command?.Label ?? Value, Args);
+        return Type switch
+        {
+            ActionTypes.Hotkey => HotkeyText.Length > 0 ? HotkeyText : Value,
+            ActionTypes.Media => Label(MediaKeys, Value),
+            ActionTypes.Audio => Join(Label(AudioOptions, Value), Value == AudioCommands.Volume && Args.Length > 0 ? Args + " %" : ""),
+            ActionTypes.AudioDevice => Join(Label(AudioDeviceOptions, Value), Value == AudioDeviceCommands.List ? "" : Args),
+            ActionTypes.Page => Value == PageTargets.Home ? Loc.T("Accueil") : Value == PageTargets.Back ? Loc.T("Retour") : Value,
+            ActionTypes.Delay => Value.Length > 0 ? Value + " ms" : "",
+            ActionTypes.Timer => Value.Length > 0 ? Value + " s" : "",
+            // Adresse d'un webhook : le site suffit, le reste est souvent un secret
+            ActionTypes.Http => Uri.TryCreate(Value, UriKind.Absolute, out var uri) ? uri.Host : Value,
+            ActionTypes.Launch or ActionTypes.Script => Join(Value, Args),
+            _ => Value,
+        };
+
+        static string Join(string what, string? detail) => string.IsNullOrWhiteSpace(detail) ? what : $"{what} · {detail}";
+        static string Label((string Key, string Label)[] options, string key) => options.FirstOrDefault(o => o.Key == key).Label ?? key;
+    }
+
     /// <summary>Nom du type affiché (« Raccourci », « Requête web »…).</summary>
     public string TypeLabel => _types.FirstOrDefault(t => t.Key == Type).Label ?? Type;
 
@@ -128,6 +177,7 @@ public partial class ActionStepViewModel : ObservableObject
     public ActionStepViewModel(DeckAction source, IStepOwner owner)
     {
         _owner = owner;
+        _source = ConfigStore.Clone(source);
         _type = source.Type;
         _value = source.Value;
         _args = source.Args ?? "";
@@ -185,6 +235,9 @@ public partial class ActionStepViewModel : ObservableObject
     public bool ShowBrowseArgs => Type == ActionTypes.Focus;
     /// <summary>true si le type utilise les arguments (le volume n'en a que pour la commande « volume »).</summary>
     public bool ShowArgs => IsIntegration || Type is ActionTypes.Launch or ActionTypes.Script or ActionTypes.Focus or ActionTypes.Http || (Type == ActionTypes.Audio && Value == AudioCommands.Volume) || (Type == ActionTypes.AudioDevice && Value != AudioDeviceCommands.List);
+
+    /// <summary>Raccourci lisible (« Ctrl + Maj + Échap »), affiché à la place de « ctrl+shift+esc » tant que le champ n'est pas en saisie ; vide si la valeur n'est pas un raccourci valide.</summary>
+    public string HotkeyText => Type == ActionTypes.Hotkey ? HotkeyConflicts.DisplayIfValid(Value) : "";
 
     /// <summary>Libellé du champ de valeur selon le type.</summary>
     public string ValueCaption => Type switch
@@ -288,6 +341,8 @@ public partial class ActionStepViewModel : ObservableObject
         foreach (var i in ActionValidator.Validate(ToDeckAction(), _owner.Config, _owner.Profile))
             Issues.Add(new IssueViewModel(i.Severity, i.Message));
         OnPropertyChanged(nameof(HasIssues));
+        OnPropertyChanged(nameof(IssueSymbol));
+        OnPropertyChanged(nameof(LineName));
     }
 
     void LoadProcesses()
@@ -329,16 +384,23 @@ public partial class ActionStepViewModel : ObservableObject
     }
 
     /// <summary>Étape telle qu'elle sera enregistrée (arguments vides omis).</summary>
-    public DeckAction ToDeckAction() => new()
+    public DeckAction ToDeckAction()
     {
-        Type = Type, Value = Value, Args = string.IsNullOrEmpty(Args) ? null : Args,
-        Headers = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Headers) ? Headers : null,
-        Method = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Method) ? Method.Trim().ToUpperInvariant() : null,
-    };
+        var action = ConfigStore.Clone(_source);
+        action.Type = Type;
+        action.Value = Value;
+        action.Args = string.IsNullOrEmpty(Args) ? null : Args;
+        action.Headers = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Headers) ? Headers : null;
+        action.Method = Type == ActionTypes.Http && !string.IsNullOrWhiteSpace(Method) ? Method.Trim().ToUpperInvariant() : null;
+        return action;
+    }
 
     // ---------- commandes ----------
 
     [RelayCommand] void ToggleTypePicker() => IsTypePickerOpen = !IsTypePickerOpen;
+    partial void OnIsExpandedChanged(bool value) { if (!value) IsTypePickerOpen = false; }
+
+    [RelayCommand] void Expand() => _owner.ExpandStep(this);
     [RelayCommand] void MoveUp() => _owner.MoveStep(this, -1);
     [RelayCommand] void MoveDown() => _owner.MoveStep(this, 1);
     [RelayCommand] void Remove() => _owner.RemoveStep(this);

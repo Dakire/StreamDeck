@@ -2,8 +2,10 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Controls.Primitives;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Threading;
 using StreamDak.ViewModels;
 
 namespace StreamDak.Controls;
@@ -29,13 +31,34 @@ public partial class PropertiesPanel : UserControl
     public Thickness EdgeThickness { get => (Thickness)GetValue(EdgeThicknessProperty); set => SetValue(EdgeThicknessProperty, value); }
 
     /// <summary>Panneau de propriétés.</summary>
-    public PropertiesPanel() { InitializeComponent(); }
+    public PropertiesPanel()
+    {
+        InitializeComponent();
+        AddHandler(ButtonBase.ClickEvent, new RoutedEventHandler(OnStepLineClick));
+    }
+
+    /// <summary>
+    /// Ligne d'une étape réduite touchée : l'étape dépliée est amenée à l'écran (la précédente s'est réduite au-dessus) et son premier bouton reçoit le
+    /// clavier, sinon perdu avec la ligne qui disparaît. Pas un champ : le clavier tactile s'ouvrirait.
+    /// </summary>
+    void OnStepLineClick(object sender, RoutedEventArgs e)
+    {
+        if (e.OriginalSource is not Button { DataContext: ActionStepViewModel step } line || !ReferenceEquals(line.Command, step.ExpandCommand)) return;
+        if (VisualTreeHelper.GetParent(line) is not FrameworkElement card) return;
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            Descendants<Button>(card).FirstOrDefault(b => ReferenceEquals(b.Command, step.ToggleTypePickerCommand))?.Focus();
+            card.BringIntoView();
+        });
+    }
 
     EditorViewModel? Editor => DataContext as EditorViewModel;
 
     /// <summary>Amène le clavier sur la première étape à compléter (raccourci, chemin, adresse), sinon sur le titre.</summary>
     public void FocusFirstField()
     {
+        Editor?.Properties.ExpandFirstInvalidStep();
+        PropertiesScroll.UpdateLayout();
         var invalid = Descendants<TextBox>(PropertiesScroll)
             .FirstOrDefault(t => t.DataContext is ActionStepViewModel { HasIssues: true } && t.IsVisible && t.IsEnabled && t != TitleBox);
         var target = invalid ?? (TitleBox.IsVisible ? TitleBox : null);

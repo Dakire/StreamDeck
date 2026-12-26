@@ -148,7 +148,7 @@ public sealed partial class EditorViewModel
     public async System.Threading.Tasks.Task ShowInfoAsync(CatalogAction a)
     {
         var steps = a.IsFolder ? Loc.T("Ouvre une grille de sous-boutons.") : string.Join("\n", a.Actions.Select((s, i) =>
-            $"{i + 1}. {s.Type}{(string.IsNullOrEmpty(s.Value) ? "" : " : " + s.Value)}"));
+            $"{i + 1}. {s.Type}{(string.IsNullOrEmpty(s.Value) ? "" : " : " + (s.Type == ActionTypes.Hotkey ? HotkeyConflicts.Display(s.Value) : s.Value))}"));
         var text = Loc.F($"{a.Description}\n\nCatégorie : {a.Category}\n\nÉtapes :\n{steps}") + (a.Note != null ? $"\n\n{a.Note}" : "");
         await _shell.InfoAsync(a.Name, text);
     }

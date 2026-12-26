@@ -22,13 +22,32 @@ public class HotkeyConflictTests
     }
 
     [Theory]
-    [InlineData("Shift + Ctrl+M", "ctrl+shift+m", "Ctrl+Maj+M")]
-    [InlineData("control+alt+shift+d", "ctrl+alt+shift+d", "Ctrl+Alt+Maj+D")]
-    [InlineData("win+shift+s", "shift+win+s", "Maj+Win+S")]
+    [InlineData("Shift + Ctrl+M", "ctrl+shift+m", "Ctrl + Maj + M")]
+    [InlineData("control+alt+shift+d", "ctrl+alt+shift+d", "Ctrl + Alt + Maj + D")]
+    [InlineData("win+shift+s", "shift+win+s", "Maj + Win + S")]
     public void CombinationsAreComparedInOneCanonicalForm(string combo, string canonical, string display)
     {
         Assert.Equal(canonical, HotkeyConflicts.Normalize(combo));
         Assert.Equal(display, HotkeyConflicts.Display(combo));
+    }
+
+    [Theory]
+    [InlineData("ctrl+shift+esc", "Ctrl + Maj + Échap", "Ctrl + Shift + Esc")]
+    [InlineData("alt+pageup", "Alt + Page préc.", "Alt + Page Up")]
+    [InlineData("f13", "F13", "F13")]
+    public void ACombinationIsShownInTheInterfaceLanguage(string combo, string french, string english)
+    {
+        var before = Loc.Current;
+        try
+        {
+            Loc.Use("fr");
+            Assert.Equal(french, HotkeyConflicts.DisplayIfValid(combo));
+            Loc.Use("en");
+            Assert.Equal(english, HotkeyConflicts.DisplayIfValid(combo));
+        }
+        finally { Loc.Use(before); }
+        Assert.Equal("", HotkeyConflicts.DisplayIfValid("ctrl+blabla"));      // saisie incomplète : montrée telle quelle
+        Assert.Equal("", HotkeyConflicts.DisplayIfValid(""));
     }
 
     [Fact]

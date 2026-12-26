@@ -9,8 +9,8 @@ namespace StreamDak;
 /// </summary>
 public static class AppShortcutPresets
 {
-    /// <summary>Catégorie du catalogue.</summary>
-    public static string Category => Loc.T("Applications cibles");
+    /// <summary>Catégorie du catalogue (nom affiché seulement : rien n'est enregistré avec, les favoris et récents gardent l'identifiant de l'action).</summary>
+    public static string Category => Loc.T("Raccourcis par logiciel");
     /// <summary>Icône de la catégorie.</summary>
     public const string CategoryIcon = "Keyboard24";
 

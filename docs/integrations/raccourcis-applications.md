@@ -1,6 +1,6 @@
 # Raccourcis d'applications
 
-Catégorie « Applications cibles » du catalogue : des boutons prêts à poser pour les applications qui n'ont pas d'API locale exploitable.
+Catégorie « Raccourcis par logiciel » du catalogue : des boutons prêts à poser pour les applications qui n'ont pas d'API locale exploitable.
 Chaque bouton ramène la fenêtre de l'application au premier plan (action `focus`, recherche par titre), attend 150 ms (`delay`),
 puis envoie le raccourci (`hotkey`). Discord fait exception : ses raccourcis sont globaux, aucune mise au premier plan ; mieux encore, l'[intégration Discord](discord.md)
 se passe de raccourci et fonctionne même derrière un jeu lancé en administrateur.
