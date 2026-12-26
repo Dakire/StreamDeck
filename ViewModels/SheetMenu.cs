@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using CommunityToolkit.Mvvm.Input;
 using Wpf.Ui.Controls;
 
@@ -38,7 +39,7 @@ public sealed class SheetMenu(IList<object> entries, Action closeSheet)
         if (!IsOpen) return;
         var level = _trail[^1];
         entries.Clear();
-        entries.Add(new MenuHeaderViewModel { Text = level.Title });
+        if (level.Items is not [{ Content: not null }, ..]) entries.Add(new MenuHeaderViewModel { Text = level.Title });   // sinon l'en-tête est déjà le contenu
         if (_trail.Count > 1)
         {
             entries.Add(Entry(SymbolRegular.ArrowLeft24, Loc.T("Retour"), () => { _trail.RemoveAt(_trail.Count - 1); Render(); }));
@@ -51,6 +52,7 @@ public sealed class SheetMenu(IList<object> entries, Action closeSheet)
                 if (entries[^1] is not (MenuSeparatorViewModel or MenuHeaderViewModel)) entries.Add(new MenuSeparatorViewModel());
                 continue;
             }
+            if (spec.Content != null) { entries.Add(spec.Content); continue; }
             var icon = spec.Icon ?? SymbolRegular.Empty;
             if (spec.Children is { Count: > 0 } children)
             {
@@ -60,8 +62,11 @@ public sealed class SheetMenu(IList<object> entries, Action closeSheet)
             else
             {
                 var run = spec.Execute;
-                entries.Add(Entry(icon, spec.Header, () => { closeSheet(); run?.Invoke(); },
-                    enabled: spec.Enabled && run != null, danger: spec.Danger, trailing: spec.Checked ? "✓" : null));
+                var entry = Entry(icon, spec.Header, () => { closeSheet(); run?.Invoke(); },
+                    enabled: spec.Enabled && run != null, danger: spec.Danger, trailing: spec.Checked ? "✓" : null);
+                if (!spec.Big) { entries.Add(entry); continue; }
+                if (entries.LastOrDefault() is not MenuButtonRowViewModel row) entries.Add(row = new MenuButtonRowViewModel());
+                row.Items.Add(entry);
             }
         }
         // Les dernières entrées dépendent du contexte (« Coller ») : sans elles, pas de séparateur orphelin en bas du menu

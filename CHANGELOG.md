@@ -2,6 +2,21 @@
 
 Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les dates sont au format AAAA-MM-JJ.
 
+## [2.4.0] — 2026-12-26
+
+### Ajouté
+- **Tester** une touche sans quitter le mode édition ; un second appui arrête une longue macro.
+- **Clic droit ou appui long sur une touche** : changer son titre et sa couleur directement dans le menu.
+- **Clic droit ou appui long sur une case vide** : chercher une action et la poser, sans ouvrir le mode édition.
+
+### Modifié
+- **Mode édition plus simple** : un seul panneau, à droite. Il montre les actions, ou les réglages de la touche choisie en trois onglets (Action, Apparence, Options). La grille garde toute sa hauteur.
+- **Plus de bouton Enregistrer** : tes changements sont gardés tout de suite, *Annuler* et *Rétablir* restent dans la barre du bas. *Tout annuler* est dans le menu « … ».
+- **Catalogue par catégories**, avec tes dernières actions en tête.
+- **Le menu d'une case s'ouvre à côté d'elle**, et la case est entourée.
+- **Douze couleurs et dix-huit icônes courantes** à portée de main ; toutes les icônes restent accessibles.
+- **Petite fenêtre** : le panneau se pose sur la grille au lieu de l'écraser.
+
 ## [2.3.0] — 2026-12-26
 
 ### Modifié

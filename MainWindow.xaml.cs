@@ -66,7 +66,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         services.GetService<TaskbarBadgeService>()?.Attach(this, _vm);   // pastille de la barre des tâches : total de non lus
         _onTop = _vm.Config.AlwaysOnTop;
         Topmost = _onTop;
-        Root.SizeChanged += (_, _) => _vm.Resize(Root.ActualWidth, Root.ActualHeight);
+        Root.SizeChanged += (_, _) => { _vm.Resize(Root.ActualWidth, Root.ActualHeight); FollowMenuSlot(); };
         // Écran branché ou débranché : le deck suit (ou revient sur l'écran principal si le sien disparaît)
         _displays.Changed += () => { PlaceOnScreen(displayChanged: true); _vm.OfferScreenChoice(_displays.All()); };
         // Premier lancement à plusieurs écrans, ou écran enregistré absent : le deck demande où s'afficher (AUDIT-3 4.3)
@@ -81,7 +81,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
             switch (e.PropertyName)
             {
                 case nameof(MainViewModel.IsDragging) when _vm.IsDragging: AnimateGhostIn(); break;
-                case nameof(MainViewModel.MenuOpen) when _vm.MenuOpen: AnimateMenuIn(); break;
+                case nameof(MainViewModel.MenuOpen) when _vm.MenuOpen: PlaceMenu(); AnimateMenuIn(); break;
                 case nameof(MainViewModel.HasDialog) when _vm.Dialog is { IsContinued: false }: AnimateDialogIn(); break;
                 case nameof(MainViewModel.ShowTrash) when _vm.ShowTrash: AnimateTrashIn(); break;
             }

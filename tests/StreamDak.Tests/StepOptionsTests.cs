@@ -49,15 +49,15 @@ public class StepOptionsTests
     [Fact]
     public void OpeningAndSavingAButtonChangesNothing()
     {
-        var p = Show(Full(), out var editor);
+        var p = Show(Full(), out _);
         _host.Run(() =>
         {
             var before = Json(Doc.Get(Root, 12)!);
             foreach (var s in p.Steps.ToList()) { s.ExpandCommand.Execute(null); s.IsOptionsOpen = !s.IsOptionsOpen; }
-            Assert.False(p.HasPendingChanges);
+            Assert.False(p.HasDraft);
             foreach (var (step, i) in p.Steps.Select((s, i) => (s, i)))
                 Assert.Equal(JsonSerializer.Serialize(Saved(i), ConfigStore.Options), JsonSerializer.Serialize(step.ToDeckAction(), ConfigStore.Options));
-            editor.SaveButtonCommand.Execute(null);
+            p.Flush();
             Assert.Equal(before, Json(Doc.Get(Root, 12)!));
 
             p.Steps[1].ConditionNot = false;                              // une étape modifiée ne touche pas aux autres
@@ -87,7 +87,7 @@ public class StepOptionsTests
             s.RepeatText = "5x";
             Assert.Equal("5", s.RepeatText);
             Assert.True(s.ShowRepeatDelay);
-            Assert.True(p.HasPendingChanges);
+            Assert.True(p.HasDraft);
             s.RepeatDelayText = "99999";
             Assert.Equal("10000", s.RepeatDelayText);
             p.Flush();
@@ -217,6 +217,11 @@ public class StepOptionsTests
         });
     }
 
+    /// <summary>Bloc « Conditions » de l'étape courante : celui qui porte le choix de la condition.</summary>
+    static StackPanel OptionsOf(MainWindow win) => WpfHost.Descendants<StackPanel>(win.DeckProps)
+        .Last(s => s.ActualHeight > 0 && s.DataContext is ActionStepViewModel { IsExpanded: true }
+                   && s.Children.OfType<TextBlock>().Any(t => t.Text == Loc.T("Seulement si…")));
+
     /// <summary>Rendu réel de l'inspecteur, cibles de 36 px. Aussi en anglais avec STREAMDAK_LANGUAGE=en ; captures gardées avec STREAMDAK_SHOTS.</summary>
     [Theory]
     [InlineData("dark")]
@@ -239,23 +244,21 @@ public class StepOptionsTests
             });
             foreach (var (step, name) in new[] { (0, "repeter"), (1, "donnee"), (2, "bascule"), (4, "repliee"), (5, "chiffree") })
             {
-                _host.Run(() => vm.Editor!.Properties.Steps[step].ExpandCommand.Execute(null));
+                _host.Run(() => { var s = vm.Editor!.Properties.Steps[step]; s.ExpandCommand.Execute(null); s.IsOptionsOpen = true; });
                 _host.Settle();
                 _host.Render(win, $"options-{name}-{theme}-{Loc.Current}", 1600, 1500);
-                System.Threading.Thread.Sleep(400);                       // fin de l'ouverture animée
-                _host.Settle();
                 _host.Run(() =>
                 {
                     var scroll = WpfHost.Descendants<ScrollViewer>(win.DeckProps).First(s => s.Name == "PropertiesScroll");
-                    var expander = WpfHost.Descendants<Expander>(win.DeckProps).First(e => e.DataContext is ActionStepViewModel { IsExpanded: true });
-                    scroll.ScrollToVerticalOffset(Math.Max(0, scroll.VerticalOffset + expander.TransformToAncestor(scroll).Transform(new Point()).Y - (name is "chiffree" ? 330 : 40)));
+                    var options = OptionsOf(win);
+                    scroll.ScrollToVerticalOffset(Math.Max(0, scroll.VerticalOffset + options.TransformToAncestor(scroll).Transform(new Point()).Y - (name is "chiffree" ? 330 : 40)));
                 });
                 _host.Render(win, $"options-{name}-{theme}-{Loc.Current}", 1600, 1500);
                 _host.Run(() =>
                 {
-                    var expander = WpfHost.Descendants<Expander>(win.DeckProps).First(e => e.DataContext is ActionStepViewModel { IsExpanded: true });
-                    Assert.True(expander.ActualHeight >= 36);
-                    foreach (var c in WpfHost.Descendants<Control>(expander).Where(c => c is System.Windows.Controls.Primitives.ButtonBase or TextBox or Wpf.Ui.Controls.ToggleSwitch && c.IsVisible && c.ActualHeight > 0 && c.TemplatedParent == null))
+                    var options = OptionsOf(win);
+                    Assert.True(options.ActualHeight >= 36);
+                    foreach (var c in WpfHost.Descendants<Control>(options).Where(c => c is System.Windows.Controls.Primitives.ButtonBase or TextBox or Wpf.Ui.Controls.ToggleSwitch && c.IsVisible && c.ActualHeight > 0 && c.TemplatedParent == null))
                         Assert.True(c.ActualHeight >= 36, $"{c} : {c.ActualHeight}");
                 });
             }

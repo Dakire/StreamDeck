@@ -161,14 +161,11 @@ public partial class MainWindow
         public void FocusTitle() => Later(() => { if (_w.DeckProps.TitleBox.IsVisible) { _w.DeckProps.TitleBox.Focus(); _w.DeckProps.TitleBox.SelectAll(); } });
         public void FocusIcon() => Later(() =>
         {
-            _w.DeckProps.AppearanceExpander.IsExpanded = true;
-            _w.DeckProps.AppearanceExpander.UpdateLayout();
-            if (_w.DeckProps.IconBox.IsVisible) { _w.DeckProps.IconBox.Focus(); _w.DeckProps.IconBox.SelectAll(); _w.DeckProps.IconBox.BringIntoView(); }
+            if (_w._vm.Editor is not { } editor) return;
+            editor.Properties.Tab = PropertiesTab.Appearance;
+            _w.DeckProps.FocusIcons();
         });
         public void FocusCatalogSearch() => Later(() => { _w.DeckCatalog.SearchBox.Focus(); _w.DeckCatalog.SearchBox.SelectAll(); });
         public void FocusSlot(int listIndex) { }   // la grille du deck est tactile : aucune case à focaliser au clavier
-
-        /// <summary>« Fermer » de l'éditeur rapide n'a pas de sens ici : le mode édition se quitte par « Terminer ».</summary>
-        public void Close() { }
     }
 }

@@ -62,7 +62,8 @@ public sealed partial class CatalogItemViewModel : ObservableObject
     }
 }
 
-public sealed partial class CatalogSectionViewModel : ObservableObject
+/// <summary>Catégorie du catalogue (ou favoris, récentes, résultats), présentée comme une tuile qui s'ouvre.</summary>
+public sealed class CatalogSectionViewModel
 {
     /// <summary>Nom de la catégorie (ou « Favoris », « Récents », « Résultats »).</summary>
     public string Title { get; }
@@ -70,24 +71,21 @@ public sealed partial class CatalogSectionViewModel : ObservableObject
     public SymbolRegular Symbol { get; }
     /// <summary>Actions de la section.</summary>
     public ObservableCollection<CatalogItemViewModel> Items { get; } = new();
-    [ObservableProperty] bool _isExpanded;
     /// <summary>Rubriques contenues (intégrations non activées) ; vide pour une rubrique ordinaire.</summary>
     public ObservableCollection<CatalogSectionViewModel> Groups { get; } = new();
-    /// <summary>Nombre d'actions (ou d'intégrations pour un regroupement), affiché à côté du titre.</summary>
+    /// <summary>Nombre d'actions (ou d'intégrations pour un regroupement), dit par les lecteurs d'écran.</summary>
     public string CountText => Groups.Count > 0 ? Groups.Count == 1 ? Loc.T("1 intégration") : Loc.F($"{Groups.Count} intégrations") : Items.Count == 1 ? Loc.T("1 action") : Loc.F($"{Items.Count} actions");
-    /// <summary>Compte affiché : le nombre seul, qui tient à côté d'un titre long dans toutes les langues ; <see cref="AutomationName"/> dit ce qui est compté.</summary>
-    public string ShownCount => (Groups.Count > 0 ? Groups.Count : Items.Count).ToString(System.Globalization.CultureInfo.CurrentCulture);
     /// <summary>Nom accessible de l'en-tête : titre et nombre d'actions.</summary>
     public string AutomationName => $"{Title}, {CountText}";
 
-    /// <summary>Section repliable ; <paramref name="expanded"/> : état initial (mémorisé par la vue).</summary>
-    public CatalogSectionViewModel(string title, SymbolRegular symbol, bool expanded)
-    {
-        Title = title; Symbol = symbol; _isExpanded = expanded;
-    }
+    /// <summary>Couleur de la pastille d'une tuile de catégorie : celle de sa première action.</summary>
+    public Brush Color => Items.FirstOrDefault()?.Color ?? Theme.B("#334155");
+
+    /// <summary>Section vide ; ses actions s'ajoutent ensuite.</summary>
+    public CatalogSectionViewModel(string title, SymbolRegular symbol) { Title = title; Symbol = symbol; }
 }
 
-/// <summary>Catalogue d'actions : récents, favoris, catégories repliables, intégrations non activées à part, et recherche instantanée.</summary>
+/// <summary>Catalogue d'actions : récents, favoris, catégories, intégrations non activées à part, et recherche instantanée.</summary>
 public sealed partial class CatalogViewModel : ObservableObject
 {
     static string FavoritesTitle => Loc.T("Favoris");
@@ -95,12 +93,9 @@ public sealed partial class CatalogViewModel : ObservableObject
     static string InactiveTitle => Loc.T("Intégrations non activées");
 
     /// <summary>Nombre d'actions récentes affichées : la section reste courte, les catégories restent visibles dessous.</summary>
-    public const int ShownRecents = 5;
+    public const int ShownRecents = 3;
 
     readonly DeckDocument _doc;
-    // État replié / déplié conservé pendant la session, par section
-    readonly Dictionary<string, bool> _expanded = new() { [FavoritesTitle] = true, [RecentsTitle] = true };
-    bool _refreshing;
 
     /// <summary>Action choisie au toucher dans le panneau d'actions du deck ; branchée par l'éditeur.</summary>
     public Action<CatalogAction>? Choose { get; set; }
@@ -114,6 +109,49 @@ public sealed partial class CatalogViewModel : ObservableObject
 
     /// <summary>true pendant une recherche (une seule section de résultats).</summary>
     public bool IsSearching => !string.IsNullOrWhiteSpace(Search);
+
+    // ---------- présentation : accueil (récentes, tuiles de catégories), une catégorie ouverte, ou résultats ----------
+
+    /// <summary>Titres des catégories ouvertes, la dernière est affichée ; par titre, car les sections sont recréées à chaque rafraîchissement.</summary>
+    readonly List<string> _trail = new();
+
+    /// <summary>Catégorie ouverte, ou null à l'accueil du catalogue.</summary>
+    public CatalogSectionViewModel? OpenSection { get; private set; }
+    /// <summary>true si une catégorie est ouverte (hors recherche).</summary>
+    public bool IsSectionOpen => OpenSection != null && !IsSearching;
+    /// <summary>true à l'accueil du catalogue : actions récentes et tuiles de catégories.</summary>
+    public bool IsHome => OpenSection == null && !IsSearching;
+    /// <summary>Actions récentes de l'accueil.</summary>
+    public IReadOnlyList<CatalogItemViewModel> Recents => Sections.FirstOrDefault(s => s.Title == RecentsTitle)?.Items ?? (IReadOnlyList<CatalogItemViewModel>)[];
+    /// <summary>true s'il y a des actions récentes.</summary>
+    public bool HasRecents => IsHome && Recents.Count > 0;
+    /// <summary>Tuiles : catégories à l'accueil, ou intégrations du regroupement ouvert.</summary>
+    public IReadOnlyList<CatalogSectionViewModel> Categories => IsSearching ? [] : OpenSection is { } open ? open.Groups : Sections.Where(s => s.Title != RecentsTitle).ToList();
+    /// <summary>Lignes d'actions : résultats d'une recherche ou contenu de la catégorie ouverte.</summary>
+    public IReadOnlyList<CatalogItemViewModel> ShownItems => IsSearching ? Sections.LastOrDefault()?.Items ?? (IReadOnlyList<CatalogItemViewModel>)[] : OpenSection?.Items ?? (IReadOnlyList<CatalogItemViewModel>)[];
+
+    /// <summary>Ouvre une catégorie (toucher de sa tuile).</summary>
+    [RelayCommand] void Open(CatalogSectionViewModel section) { _trail.Add(section.Title); RefreshView(); }
+
+    /// <summary>Revient au niveau précédent.</summary>
+    [RelayCommand] void Back() { if (_trail.Count > 0) _trail.RemoveAt(_trail.Count - 1); RefreshView(); }
+
+    /// <summary>Revient à l'accueil du catalogue, recherche effacée (autre case choisie, action posée).</summary>
+    public void Home()
+    {
+        if (_trail.Count == 0 && Search.Length == 0) return;
+        _trail.Clear();
+        if (Search.Length > 0) Search = ""; else RefreshView();
+    }
+
+    void RefreshView()
+    {
+        OpenSection = null;
+        IEnumerable<CatalogSectionViewModel> level = Sections;
+        foreach (var title in _trail)
+            if (level.FirstOrDefault(s => s.Title == title) is { } next) { OpenSection = next; level = next.Groups; } else break;
+        foreach (var name in new[] { nameof(OpenSection), nameof(IsSectionOpen), nameof(IsHome), nameof(Recents), nameof(HasRecents), nameof(Categories), nameof(ShownItems) }) OnPropertyChanged(name);
+    }
 
     readonly Func<CatalogAction, string?>? _status;
     readonly Func<string, bool>? _inactive;
@@ -144,72 +182,61 @@ public sealed partial class CatalogViewModel : ObservableObject
     /// <summary>Reconstruit les sections (favoris, récents ou recherche modifiés).</summary>
     public void Refresh()
     {
-        _refreshing = true;
-        try
+        Sections.Clear();
+        var cfg = _doc.Config;
+        var matches = ActionCatalog.Search(Search).ToList();
+        bool searching = IsSearching;
+
+        CatalogItemViewModel Make(CatalogAction a) => new(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a));
+
+        if (!searching)
         {
-            Sections.Clear();
-            var cfg = _doc.Config;
-            var matches = ActionCatalog.Search(Search).ToList();
-            bool searching = IsSearching;
-
-            CatalogItemViewModel Make(CatalogAction a) => new(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a));
-
-            if (!searching)
-            {
-                var recents = cfg.Recents.Select(ActionCatalog.Find).Where(a => a != null).Select(a => a!).Take(ShownRecents).ToList();
-                if (recents.Count > 0) AddSection(RecentsTitle, SymbolRegular.History24, recents.Select(Make), false);
-            }
-
-            var favs = cfg.Favorites.Select(ActionCatalog.Find).Where(a => a != null && matches.Contains(a!)).Select(a => a!).ToList();
-            if (favs.Count > 0) AddSection(FavoritesTitle, SymbolRegular.Star24, favs.Select(Make), searching);
-
-            if (searching)
-            {
-                // Recherche : une seule liste, les plus pertinents d'abord, quelle que soit leur catégorie (AUDIT-3 2.4)
-                if (matches.Count > 0)
-                    AddSection(ResultsTitle, SymbolRegular.Search24,
-                        matches.Select(a => new CatalogItemViewModel(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a), showCategory: true)), true);
-            }
-            else
-            {
-                var inactive = new List<CatalogSectionViewModel>();
-                foreach (var cat in ActionCatalog.Categories)
-                {
-                    var items = matches.Where(a => a.Category == cat).Select(Make).ToList();
-                    if (items.Count == 0) continue;
-                    var icon = IconCatalog.TryResolve(ActionCatalog.CategoryIcons.GetValueOrDefault(cat, "Apps24"), out var s) ? s : SymbolRegular.Apps24;
-                    if (_inactive?.Invoke(cat) == true) inactive.Add(NewSection(cat, icon, items, false));
-                    else AddSection(cat, icon, items, false);
-                }
-                // Rien à y faire tant qu'elles ne sont pas activées : une seule ligne, en bas
-                if (inactive.Count > 0)
-                {
-                    var group = NewSection(InactiveTitle, SymbolRegular.PlugDisconnected24, [], false);
-                    foreach (var section in inactive) group.Groups.Add(section);
-                    Sections.Add(group);
-                }
-            }
-
-            HasResults = Sections.Count > 0;
-            ResultsText = !searching ? "" : matches.Count == 0 ? Loc.F($"Aucune action ne correspond à « {Search.Trim()} »")
-                : matches.Count == 1 ? Loc.T("1 action trouvée") : Loc.F($"{matches.Count} actions trouvées");
+            var recents = cfg.Recents.Select(ActionCatalog.Find).Where(a => a != null).Select(a => a!).Take(ShownRecents).ToList();
+            if (recents.Count > 0) AddSection(RecentsTitle, SymbolRegular.History24, recents.Select(Make));
         }
-        finally { _refreshing = false; }
+
+        var favs = cfg.Favorites.Select(ActionCatalog.Find).Where(a => a != null && matches.Contains(a!)).Select(a => a!).ToList();
+        if (favs.Count > 0) AddSection(FavoritesTitle, SymbolRegular.Star24, favs.Select(Make));
+
+        if (searching)
+        {
+            // Recherche : une seule liste, les plus pertinents d'abord, quelle que soit leur catégorie (AUDIT-3 2.4)
+            if (matches.Count > 0)
+                AddSection(ResultsTitle, SymbolRegular.Search24,
+                    matches.Select(a => new CatalogItemViewModel(a, cfg.Favorites.Contains(a.Id), Toggle, item => Choose?.Invoke(item.Action), _status?.Invoke(a), showCategory: true)));
+        }
+        else
+        {
+            var inactive = new List<CatalogSectionViewModel>();
+            foreach (var cat in ActionCatalog.Categories)
+            {
+                var items = matches.Where(a => a.Category == cat).Select(Make).ToList();
+                if (items.Count == 0) continue;
+                var icon = IconCatalog.TryResolve(ActionCatalog.CategoryIcons.GetValueOrDefault(cat, "Apps24"), out var s) ? s : SymbolRegular.Apps24;
+                if (_inactive?.Invoke(cat) == true) inactive.Add(NewSection(cat, icon, items));
+                else AddSection(cat, icon, items);
+            }
+            // Rien à y faire tant qu'elles ne sont pas activées : une seule ligne, en bas
+            if (inactive.Count > 0)
+            {
+                var group = NewSection(InactiveTitle, SymbolRegular.PlugDisconnected24, []);
+                foreach (var section in inactive) group.Groups.Add(section);
+                Sections.Add(group);
+            }
+        }
+
+        HasResults = Sections.Count > 0;
+        ResultsText = !searching ? "" : matches.Count == 0 ? Loc.F($"Aucune action ne correspond à « {Search.Trim()} »")
+            : matches.Count == 1 ? Loc.T("1 action trouvée") : Loc.F($"{matches.Count} actions trouvées");
+        RefreshView();
     }
 
-    void AddSection(string title, SymbolRegular icon, IEnumerable<CatalogItemViewModel> items, bool forceOpen) => Sections.Add(NewSection(title, icon, items, forceOpen));
+    void AddSection(string title, SymbolRegular icon, IEnumerable<CatalogItemViewModel> items) => Sections.Add(NewSection(title, icon, items));
 
-    CatalogSectionViewModel NewSection(string title, SymbolRegular icon, IEnumerable<CatalogItemViewModel> items, bool forceOpen)
+    static CatalogSectionViewModel NewSection(string title, SymbolRegular icon, IEnumerable<CatalogItemViewModel> items)
     {
-        bool open = forceOpen || (_expanded.TryGetValue(title, out var e) && e);
-        var section = new CatalogSectionViewModel(title, icon, open);
+        var section = new CatalogSectionViewModel(title, icon);
         foreach (var i in items) section.Items.Add(i);
-        section.PropertyChanged += (_, args) =>
-        {
-            // Pendant une recherche, tout est ouvert d'office : on ne retient pas ce réglage
-            if (args.PropertyName == nameof(CatalogSectionViewModel.IsExpanded) && !_refreshing && !IsSearching)
-                _expanded[title] = section.IsExpanded;
-        };
         return section;
     }
 

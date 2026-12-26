@@ -59,6 +59,8 @@ public sealed record LayoutMetrics
     // grille de boutons : centrée, de la taille exacte des touches
     /// <summary>Marges de la grille.</summary>
     public Thickness GridMargin { get; init; }
+    /// <summary>Marges du panneau d'édition : aligné sur la première rangée de touches et sur le bas du dock.</summary>
+    public Thickness PanelMargin { get; init; }
     /// <summary>Largeur exacte de la grille (colonnes × largeur de touche) : le surplus est réparti autour.</summary>
     public double GridW { get; init; }
     /// <summary>Hauteur exacte de la grille.</summary>
@@ -73,10 +75,6 @@ public sealed record LayoutMetrics
     public double LabelSize { get; init; }
     /// <summary>Marges du titre sous l'icône.</summary>
     public Thickness LabelMargin { get; init; }
-    /// <summary>Taille du badge « Modifier » du mode édition.</summary>
-    public double EditSize { get; init; }
-    /// <summary>Marges du badge « Modifier ».</summary>
-    public Thickness EditMargin { get; init; }
     /// <summary>Taille du « + » des cases vides en mode édition.</summary>
     public double AddGlyphSize { get; init; }
     /// <summary>Rayon du cadre des cases vides en mode édition.</summary>
@@ -183,11 +181,11 @@ public sealed record LayoutMetrics
             MinW = Math.Max(48, topH * 1.15), MinH = topH, MinFont = Math.Max(14, topH * 0.34),
             PillH = pillH, PillRadius = new CornerRadius(Math.Round(pillH / 2)), PillFont = Math.Max(14, pillH * 0.44),
 
-            GridMargin = new Thickness(gap, 0, gap, 0), GridW = cellW * cols, GridH = cellH * rows,
+            GridMargin = new Thickness(gap, 0, gap, 0), PanelMargin = new Thickness(0, gap / 2, gap, gap), GridW = cellW * cols, GridH = cellH * rows,
             TilePad = new Thickness(gap / 2),
             TileRadius = new CornerRadius(radius), IconSize = cellMin * 0.3, LabelSize = Math.Max(13, cellMin * 0.09),
-            LabelMargin = new Thickness(8, cellMin * 0.04, 8, 0), EditSize = Math.Max(11, cellMin * 0.065),
-            EditMargin = new Thickness(0, cellMin * 0.03, 0, 0), AddGlyphSize = cellMin * 0.26, AddRadius = radius,
+            LabelMargin = new Thickness(8, cellMin * 0.04, 8, 0),
+            AddGlyphSize = cellMin * 0.26, AddRadius = radius,
 
             BarMargin = new Thickness(gap, 0, gap, gap), BarRadius = new CornerRadius(Math.Round(barH / 2)),
             DockRadius = new CornerRadius(Math.Round(barH / 2) + DockInset),

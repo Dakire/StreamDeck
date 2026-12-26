@@ -213,7 +213,7 @@ public class HandleAffordanceTests
     }
 
     [Fact]
-    public void PanelHandlesSpanTheWholeEdgeAndOverlapThePanelForAnEasyGrab()
+    public void ThePanelHandleSpansTheWholeEdgeForAnEasyGrab()
     {
         var win = Deck();
         try
@@ -228,14 +228,11 @@ public class HandleAffordanceTests
             _host.Run(() =>
             {
                 var catalog = (System.Windows.Controls.Primitives.Thumb)win.FindName("CatalogHandle");
-                var inspector = (System.Windows.Controls.Primitives.Thumb)win.FindName("InspectorHandle");
                 var area = (FrameworkElement)win.FindName("MainArea");
-                Assert.True(catalog.IsVisible && inspector.IsVisible);
+                Assert.True(catalog.IsVisible);
                 Assert.True(catalog.ActualHeight >= area.ActualHeight - 1, $"colonne : {catalog.ActualHeight} / {area.ActualHeight}");   // toute la hauteur
-                Assert.True(catalog.ActualWidth >= 48, $"zone de saisie de la colonne : {catalog.ActualWidth}");                          // cible tactile
-                Assert.True(inspector.ActualHeight >= 48, $"zone de saisie du panneau du bas : {inspector.ActualHeight}");
-                Assert.True(inspector.ActualWidth > 300, $"largeur de l'arête : {inspector.ActualWidth}");
-                Assert.True(System.Windows.Controls.Panel.GetZIndex(catalog) > 0 && System.Windows.Controls.Panel.GetZIndex(inspector) > 0);   // au-dessus des panneaux
+                Assert.True(catalog.ActualWidth >= 36, $"zone de saisie de la colonne : {catalog.ActualWidth}");                          // cible tactile
+                Assert.True(System.Windows.Controls.Panel.GetZIndex(catalog) > 0);   // au-dessus du panneau
                 // Un point de l'arête loin du repère central est bien saisi par la poignée (zone pleine, pas seulement le repère)
                 var top = catalog.TranslatePoint(new Point(catalog.ActualWidth / 2, 20), area);
                 var hit = System.Windows.Media.VisualTreeHelper.HitTest(area, top);

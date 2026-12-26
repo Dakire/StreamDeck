@@ -75,7 +75,7 @@ public partial class MainWindow : ITouchSurface
             Log.Info($"[tactile] appui ({x},{y}) visuel={Chain(visual)} bouton={target?.GetType().Name ?? "-"} actif={target?.IsEnabled} liaison={binding != null} barre={bar} menu={_vm.MenuOpen} édition={_vm.IsEdit} dialogue={_vm.HasDialog}");
         Later(() =>
         {
-            if (field != null) field.Focus();   // champ de saisie des panneaux d'édition : le toucher lui donne le focus
+            if (field != null) { _vm.BeginMenuTyping(); field.Focus(); }   // champ d'un panneau ou d'un menu : le toucher lui donne le clavier
             else if (target != null) { if (target.IsEnabled) Activate(target); }
             else if (binding != null) { if (binding.CanExecute(null)) binding.Execute(null); }
             else if (bar) OnBarTap();

@@ -33,7 +33,7 @@ public class TileMenuTests
         return _host.Run(() => { var v = _host.Create<MainViewModel>(new FakeDeckShell(), new FakeAppWindows()); v.Resize(1600, 900); return v; });
     }
 
-    static string[] Texts(MainViewModel vm) => vm.MenuEntries.OfType<MenuEntryViewModel>().Select(e => e.Text).ToArray();
+    static string[] Texts(MainViewModel vm) => QuickEditTests.Entries(vm).Select(e => e.Text).ToArray();
 
     [Fact]
     public void ARightClickInEditModeSelectsTheTileWithoutRebuildingTheEditor()
@@ -57,31 +57,31 @@ public class TileMenuTests
         var vm = NewDeck();
         _host.Run(() =>
         {
-            string Header() => vm.MenuEntries.OfType<MenuHeaderViewModel>().Single().Text;
+            string Header() => vm.MenuEntries.OfType<TileMenuTitleViewModel>().SingleOrDefault()?.Title ?? vm.MenuEntries.OfType<MenuHeaderViewModel>().Single().Text;
             void Press(string text) => vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == text).Command.Execute(null);
             void OpenTile() => vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Un").Edit!.Execute(null);
 
             OpenTile();
             Assert.Equal("Un", Header());
             Assert.DoesNotContain("Retour", Texts(vm));
-            Assert.Equal("›", vm.MenuEntries.OfType<MenuEntryViewModel>().Single(e => e.Text == "Remplacer par").Trailing);
+            Assert.Equal("›", vm.MenuEntries.OfType<MenuEntryViewModel>().Single(e => e.Text == "Remplacer par une autre action").Trailing);
 
-            Press("Remplacer par");
+            Press("Remplacer par une autre action");
             Press("Multimédia");
             Assert.Equal("Multimédia", Header());
             Assert.Equal("Retour", Texts(vm)[0]);
             Press("Retour");
-            Assert.Equal("Remplacer par", Header());
+            Assert.Equal("Remplacer par une autre action", Header());
             Press("Retour");
             Assert.Equal("Un", Header());
             Assert.True(vm.MenuOpen);                                   // naviguer ne ferme jamais la feuille
 
-            Press("Remplacer par");
+            Press("Remplacer par une autre action");
             vm.CloseMenuCommand.Execute(null);
             OpenTile();
             Assert.Equal("Un", Header());                               // rouvert : on repart du premier niveau
 
-            Press("Remplacer par");
+            Press("Remplacer par une autre action");
             vm.OpenMenuCommand.Execute(null);
             Assert.Empty(vm.MenuEntries.OfType<MenuHeaderViewModel>()); // le menu général remplace le menu de la case
             Assert.Contains("Modifier le deck", Texts(vm));
@@ -94,9 +94,8 @@ public class TileMenuTests
         var vm = NewDeck();
         _host.Run(() =>
         {
-            vm.Tiles.OfType<SpacerTileViewModel>().First().Edit!.Execute(null);   // rien à coller : « Coller » est absent
-            Assert.DoesNotContain("Coller", Texts(vm));
-            Assert.IsType<MenuEntryViewModel>(vm.MenuEntries[^1]);
+            vm.Tiles.OfType<SpacerTileViewModel>().First().Edit!.Execute(null);
+            Assert.IsNotType<MenuSeparatorViewModel>(vm.MenuEntries[^1]);
         });
     }
 
@@ -107,9 +106,9 @@ public class TileMenuTests
         _host.Run(() =>
         {
             vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Dossier").Edit!.Execute(null);
-            Assert.Equal("Ouvrir le dossier", Texts(vm)[0]);
-            Assert.DoesNotContain("Remplacer par", Texts(vm));
-            Assert.Contains("Supprimer le dossier", Texts(vm));
+            Assert.Contains("Ouvrir le dossier", Texts(vm));
+            Assert.DoesNotContain("Remplacer par une autre action", Texts(vm));
+            Assert.Contains("Supprimer", Texts(vm));
             vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == "Ouvrir le dossier").Command.Execute(null);
             Assert.False(vm.MenuOpen);
             Assert.Contains(vm.Tiles.OfType<DeckTileViewModel>(), t => t.Label == "Dedans");
@@ -123,26 +122,13 @@ public class TileMenuTests
         _host.Run(() =>
         {
             vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Un").Edit!.Execute(null);
-            vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == "Remplacer par").Command.Execute(null);
+            vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == "Remplacer par une autre action").Command.Execute(null);
             vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == "Multimédia").Command.Execute(null);
             vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == "Suivant").Command.Execute(null);
             var place = vm.CurrentPlace;
             Assert.Equal("next", _host.Document.Get(place, 0)!.Actions.Single().Value);
             _host.Document.Undo();
             Assert.Equal("Un", _host.Document.Get(place, 0)!.Label);
-        });
-    }
-
-    [Fact]
-    public void TheDockCaseButtonOpensTheMenuOfTheSelectedTileWithoutARightClick()
-    {
-        var vm = NewDeck();
-        _host.Run(() =>
-        {
-            vm.StartEditing(vm.CurrentPlace, 2);
-            vm.OpenSelectedTileMenuCommand.Execute(null);
-            Assert.True(vm.MenuOpen);
-            Assert.Equal("Dossier", vm.MenuEntries.OfType<MenuHeaderViewModel>().First().Text);
         });
     }
 }

@@ -8,9 +8,9 @@ namespace StreamDak.ViewModels;
 /// <summary>Menu du deck : entrées, liste des profils, cycle du thème.</summary>
 public partial class MainViewModel
 {
-    [RelayCommand] void OpenMenu() { _sheetMenu.Close(); _profileMenu = false; BuildMenu(); MenuOpen = true; }
+    [RelayCommand] void OpenMenu() { _sheetMenu.Close(); _profileMenu = false; IsMenuAnchored = false; BuildMenu(); MenuOpen = true; }
     /// <summary>Pastille du profil : ouvre directement la liste des profils.</summary>
-    [RelayCommand] void OpenProfiles() { if (IsEdit) { OpenProfileEditMenu(); return; } if (!HasProfiles) { OpenMenu(); return; } _sheetMenu.Close(); _profileMenu = true; BuildMenu(); MenuOpen = true; }
+    [RelayCommand] void OpenProfiles() { if (IsEdit) { OpenProfileEditMenu(); return; } if (!HasProfiles) { OpenMenu(); return; } _sheetMenu.Close(); _profileMenu = true; IsMenuAnchored = false; BuildMenu(); MenuOpen = true; }
     [RelayCommand] void CloseMenu() => MenuOpen = false;
 
     void BuildMenu()
@@ -38,6 +38,8 @@ public partial class MainViewModel
         }
 
         Add(SymbolRegular.Edit24, IsEdit ? Loc.T("Terminer la modification") : Loc.T("Modifier le deck"), () => IsEdit = !IsEdit, rebuild: true);
+        if (IsEdit) Add(SymbolRegular.DocumentOnePage24, Loc.F($"Page « {CurrentPage.Name} »"), OpenPageMenu, trailing: "›");
+        if (IsEdit) Add(SymbolRegular.ArrowReset24, Loc.T("Tout annuler et quitter le mode édition"), () => QuitEditCommand.Execute(null));
         if (ProfileCount > 1)
             Add(SymbolRegular.PersonSwap24, Loc.T("Changer de profil"), () => { _profileMenu = true; BuildMenu(); }, trailing: CurrentProfile.Name, keepOpen: true);
         if (_updates.HasUpdate) Add(SymbolRegular.ArrowDownload24, Loc.F($"Version {_updates.NewVersionText} disponible"), () => _windows.OpenSettings("updates"));

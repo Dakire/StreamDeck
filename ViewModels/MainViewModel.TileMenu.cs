@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using Wpf.Ui.Controls;
 
@@ -48,10 +49,46 @@ public partial class MainViewModel
 
     static SymbolRegular ScreenIcon(DisplayInfo target) => target.Primary ? SymbolRegular.Desktop24 : SymbolRegular.DesktopArrowRight24;
 
+    /// <summary>Case dont le menu est ouvert : entourée, et le menu se place à côté d'elle.</summary>
+    (Place Place, int Index)? _menuSlot;
+    TileMenuTitleViewModel? _menuTitle;
+    bool _menuTyping;
+
+    /// <summary>true si le menu ouvert est celui d'une case : posé à côté d'elle, sans voile sombre ; sinon au-dessus du dock.</summary>
+    [ObservableProperty] bool isMenuAnchored;
+
+    /// <summary>Tuile dont le menu est ouvert, ou null.</summary>
+    public object? MenuTile => _menuSlot is { } slot ? Tiles.FirstOrDefault(t => TryGetSlot(t, out var p, out var i) && i == slot.Index && p.Equals(slot.Place)) : null;
+
     partial void OnMenuOpenChanged(bool value)
     {
-        if (!value) _sheetMenu.Close();
+        if (!value)
+        {
+            _sheetMenu.Close();
+            _menuSlot = null;
+            var title = _menuTitle;
+            _menuTitle = null;
+            title?.Commit();
+            if (_menuTyping)
+            {
+                _menuTyping = false;
+                if (!IsEdit) _shell.SetEditing(false);   // le clavier revient à l'application précédente
+            }
+            ApplySelection();
+        }
         UpdateWebSuspension();
+    }
+
+    /// <summary>
+    /// Un champ du menu est touché (titre, recherche) : la fenêtre prend le clavier jusqu'à la fermeture du menu. Jamais avant : ouvrir le menu ne retire pas le
+    /// focus à l'application en cours.
+    /// </summary>
+    public void BeginMenuTyping()
+    {
+        if (!MenuOpen || IsEdit || _menuTyping) return;
+        StopTyping();
+        _menuTyping = true;
+        _shell.SetEditing(true);
     }
 
     /// <summary>
@@ -107,26 +144,20 @@ public partial class MainViewModel
             else if (editor.SelectedIndex != index) editor.SelectIndex(index);
             if (editor.Slots.FirstOrDefault(s => s.Index == index && !s.IsBack) is { } slot) items = editor.BuildSlotMenu(slot);
         }
-        OpenSpecMenu(title, items ?? BuildTileMenu(place, index));
+        OpenSpecMenu(title, items ?? BuildTileMenu(place, index), (place, index));
         if (started.ElapsedMilliseconds > 50) Log.Info($"Menu de la case « {title} » ouvert en {started.ElapsedMilliseconds} ms");
     }
 
-    /// <summary>Affiche une description de menu dans la feuille du deck.</summary>
-    void OpenSpecMenu(string title, IReadOnlyList<MenuItemSpec> items)
+    /// <summary>Affiche une description de menu dans la feuille du deck ; <paramref name="slot"/> : la case à côté de laquelle la placer.</summary>
+    void OpenSpecMenu(string title, IReadOnlyList<MenuItemSpec> items, (Place, int)? slot = null)
     {
         _profileMenu = false;
+        _menuSlot = slot;
+        _menuTitle = items.Select(i => i.Content).OfType<TileMenuTitleViewModel>().FirstOrDefault();
+        IsMenuAnchored = slot != null;
         _sheetMenu.Open(title, items);
+        ApplySelection();
         MenuOpen = true;
-    }
-
-    /// <summary>
-    /// Menu de la case sélectionnée en mode édition (bouton « Case » du dock) : le même que le clic droit ou l'appui long, accessible d'un simple toucher.
-    /// </summary>
-    [RelayCommand]
-    void OpenSelectedTileMenu()
-    {
-        if (Editor is not { SelectedIndex: >= 0 } editor) { Notifier.Info(Loc.T("Touche d'abord une case de la grille")); return; }
-        OpenTileMenu(editor.Place, editor.SelectedIndex);
     }
 
     /// <summary>Options de la page affichée (renommer, dupliquer, masquer, supprimer…), en mode édition.</summary>
@@ -171,57 +202,73 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Menu d'une case. Case vide : Nouveau bouton, modèles en un clic, Coller. Bouton : Modifier, Dupliquer,
-    /// Copier, Couper, Supprimer. Chaque entrée écrit une seule fois dans le document (un seul pas d'annulation).
+    /// Menu d'une case, hors édition (ADR 0056). Case vide : recherche, actions récentes, toutes les actions, dossier, coller. Touche : titre et couleur sur place,
+    /// copier, couper, dupliquer, supprimer, puis les réglages. Chaque entrée écrit une seule fois dans le document (un seul pas d'annulation).
     /// </summary>
     public IReadOnlyList<MenuItemSpec> BuildTileMenu(Place place, int index) =>
         _doc.Get(place, index) is { } button ? BuildButtonMenu(place, index, button) : BuildEmptyTileMenu(place, index);
 
     List<MenuItemSpec> BuildEmptyTileMenu(Place place, int index)
     {
-        var items = new List<MenuItemSpec>
+        void Pick(CatalogAction action) { MenuOpen = false; CreateFromCatalog(action, place, index); }
+        return
+        [
+            new("", Content: new TileMenuSearchViewModel(_doc.Config, Pick, a => _integrations.CatalogStatus(a.Actions))),
+            new(Loc.T("Toutes les actions"), Icon: SymbolRegular.Apps24, Children: CatalogMenu.Categories(a => CreateFromCatalog(a, place, index))),
+            new(Loc.T("Dossier"), () => CreateFolderAt(place, index), SymbolRegular.FolderAdd24, Big: true),
+            new(Loc.T("Coller"), () => PasteHere(place, index), SymbolRegular.ClipboardPaste24, Enabled: _doc.HasClipboard, Big: true),
+        ];
+    }
+
+    void CreateFolderAt(Place place, int index)
+    {
+        var result = _doc.CreateFolder(place, index);
+        if (result.Ok) Notifier.Success(Loc.T("Dossier créé"), Loc.T("Annuler"), () => _doc.Undo());
+        else Notifier.Error(result.Message ?? Loc.T("Création impossible"));
+    }
+
+    /// <summary>Titre et couleurs du menu d'une touche. Un bouton remplacé entre-temps (rechargement, téléphone) n'est jamais modifié par le menu resté ouvert.</summary>
+    TileMenuTitleViewModel BuildTitle(Place place, int index, DeckButton button)
+    {
+        var target = button;
+        void Change(Action<DeckButton> edit, string label, string done)
         {
-            new(Loc.T("Nouveau bouton…"), () => StartEditing(place, index), SymbolRegular.Add24),
-            new(Loc.T("Parcourir les actions"), Icon: SymbolRegular.Apps24, Children: CatalogMenu.Categories(a => CreateFromCatalog(a, place, index))),
-            MenuItemSpec.Separator,
-        };
-        foreach (var template in QuickCreate.Templates)
-        {
-            if (ActionCatalog.Find(template.CatalogId) is not { } action) continue;
-            items.Add(new(template.Title, () => CreateFromCatalog(action, place, index), IconCatalog.TryResolve(template.Icon, out var symbol) ? symbol : SymbolRegular.Apps24));
+            if (!ReferenceEquals(_doc.Get(place, index), target)) return;
+            var result = _doc.UpdateButton(place, index, edit, label);
+            if (!result.Ok) { Notifier.Error(result.Message ?? Loc.T("Modification impossible")); return; }
+            target = _doc.Get(place, index)!;
+            Notifier.Success(done, Loc.T("Annuler"), () => _doc.Undo());
         }
-        items.Add(MenuItemSpec.Separator);
-        if (_doc.HasClipboard) items.Add(new(Loc.T("Coller"), () => PasteHere(place, index), SymbolRegular.ClipboardPaste24));
-        return items;
+        return new TileMenuTitleViewModel(button, title => Change(b => b.Label = title, Loc.T("Modifier le titre"), Loc.T("Titre modifié")),
+            color => Change(b => b.Color = color, Loc.T("Modifier la couleur"), Loc.T("Couleur modifiée")), () => MenuOpen = false);
     }
 
     /// <summary>
     /// Menu d'un bouton, selon ce qu'il est : un dossier s'ouvre, un widget se règle, un bouton se modifie ou se remplace par une autre action.
-    /// Les entrées d'édition ouvrent le mode édition sur la case, le bon champ prêt à la saisie.
+    /// Les entrées d'édition ouvrent le mode édition sur la case, au bon onglet.
     /// </summary>
     List<MenuItemSpec> BuildButtonMenu(Place place, int index, DeckButton button)
     {
         var widget = WidgetTypes.Find(button.Widget);
-        var items = new List<MenuItemSpec>();
+        var items = new List<MenuItemSpec>
+        {
+            new("", Content: BuildTitle(place, index, button)),
+            new(Loc.T("Copier"), () => CopyHere(place, index), SymbolRegular.Copy24, Big: true),
+            new(Loc.T("Couper"), () => CutHere(place, index), SymbolRegular.Cut24, Big: true),
+            new(Loc.T("Dupliquer"), () => DuplicateHere(place, index), SymbolRegular.CopyAdd24, Big: true),
+            new(Loc.T("Supprimer"), () => DeleteHere(place, index, button.IsFolder), SymbolRegular.Delete24, Danger: true, Big: true),
+        };
         if (button.IsFolder) items.Add(new(Loc.T("Ouvrir le dossier"), () => { if (place.Equals(CurrentPlace)) EnterFolder(index); }, SymbolRegular.FolderOpen24));
-        items.Add(new(widget != null ? Loc.F($"Régler le widget « {widget.Name} »…") : button.IsFolder ? Loc.T("Propriétés du dossier…") : Loc.T("Modifier l'action…"),
+        else items.Add(new(widget != null ? Loc.F($"Régler le widget « {widget.Name} »") : Loc.T("Modifier l'action"),
             () => StartEditing(place, index, focus: TileEditFocus.Properties), SymbolRegular.Edit24));
-        items.Add(new(Loc.T("Renommer…"), () => StartEditing(place, index), SymbolRegular.Rename24));
-        if (widget == null) items.Add(new(Loc.T("Changer l'icône…"), () => StartEditing(place, index, focus: TileEditFocus.Icon), SymbolRegular.Image24));
-        items.Add(MenuItemSpec.Separator);
-        items.Add(new(Loc.T("Dupliquer"), () => DuplicateHere(place, index), SymbolRegular.CopyAdd24));
-        items.Add(new(Loc.T("Copier"), () => CopyHere(place, index), SymbolRegular.Copy24));
-        items.Add(new(Loc.T("Couper"), () => CutHere(place, index), SymbolRegular.Cut24));
-        items.Add(new(Loc.T("Déplacer…"), () =>
+        if (widget == null) items.Add(new(Loc.T("Changer l'icône"), () => StartEditing(place, index, focus: TileEditFocus.Icon), SymbolRegular.Image24));
+        items.Add(new(Loc.T("Déplacer"), () =>
         {
             StartEditing(place, index, focus: TileEditFocus.None);
             Notifier.Info(Loc.T("Glisse la touche vers une autre case (ou Alt + flèches)"));
         }, SymbolRegular.ArrowMove24));
         if (!button.IsFolder)
-            items.Add(new(Loc.T("Remplacer par"), Icon: SymbolRegular.ArrowSwap24, Children: CatalogMenu.Categories(a => ReplaceFromCatalog(a, place, index))));
-        items.Add(MenuItemSpec.Separator);
-        items.Add(new(button.IsFolder ? Loc.T("Supprimer le dossier") : widget != null ? Loc.T("Supprimer le widget") : Loc.T("Supprimer"), () => DeleteHere(place, index, button.IsFolder),
-            SymbolRegular.Delete24, Danger: true));
+            items.Add(new(Loc.T("Remplacer par une autre action"), Icon: SymbolRegular.ArrowSwap24, Children: CatalogMenu.Categories(a => ReplaceFromCatalog(a, place, index))));
         return items;
     }
 

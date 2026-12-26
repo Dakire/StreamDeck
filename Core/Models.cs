@@ -66,16 +66,16 @@ public class DeckConfig
     /// <summary>Nombre maximal de sauvegardes automatiques conservées (1 à 100) ; absent = 15. Voir <see cref="ConfigStore.LimitOf"/>.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public int? BackupLimit { get; set; }
-    /// <summary>Largeur du catalogue en mode édition (DIP) choisie en le tirant ; absent = largeur proportionnelle à la fenêtre.</summary>
+    /// <summary>Largeur du panneau du mode édition (DIP) choisie en le tirant ; absent = largeur proportionnelle à la fenêtre.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? CatalogWidth { get; set; }
-    /// <summary>Hauteur de l'inspecteur en mode édition (DIP) choisie en le tirant ; absent = proportionnelle à la fenêtre.</summary>
+    /// <summary>Hauteur de l'ancien inspecteur du mode édition ; plus utilisée depuis le panneau unique (ADR 0056), gardée pour relire les fichiers existants.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public double? InspectorHeight { get; set; }
-    /// <summary>true = catalogue replié en mode édition.</summary>
+    /// <summary>Ancien catalogue replié ; plus utilisé (ADR 0056), gardé pour relire les fichiers existants.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool CatalogCollapsed { get; set; }
-    /// <summary>true = inspecteur replié en mode édition.</summary>
+    /// <summary>Ancien inspecteur replié ; plus utilisé (ADR 0056), gardé pour relire les fichiers existants.</summary>
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool InspectorCollapsed { get; set; }
     /// <summary>Taille de la fenêtre des paramètres (DIP) à la dernière fermeture ; absent = taille par défaut.</summary>

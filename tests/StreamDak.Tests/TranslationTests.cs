@@ -73,8 +73,10 @@ public partial class TranslationTests
     {
         var texts = Loc.Load(code);
         Assert.True(Source.Value.Used.Count > 2000, $"{Source.Value.Used.Count} textes lus seulement");
-        Assert.Equal([], Source.Value.Used.Where(k => !texts.ContainsKey(k)));
-        Assert.Equal([], texts.Keys.Where(k => !Source.Value.Used.Contains(k) && !Source.Value.Literals.Contains(k)));   // traduction devenue inutile
+        var missing = Source.Value.Used.Where(k => !texts.ContainsKey(k)).Select(k => "non traduit : " + k);
+        var useless = texts.Keys.Where(k => !Source.Value.Used.Contains(k) && !Source.Value.Literals.Contains(k)).Select(k => "traduction devenue inutile : " + k);
+        var problems = missing.Concat(useless).ToList();
+        Assert.True(problems.Count == 0, string.Join("\n", problems));   // la liste entière, pour tout corriger en une fois
     }
 
     [Theory, MemberData(nameof(Codes))]

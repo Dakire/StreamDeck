@@ -29,6 +29,8 @@ public partial class SwatchViewModel : ObservableObject
 {
     /// <summary>Couleur en hexadécimal, enregistrée dans le bouton.</summary>
     public string Color { get; }
+    /// <summary>Nom lu par les lecteurs d'écran (« Bleu »), à défaut la valeur hexadécimale.</summary>
+    public string Name { get; }
     /// <summary>Brush de la pastille.</summary>
     public Brush Brush { get; }
     /// <summary>Choisit cette couleur.</summary>
@@ -36,9 +38,10 @@ public partial class SwatchViewModel : ObservableObject
     [ObservableProperty] bool _isSelected;
 
     /// <summary>Pastille du nuancier ; <paramref name="onSelect"/> reçoit la couleur.</summary>
-    public SwatchViewModel(string color, Action<string> onSelect)
+    public SwatchViewModel(string color, Action<string> onSelect, string? name = null)
     {
         Color = color;
+        Name = name ?? color;
         Brush = (Brush)new BrushConverter().ConvertFromString(color)!;
         Command = new RelayCommand(() => onSelect(color));
     }

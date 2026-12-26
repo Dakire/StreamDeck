@@ -254,8 +254,8 @@ public class DeckWidgetTests
             Assert.NotNull(clock.Edit);
             clock.Edit!.Execute(null);
             Assert.True(vm.MenuOpen);
-            Assert.Contains("Régler le widget « Horloge »…", vm.MenuEntries.OfType<MenuEntryViewModel>().Select(e => e.Text));
-            Assert.DoesNotContain("Changer l'icône…", vm.MenuEntries.OfType<MenuEntryViewModel>().Select(e => e.Text));   // un widget n'a pas d'icône de bouton
+            Assert.Contains("Régler le widget « Horloge »", QuickEditTests.Entries(vm).Select(e => e.Text));
+            Assert.DoesNotContain("Changer l'icône", QuickEditTests.Entries(vm).Select(e => e.Text));   // un widget n'a pas d'icône de bouton
         });
     }
 

@@ -59,7 +59,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     readonly IAppWindows _windows;
     readonly PlatformServices _platform;
     readonly IEditorShell _shell;
-    readonly ConfigPersistence _persistence;
     readonly IntegrationManager _integrations;
     readonly List<int> _folder = new();
     readonly DispatcherTimer _toastTimer = new() { Interval = TimeSpan.FromSeconds(6) };
@@ -101,9 +100,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     [ObservableProperty] bool _isActiveProfile;
     [ObservableProperty] string _appMatchText = "";
     [ObservableProperty] bool _inFolder;
-    /// <summary>true quand l'éditeur a été ouvert depuis le deck (clic droit, appui long) sur une seule case : « Enregistrer » et « Annuler » referment la fenêtre.</summary>
-    [ObservableProperty] bool _quickEdit;
-
     // toast
     [ObservableProperty] bool _toastVisible;
     [ObservableProperty] string _toastText = "";
@@ -136,9 +132,8 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     int Offset => _folder.Count > 0 ? 1 : 0;
 
     /// <summary>Éditeur sur le document partagé ; <paramref name="shell"/> fournit dialogues et focus.</summary>
-    public EditorViewModel(IEditorShell shell, DeckDocument doc, DisplayService displays, GridState grid, IAppWindows windows, PlatformServices platform, IntegrationManager integrations, ConfigPersistence persistence)
+    public EditorViewModel(IEditorShell shell, DeckDocument doc, DisplayService displays, GridState grid, IAppWindows windows, PlatformServices platform, IntegrationManager integrations)
     {
-        _persistence = persistence;
         _platform = platform;
         _shell = shell;
         _doc = doc;
@@ -169,16 +164,11 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
 
     // ---------- navigation ----------
 
-    /// <summary>
-    /// Se place sur un emplacement donné (appelé quand le deck demande à modifier un bouton). <paramref name="quick"/> : ouverture directe
-    /// sur cette case, le focus va au titre (bouton) ou à la recherche d'actions (case vide) pour modifier ou créer sans étape intermédiaire.
-    /// <paramref name="addCatalogId"/> : action du catalogue à poser aussitôt dans la case (modèle du deck qui demande des réglages).
-    /// </summary>
-    public void GoTo(Place? place, int index, bool quick = false, string? addCatalogId = null)
+    /// <summary>Se place sur un emplacement donné et y choisit une case (-1 : aucune).</summary>
+    public void GoTo(Place? place, int index)
     {
         Properties.Flush();
         Properties.BeginSession();
-        QuickEdit = false;
         if (place != null && _doc.FindProfile(place.Profile) != null)
         {
             _profile = _doc.FindProfile(place.Profile)!.Name;
@@ -190,12 +180,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
         }
         RefreshAll();
         SelectIndex(_selectedIndex);
-        QuickEdit = quick && _selectedIndex >= 0;
-        if (!QuickEdit) _shell.FocusSlot(_selectedIndex);
-        else if (_doc.Get(Place, _selectedIndex) == null) _shell.FocusCatalogSearch();
-        else _shell.FocusTitle();
-        // Modèle du deck à compléter : posé après l'ouverture, donc « Annuler » rend la case vide
-        if (addCatalogId != null && quick && _selectedIndex >= 0) AddCatalogActionById(addCatalogId, _selectedIndex);
+        _shell.FocusSlot(_selectedIndex);
     }
 
     void ValidatePlace()
@@ -218,7 +203,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     void SwitchProfile(string name)
     {
         if (string.Equals(name, _profile, StringComparison.OrdinalIgnoreCase)) return;
-        _profile = name; _page = 0; _folder.Clear(); _selectedIndex = -1; QuickEdit = false;
+        _profile = name; _page = 0; _folder.Clear(); _selectedIndex = -1;
         RefreshAll();
         SelectIndex(-1);
     }
@@ -226,7 +211,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     void SwitchPage(int index)
     {
         if (index == _page && _folder.Count == 0) return;
-        _page = index; _folder.Clear(); _selectedIndex = -1; QuickEdit = false;
+        _page = index; _folder.Clear(); _selectedIndex = -1;
         RefreshAll();
         SelectIndex(-1);
     }
@@ -236,7 +221,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     {
         if (_selectedIndex < 0 || _doc.Get(Place, _selectedIndex) is not { IsFolder: true }) return;
         _folder.Add(_selectedIndex);
-        _selectedIndex = -1; QuickEdit = false;
+        _selectedIndex = -1;
         RefreshAll();
         SelectIndex(-1);
         _shell.FocusSlot(-1);
@@ -270,7 +255,6 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     partial void OnSelectedSlotChanged(SlotViewModel? value)
     {
         if (_suppressSelection) return;
-        QuickEdit = false;
         _selectedIndex = value is { IsBack: false } ? value.Index : -1;
         Properties.Show(_selectedIndex >= 0 ? Place : null, _selectedIndex);
         OnPropertyChanged(nameof(HasSelection));
@@ -280,6 +264,7 @@ public sealed partial class EditorViewModel : ObservableObject, IDisposable
     public void SelectIndex(int index)
     {
         SyncMultiPlace();
+        if (index != _selectedIndex) Catalog.Home();   // une autre case : le catalogue repart de l'accueil
         _selectedIndex = index;
         try { SelectIndexCore(index); }
         finally { SelectionChanged?.Invoke(); }

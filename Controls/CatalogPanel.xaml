@@ -9,9 +9,9 @@
   <UserControl.Resources>
     <BooleanToVisibilityConverter x:Key="BoolVis"/>
 
-    <!-- Ligne d'action : tout le rang est une cible tactile de 36 px au moins (catalogue dense) -->
+    <!-- Ligne d'action : tout le rang est une cible tactile de 44 px -->
     <DataTemplate DataType="{x:Type vm:CatalogItemViewModel}">
-      <Button Command="{Binding AddCommand}" MinHeight="36" Margin="0" Padding="6,3" HorizontalContentAlignment="Stretch"
+      <Button Command="{Binding AddCommand}" MinHeight="44" Margin="0" Padding="6,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
               Background="Transparent" BorderThickness="0" FocusVisualStyle="{StaticResource DeckFocusVisual}"
               AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding Description}">
         <Button.Template>
@@ -32,7 +32,7 @@
             <ColumnDefinition Width="*"/>
             <ColumnDefinition Width="Auto"/>
           </Grid.ColumnDefinitions>
-          <Border Width="28" Height="28" CornerRadius="8" Background="{Binding Color}" VerticalAlignment="Center">
+          <Border Width="32" Height="32" CornerRadius="10" Background="{Binding Color}" VerticalAlignment="Center">
             <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="17" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
           </Border>
           <StackPanel Grid.Column="1" Margin="10,0,4,0" VerticalAlignment="Center">
@@ -51,42 +51,86 @@
       </Button>
     </DataTemplate>
 
+    <!-- Tuile de catégorie : icône colorée, nom ; deux par ligne -->
     <DataTemplate DataType="{x:Type vm:CatalogSectionViewModel}">
-      <Expander IsExpanded="{Binding IsExpanded, Mode=TwoWay}" Margin="0,0,0,4" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                AutomationProperties.Name="{Binding AutomationName}" FocusVisualStyle="{StaticResource DeckFocusVisual}">
-        <Expander.Header>
-          <StackPanel Orientation="Horizontal" MinHeight="36">
-            <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="20" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
-            <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding ShownCount}" FontSize="{StaticResource FontSizeCaption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
-          </StackPanel>
-        </Expander.Header>
-        <StackPanel>
-          <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
-          <!-- Intégrations non activées : une rubrique par intégration (marges rognées : le nom et le nombre tiennent sur 240 px) -->
-          <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" Margin="-10,-8,-10,-8"/>
-        </StackPanel>
-      </Expander>
+      <Button Command="{Binding DataContext.Catalog.OpenCommand, RelativeSource={RelativeSource AncestorType=UserControl}}" CommandParameter="{Binding}" MinHeight="52" Margin="0,0,8,8" Padding="8" HorizontalAlignment="Stretch"
+              HorizontalContentAlignment="Stretch" Background="{DynamicResource DeckSurface}" BorderThickness="0" FocusVisualStyle="{StaticResource DeckFocusVisual}"
+              AutomationProperties.Name="{Binding AutomationName}" ToolTip="{Binding Title}">
+        <Button.Template>
+          <ControlTemplate TargetType="Button">
+            <Border x:Name="Row" CornerRadius="14" Background="{TemplateBinding Background}" Padding="{TemplateBinding Padding}">
+              <ContentPresenter VerticalAlignment="Center"/>
+            </Border>
+            <ControlTemplate.Triggers>
+              <Trigger Property="IsMouseOver" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSurfaceHi}"/></Trigger>
+              <Trigger Property="IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/></Trigger>
+              <Trigger Property="b:TouchPress.IsPressed" Value="True"><Setter TargetName="Row" Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/></Trigger>
+            </ControlTemplate.Triggers>
+          </ControlTemplate>
+        </Button.Template>
+        <DockPanel>
+          <Border Width="32" Height="32" CornerRadius="10" Background="{Binding Color}">
+            <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="18" Foreground="White" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+          </Border>
+          <TextBlock Text="{Binding Title}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource DeckText}" Margin="10,0,0,0" VerticalAlignment="Center"
+                     TextWrapping="Wrap" MaxHeight="36" TextTrimming="CharacterEllipsis"/>
+        </DockPanel>
+      </Button>
     </DataTemplate>
   </UserControl.Resources>
 
-  <Grid Margin="12,14,2,0">
-    <Grid.RowDefinitions>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="Auto"/>
-      <RowDefinition Height="*"/>
-    </Grid.RowDefinitions>
-    <TextBlock Text="{l:Tr 'Actions'}" FontSize="{StaticResource FontSizeSubtitle}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" Margin="4,0,0,6"/>
-    <ui:TextBox x:Name="SearchBox" Grid.Row="1" Style="{StaticResource EditorInput}" Margin="0,0,12,0"
-                PlaceholderText="{l:Tr 'Rechercher une action…'}" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
-                Text="{Binding Catalog.Search, UpdateSourceTrigger=PropertyChanged}"
-                AutomationProperties.Name="{l:Tr 'Rechercher une action'}" PreviewKeyDown="OnSearchKeyDown"/>
-    <TextBlock Grid.Row="2" Text="{Binding Catalog.ResultsText}" Style="{StaticResource EditorHint}" Margin="4,6,0,0"
-               Visibility="{Binding Catalog.ResultsText.Length, Converter={StaticResource CountVis}}" AutomationProperties.LiveSetting="Polite"/>
-    <ScrollViewer Grid.Row="3" Margin="0,8,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,12,12" PanningMode="VerticalOnly">
-      <StackPanel>
-        <ItemsControl ItemsSource="{Binding Catalog.Sections}" Focusable="False"/>
+  <DockPanel Margin="14,10,4,12">
+    <StackPanel DockPanel.Dock="Top" Margin="0,0,10,0">
+      <TextBlock FontSize="{StaticResource FontSizeSubtitle}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" Margin="2,2,0,0" AutomationProperties.HeadingLevel="Level2">
+        <TextBlock.Style>
+          <Style TargetType="TextBlock">
+            <Setter Property="Text" Value="{l:Tr 'Actions'}"/>
+            <Style.Triggers><DataTrigger Binding="{Binding Properties.IsEmpty}" Value="True"><Setter Property="Text" Value="{l:Tr 'Nouvelle touche'}"/></DataTrigger></Style.Triggers>
+          </Style>
+        </TextBlock.Style>
+      </TextBlock>
+      <!-- Aucune case choisie : le panneau dit quoi faire -->
+      <TextBlock Text="{l:Tr 'Touche une case pour la régler, ou une action pour l\'ajouter à la page.'}" Style="{StaticResource EditorHint}" Margin="2,4,0,0"
+                 Visibility="{Binding Properties.IsNone, Converter={StaticResource BoolVis}}"/>
+      <ui:TextBox x:Name="SearchBox" Style="{StaticResource EditorInput}" MinHeight="42" Padding="10,8" Margin="0,10,0,0"
+                  PlaceholderText="{l:Tr 'Que doit faire cette touche ?'}" Icon="{ui:SymbolIcon Search24}" ClearButtonEnabled="True"
+                  Text="{Binding Catalog.Search, UpdateSourceTrigger=PropertyChanged}"
+                  AutomationProperties.Name="{l:Tr 'Rechercher une action'}" PreviewKeyDown="OnSearchKeyDown"/>
+      <TextBlock Text="{Binding Catalog.ResultsText}" Style="{StaticResource EditorHint}" Margin="4,6,0,0"
+                 Visibility="{Binding Catalog.ResultsText.Length, Converter={StaticResource CountVis}}" AutomationProperties.LiveSetting="Polite"/>
+    </StackPanel>
+
+    <!-- Case vide : ce qu'on peut y mettre d'autre qu'une action -->
+    <UniformGrid DockPanel.Dock="Bottom" Rows="1" Margin="0,10,10,0" Visibility="{Binding Properties.IsEmpty, Converter={StaticResource BoolVis}}">
+      <ui:Button Content="{l:Tr 'Dossier'}" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding Properties.CreateFolderCommand}" Style="{StaticResource EditorChip}" MinHeight="40" Margin="0,0,4,0"
+                 HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr 'Créer un dossier'}"/>
+      <ui:Button Content="{l:Tr 'Coller'}" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding Properties.PasteCommand}" IsEnabled="{Binding Properties.CanPaste}" Style="{StaticResource EditorChip}"
+                 MinHeight="40" Margin="4,0,0,0" HorizontalAlignment="Stretch" AutomationProperties.Name="{l:Tr 'Coller'}"/>
+    </UniformGrid>
+
+    <ScrollViewer x:Name="CatalogScroll" Margin="0,10,0,0" VerticalScrollBarVisibility="Auto" Padding="0,0,10,0" PanningMode="VerticalOnly">
+      <StackPanel DataContext="{Binding Catalog}">
+        <!-- Catégorie ouverte : retour et nom -->
+        <Button x:Name="BackButton" Style="{StaticResource FlatButton}" Command="{Binding BackCommand}" Height="40" Background="Transparent" Foreground="{DynamicResource DeckText}" Focusable="True"
+                FocusVisualStyle="{StaticResource DeckFocusVisual}" HorizontalContentAlignment="Left" Padding="4,0" Margin="0,0,0,4" Visibility="{Binding IsSectionOpen, Converter={StaticResource BoolVis}}"
+                AutomationProperties.Name="{l:Tr 'Retour aux catégories'}" ToolTip="{l:Tr 'Retour aux catégories'}">
+          <StackPanel Orientation="Horizontal">
+            <ui:SymbolIcon Symbol="ArrowLeft24" FontSize="20" Margin="0,0,10,0"/>
+            <TextBlock Text="{Binding OpenSection.Title}" FontSize="{StaticResource FontSizeTitle}" FontWeight="SemiBold" VerticalAlignment="Center"/>
+          </StackPanel>
+        </Button>
+
+        <StackPanel Visibility="{Binding HasRecents, Converter={StaticResource BoolVis}}" Margin="0,0,0,10">
+          <TextBlock Text="{l:Tr 'Récemment utilisées'}" Style="{StaticResource EditorCaption}" Margin="2,0,0,4"/>
+          <ItemsControl x:Name="RecentList" ItemsSource="{Binding Recents}" Focusable="False"/>
+        </StackPanel>
+
+        <TextBlock Text="{l:Tr 'Catégories'}" Style="{StaticResource EditorCaption}" Margin="2,0,0,6" Visibility="{Binding IsHome, Converter={StaticResource BoolVis}}"/>
+        <ItemsControl x:Name="CategoryList" ItemsSource="{Binding Categories}" Focusable="False" Margin="0,0,-8,0">
+          <ItemsControl.ItemsPanel><ItemsPanelTemplate><UniformGrid Columns="2"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+        </ItemsControl>
+        <ItemsControl x:Name="ActionList" ItemsSource="{Binding ShownItems}" Focusable="False"/>
+
         <TextBlock Text="{l:Tr 'Aucune action ne correspond.'}">
           <TextBlock.Style>
             <Style TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
@@ -94,12 +138,12 @@
               <Setter Property="HorizontalAlignment" Value="Center"/>
               <Setter Property="Margin" Value="0,32,0,0"/>
               <Style.Triggers>
-                <DataTrigger Binding="{Binding Catalog.HasResults}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                <DataTrigger Binding="{Binding HasResults}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
               </Style.Triggers>
             </Style>
           </TextBlock.Style>
         </TextBlock>
       </StackPanel>
     </ScrollViewer>
-  </Grid>
+  </DockPanel>
 </UserControl>

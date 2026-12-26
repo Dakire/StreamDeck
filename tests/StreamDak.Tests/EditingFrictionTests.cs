@@ -181,6 +181,8 @@ public class EditingFrictionUiTests
                 QuickEditTests.Pick(vm, "Modifier le deck");
                 vm.Tiles.OfType<DeckTileViewModel>().First().Click.Execute(null);
                 vm.Editor!.Catalog.Search = "volmue";
+                vm.Editor.Properties.Tab = PropertiesTab.Appearance;
+                vm.Editor.Properties.ShowAllIcons = true;                            // la recherche d'icônes est derrière « Toutes les icônes »
                 vm.Editor.Properties.IconSearch = "micro";
             });
             _host.Render(win, $"lot2-catalogue-icones-{theme}", 1600, 900);

@@ -6,11 +6,11 @@ Usage visé : perso, pro IT et gaming.
 Chaque bouton lance une ou plusieurs actions : raccourci clavier, saisie de texte, touche média,
 programme, script, URL, requête web (webhook), micro et volume, minuteur, changement de page ou de profil, délai,
 mise au premier plan d'une fenêtre. Un bouton peut aussi afficher l'heure ou la date, ou basculer entre deux états
-(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.3.0** ([nouveautés](CHANGELOG.md)).
+(micro actif / coupé), au doigt ou en suivant OBS, Discord ou Teams. Version actuelle : **2.4.0** ([nouveautés](CHANGELOG.md)).
 
 ![Le deck, thème sombre](docs/images/deck-dark.png)
 
-| Thème clair | Mode édition (catalogue à droite, inspecteur en bas) | Curseurs verticaux Sonar (1 × 2) |
+| Thème clair | Mode édition (un seul panneau, à droite) | Curseurs verticaux Sonar (1 × 2) |
 |---|---|---|
 | ![Deck, thème clair](docs/images/deck-light.png) | ![Mode édition](docs/images/editeur-dark.png) | ![Curseurs verticaux](docs/images/curseurs-sonar.png) |
 
@@ -90,45 +90,44 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 - *Toujours au premier plan* désactivé, le deck se comporte comme une fenêtre ordinaire : une autre peut le recouvrir, et il repasse devant quand tu le touches, cliques dessus, le choisis dans la barre des tâches ou demandes *Afficher le deck* (icône de notification). Le toucher ou le clic ne lui donne pas le focus.
 - Plein écran sur l'écran secondaire ou mode fenêtre, sans masquer la barre des tâches (le deck occupe la zone de travail) ; le deck suit le branchement et le débranchement de l'écran, et se cale exactement même entre écrans de densités différentes.
 - Profil associé à une application : il s'affiche seul quand le programme est au premier plan.
-- **Édition intégrée**, sans aucune fenêtre séparée (menu ⚙ › *Modifier le deck*, *Modifier…* ou *Nouveau bouton…* dans le menu d'une case, ou `StreamDak.exe --edit`) : le panneau d'**actions** apparaît à droite et
-  les **propriétés** du bouton choisi sous la grille (poignées à glisser pour les redimensionner, un toucher les replie), la grille garde le même nombre de cases. Toucher une touche la sélectionne, toucher une action
+- **Édition intégrée**, sans aucune fenêtre séparée (menu ⚙ › *Modifier le deck*, *Modifier l'action* dans le menu d'une touche, ou `StreamDak.exe --edit`) : un seul **panneau à droite** (ADR 0056) montre
+  les **actions**, ou les **réglages** de la touche choisie ; sa largeur se règle en glissant son bord, la grille garde le même nombre de cases. Toucher une touche la sélectionne, toucher une action
   la pose dans la case choisie ; *Annuler* / *Rétablir* sont dans le dock, *Terminer* quitte le mode. La fenêtre n'est activable que pendant
-  l'édition (saisie au clavier) ; en sortant elle ne prend de nouveau jamais le focus et le rend à l'application précédente.
+  l'édition (saisie au clavier) ou la saisie dans le menu d'une case ; ensuite elle ne prend de nouveau jamais le focus et le rend à l'application précédente.
 - Thème **Material Design 3** : palettes tonales (sombre, AMOLED, clair) générées depuis une couleur source, surfaces à élévation tonale, sans ombre portée.
 - **Création rapide**, sans ouvrir l'éditeur : **clic droit** ou **appui long** (environ 0,55 s, doigt immobile) sur une **case vide**
-  ouvre un menu : *Nouveau bouton…* (le panneau d'actions s'ouvre à droite, avec sa recherche : « chrome » ou « vol »), *Parcourir les actions*
-  (catégories, au toucher), des **modèles en un clic** (raccourci clavier, lancer une application, ouvrir un site, volume / muet,
-  média, script, dossier, page) et *Coller*. Chaque création est une seule modification annulable, avec un bouton
+  ouvre un menu à côté d'elle : une **recherche** (« chrome » ou « vol »), les **actions récentes** ou les plus courantes, *Toutes les actions*
+  (catégories, au toucher), *Dossier* et *Coller*. Chaque création est une seule modification annulable, avec un bouton
   *Annuler* dans le bandeau d'état. Une page ou un dossier vide propose *Ajouter un bouton* sur sa première case.
 - **Glisser-déposer** d'un fichier, d'un raccourci `.lnk`, d'un exécutable, d'un dossier, d'un raccourci Internet ou d'une adresse
   web sur une case vide : le bouton *Lancer* ou *Ouvrir* est créé sans dialogue, avec le bon titre et l'icône de l'application.
   Plusieurs éléments remplissent les cases libres suivantes (douze au plus), en une seule annulation.
-- Sur un **bouton**, le même geste ouvre son menu : *Modifier…* (éditeur rapide : le titre est sélectionné), *Dupliquer* (dans la
-  prochaine case libre), *Copier*, *Couper*, *Supprimer*. En mode édition, le même geste ouvre le menu complet de la case (déplacer, ranger dans un dossier, réinitialiser…). L'appui long n'exécute pas l'action ; un glissement du
+- Sur un **bouton**, le même geste ouvre son menu : **titre** et **couleur** à changer sur place, *Copier*, *Couper*, *Dupliquer* (dans la prochaine case libre), *Supprimer*,
+  puis *Modifier l'action*, *Changer l'icône*, *Déplacer* et *Remplacer par une autre action*. L'appui long n'exécute pas l'action ; un glissement du
   doigt l'annule ; le toucher ne déplace jamais le curseur. Un bouton qui échoue propose *Modifier* dans le bandeau d'état.
 
 **Le mode édition** (il n'y a plus de fenêtre d'édition : tout se passe autour de la grille du deck)
 
-- Panneau d'**actions** à droite (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, actions récentes en tête, favoris,
-  catégories repliables, intégrations non activées regroupées en bas ; une action d'intégration non connectée ou désactivée est signalée) et **propriétés** du bouton sous la grille,
-  comme Elgato Stream Deck ou Corsair iCUE. Les boîtes de dialogue (nom d'une page) s'affichent elles aussi dans le deck : plus de fenêtre qui s'ouvre
+- **Panneau à droite**. Sans touche choisie : les actions (recherche instantanée qui tolère une faute de frappe et classe les résultats par pertinence, actions récentes en tête, favoris,
+  une tuile par catégorie, intégrations non activées regroupées en bas ; une action d'intégration non connectée ou désactivée est signalée). Une touche choisie : ses réglages.
+  Dans une petite fenêtre, il se pose sur la grille et *Revenir à la grille* le referme. Les boîtes de dialogue (nom d'une page) s'affichent elles aussi dans le deck : plus de fenêtre qui s'ouvre
   derrière lui ou sur un autre écran. Supprimer un bouton, un dossier, une page ou un profil ne demande pas de confirmation : le bandeau propose *Annuler*.
 - Icônes : recherche en français (« micro », « dossier », « jeu ») ou en anglais, emoji par mots-clés, image importée recadrable au carré.
-- Dock en édition : annuler / rétablir (100 niveaux), *Page* (renommer, dupliquer, masquer, déplacer, supprimer la page), *Tout annuler* (sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
+- Dock en édition : annuler / rétablir (100 niveaux), *Sélectionner*, menu « … » (options de la page, *Tout annuler* : sort en annulant tout ce qui a été fait depuis l'ouverture, après confirmation) et *Terminer* (garde les modifications).
+  Clic droit ou appui long sur un onglet : renommer, dupliquer, masquer, déplacer, supprimer la page.
 - **Glisser une touche** (souris ou doigt) pour la déplacer : elle s'atténue, la case visée s'allume et une étiquette qui suit le pointeur dit ce que ferait le dépôt (déplacer, échanger, ranger dans le dossier).
   La pastille du profil ouvre ses options : changer de profil, format de la grille (3×2, 5×3, 6×3, 5×4, 8×4 ou automatique),
   renommer, dupliquer, exporter / importer (`.streamdak`), associer à une application, nouveau profil depuis un modèle, supprimer.
-- Propriétés : aperçu, titre, étapes multiples (ajout, ordre, suppression), réduites à une ligne sauf celle qu'on règle, validation en direct ; position du titre, icône Fluent /
-  emoji / texte, image importée et couleurs sont dans un bloc *Apparence* replié par défaut, avec réinitialisation de l'apparence.
-  La saisie est un brouillon : l'aperçu suit chaque caractère, mais la configuration n'est écrite qu'à la validation, en une seule
-  modification annulable. Échap abandonne la saisie en cours ; *Annuler* rend à la case son état d'avant ;
-  *Annuler* et *Enregistrer* n'apparaissent que si la case a été modifiée.
-- **Options de l'étape** : répète une étape, ou exécute-la seulement si une condition est remplie. Pour arrêter une longue macro, appuie de nouveau sur sa touche quand le
+- Réglages d'une touche : aperçu et titre en haut, puis trois onglets. **Action** : les étapes en cartes (ajout, ordre, suppression, validation en direct), une seule ouverte à la fois. **Apparence** : douze couleurs,
+  icônes courantes ou toutes les icônes, emoji, image importée ; position du titre et couleurs exactes dans *Plus de réglages*. **Options** : titre affiché, bascule à deux états, raccourci global.
+  L'aperçu suit chaque caractère ; la modification est gardée, en une seule étape annulable, quand tu quittes le champ. Échap abandonne la saisie en cours.
+- ***Tester*** exécute la touche sans quitter l'édition, dans l'application qui avait le clavier ; un second appui arrête une longue macro.
+- **Conditions** d'une étape : répète une étape, ou exécute-la seulement si une condition est remplie. Pour arrêter une longue macro, appuie de nouveau sur sa touche quand le
   carré « arrêt » apparaît (après une seconde environ).
 - Paramètres (fenêtre séparée, menu ⚙ › *Paramètres*) : thème, animations, icônes, fond, plein écran, premier plan, grille, écran du
   deck, lancement avec Windows, sauvegardes (export, import, restauration), raccourcis, niveau du journal. La liste de gauche ouvre une section à la fois ;
   la recherche (Ctrl + F ; « journal », « écran », sans accent) montre toutes celles qui correspondent ; les confirmations s'affichent dans la fenêtre, plus dans une boîte séparée.
-- **Bascule à deux états** (inspecteur › *Bascule à deux états*) : second titre, icône et couleur ; chaque appui bascule, ou l'état suit une valeur
+- **Bascule à deux états** (onglet *Options* › *Bascule à deux états*) : second titre, icône et couleur ; chaque appui bascule, ou l'état suit une valeur
   d'intégration (« discord.mute »). Exemple : micro actif / coupé.
 - **Restaurer une sauvegarde** (Paramètres › Sauvegardes) : un aperçu montre d'abord ce qui change (profils, pages, boutons) et la première page de la sauvegarde.
 - **Sélection multiple** (mode édition) : *Sélectionner* dans le dock, puis chaque toucher ajoute ou retire un bouton (ou Ctrl / Maj + clic).
@@ -137,13 +136,13 @@ l'ancienne est remise en place et relancée, et cette version n'est plus propos�
 - Au premier lancement avec plusieurs écrans, ou si l'écran enregistré n'est plus branché alors qu'un autre l'est, le deck demande sur quel écran
   s'afficher (menu dans le deck).
 
-Toucher un bouton en mode édition ne l'exécute jamais.
+Toucher un bouton en mode édition ne l'exécute jamais ; seul *Tester* le fait.
 
 **Fenêtre (Windows 11)** : survoler le bouton plein écran de la barre du haut affiche les dispositions d'accrochage ; la fenêtre s'accroche en la glissant vers un
 bord ou le haut d'un écran (plein écran), ou avec Win + flèches, et se redimensionne à la souris. Au doigt : glisser la barre pour déplacer, double-toucher pour le
 plein écran, comme avant. Le deck ne prend jamais le focus.
 
-**Widgets** (catalogue › *Widgets*, ou clic droit › *Parcourir les actions*) : des cases qui affichent une information au lieu de lancer une action,
+**Widgets** (catalogue › *Widgets*, ou clic droit › *Toutes les actions*) : des cases qui affichent une information au lieu de lancer une action,
 sur plusieurs cases (de 1 × 1 à 5 × 3, réglable dans les propriétés ; les cases voisines doivent être vides).
 
 - **Horloge** : l'heure en grand, la date, secondes et 12 heures en option.
@@ -322,8 +321,8 @@ Les tableaux ci-dessous en donnent l'essentiel.
 | `LiftDragDisabled` | `true` coupe le déplacement de boutons par appui long hors édition ; facultatif | absent (activé) |
 | `LiftDelayMs` | Durée de l'appui long qui soulève un bouton (300 à 1500 ms) ; facultatif | absent (500) |
 | `SwipePagesDisabled` | `true` coupe le changement de page par balayage horizontal de la grille ; facultatif | absent (activé) |
-| `CatalogWidth`, `InspectorHeight` | Largeur du catalogue et hauteur de l'inspecteur en mode édition (DIP), choisies en glissant leur poignée ; facultatifs | absents |
-| `CatalogCollapsed`, `InspectorCollapsed` | Panneaux repliés en mode édition ; facultatifs | absents |
+| `CatalogWidth` | Largeur du panneau du mode édition (DIP), choisie en glissant sa poignée ; facultatif | absent |
+| `InspectorHeight`, `CatalogCollapsed`, `InspectorCollapsed` | Réglages d'avant la 2.4.0 : relus et conservés, sans effet | absents |
 | `SettingsWidth`, `SettingsHeight` | Taille de la fenêtre des paramètres à la dernière fermeture ; facultatifs | absents |
 | `RemoteEnabled` | `true` allume la télécommande du téléphone sur le réseau local ; facultatif, jamais repris d'un import | absent (éteinte) |
 | `RemotePort` | Port de la télécommande (1024 à 65535) ; facultatif | absent (47800) |
@@ -411,7 +410,7 @@ aperçu en direct et avertissement si le contraste est insuffisant (clé `ThemeO
 **Toucher** (Paramètres › Toucher) : délai de fin d'activation des pages web réglées sur *Toucher pour activer* (`WebIdleExitSeconds`, 30 s par défaut) ; **balayer pour changer de page** (activé par défaut,
 `SwipePagesDisabled` pour le couper, ADR 0036) ; **déplacement de boutons par appui long** hors édition (activé par défaut, `LiftDragDisabled` pour le couper, durée `LiftDelayMs`) :
 la touche se soulève, puis se dépose sur une case, un dossier, un onglet de page ou la corbeille ; tenue près d'un bord de la fenêtre, elle change de page ; Échap annule (ADR 0033 et 0035).
-La barre du haut est la poignée de déplacement de la fenêtre ; en mode édition, le catalogue et l'inspecteur se redimensionnent depuis n'importe quel point de leur arête.
+La barre du haut est la poignée de déplacement de la fenêtre ; en mode édition, le panneau se redimensionne depuis n'importe quel point de son arête.
 
 ## Accessibilité
 
@@ -427,11 +426,11 @@ animations coupées par le réglage StreamDak ou celui de Windows.
 - Langues : français, anglais, allemand, espagnol et italien (Paramètres › Apparence › Langue). Le journal et les rapports de plantage restent en français.
 - Les profils par application se basent sur le nom du programme au premier plan, signalé par un événement Windows (un relevé de contrôle toutes les 5 s).
 - Le glisser-déposer tactile dépend de la prise en charge de Windows ; le presse-papiers interne et `Alt+flèches` / le menu *Déplacer* offrent des alternatives.
-- La touche Menu (ou Maj+F10) n'ouvre pas le menu d'une case : le deck ne prend jamais le focus clavier. Clic droit, appui long, ou bouton **Case** du dock en mode édition.
+- La touche Menu (ou Maj+F10) n'ouvre pas le menu d'une case : le deck ne prend jamais le focus clavier. Clic droit ou appui long.
 - Discord : le RPC n'est accordé qu'à une application dont tu es propriétaire (ou testeur) ; rejoindre un salon précis, la caméra et le partage d'écran ne sont pas pilotés.
 - Audio : le périphérique par défaut de Windows ne se change pas depuis StreamDak (pas d'API publique) : le bouton *Son : périphériques* ouvre le panneau de Windows. Le volume par
   application et le gain matériel d'une carte son ne sont pas pilotés.
-- La recherche du catalogue (mode édition) demande un clavier ou le clavier tactile de Windows ; les modèles et *Parcourir les actions* se font sans clavier.
+- La recherche d'une action demande un clavier ou le clavier tactile de Windows ; les actions récentes et *Toutes les actions* se font sans clavier.
 - Les images importées ne sont jamais supprimées automatiquement (les sauvegardes peuvent encore les référencer).
 
 ## FAQ

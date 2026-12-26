@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.Specialized;
 using System.Diagnostics;
-using System.IO;
 using System.Linq;
 using System.Windows;
 using System.Windows.Controls;
@@ -126,8 +125,22 @@ public class QuickEditTests
     }
 
     /// <summary>Touche une entrée de la feuille de menu du deck.</summary>
-    internal static void Pick(MainViewModel vm, string text) =>
-        vm.MenuEntries.OfType<MenuEntryViewModel>().First(e => e.Text == text).Command.Execute(null);
+    internal static void Pick(MainViewModel vm, string text)
+    {
+        if (Entries(vm).FirstOrDefault(e => e.Text == text) is { } entry) entry.Command.Execute(null);
+        else vm.MenuEntries.OfType<TileMenuSearchViewModel>().Single().Items.First(i => i.Name == text).AddCommand.Execute(null);
+    }
+
+    /// <summary>Entrées de la feuille de menu, gros boutons compris.</summary>
+    internal static System.Collections.Generic.IEnumerable<MenuEntryViewModel> Entries(MainViewModel vm) =>
+        vm.MenuEntries.SelectMany(e => e switch { MenuEntryViewModel one => [one], MenuButtonRowViewModel row => row.Items, _ => Enumerable.Empty<MenuEntryViewModel>() });
+
+    /// <summary>Cherche dans le menu d'une case vide, puis choisit l'action nommée.</summary>
+    internal static void Find(MainViewModel vm, string search, string name)
+    {
+        vm.MenuEntries.OfType<TileMenuSearchViewModel>().Single().Search = search;
+        Pick(vm, name);
+    }
 
     EditorViewModel NewEditor(FakeShell? shell = null) => _host.Run(() => _host.Create<EditorViewModel>(shell ?? new FakeShell()));
 
@@ -144,7 +157,7 @@ public class QuickEditTests
             copy.Edit!.Execute(null);
             Assert.True(vm.MenuOpen);
             Assert.Empty(windows.Opened);                                      // le geste ouvre un menu, pas l'éditeur
-            Pick(vm, "Renommer…");
+            Pick(vm, "Modifier l'action");
             Assert.Empty(windows.Opened);                                      // aucune autre fenêtre : le deck passe en mode édition
             Assert.True(vm.IsEdit);
             Assert.Equal(0, vm.Editor!.SelectedIndex);
@@ -156,8 +169,8 @@ public class QuickEditTests
             Assert.NotNull(spacer.Edit);
             spacer.Edit!.Execute(null);
             Assert.Empty(windows.Opened);                                      // toujours aucune fenêtre
-            Pick(vm, "Nouveau bouton…");
-            Assert.Equal((new Place("P", 0), 5), (vm.Editor!.Place, vm.Editor.SelectedIndex));   // les panneaux s'ouvrent sur cette case
+            Find(vm, "raccourci clavier", "Raccourci clavier");                 // une action à compléter
+            Assert.Equal((new Place("P", 0), 5), (vm.Editor!.Place, vm.Editor.SelectedIndex));   // le panneau s'ouvre sur cette case
             Assert.Empty(windows.Opened);
         });
     }
@@ -171,14 +184,14 @@ public class QuickEditTests
             vm.Tabs[1].Command.Execute(null);                                   // page B
             var home = vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Accueil");
             home.Edit!.Execute(null);
-            Pick(vm, "Renommer…");
+            Pick(vm, "Modifier l'action");
             Assert.True(vm.IsEdit);
             Assert.Equal((new Place("P", 1), 0), (vm.Editor!.Place, vm.Editor.SelectedIndex));   // le panneau de droite montre ce bouton
             vm.EndEditCommand.Execute(null);
             var spacers = vm.Tiles.OfType<SpacerTileViewModel>().ToList();
             Assert.Equal(4, spacers.Count);
             spacers[0].Edit!.Execute(null);
-            Pick(vm, "Nouveau bouton…");
+            Find(vm, "raccourci clavier", "Raccourci clavier");
             Assert.Equal((new Place("P", 1), 2), (vm.Editor!.Place, vm.Editor.SelectedIndex));   // première case libre de la page B
         });
     }
@@ -194,7 +207,7 @@ public class QuickEditTests
             Assert.Null(back.Edit);
             var inside = vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Dedans");
             inside.Edit!.Execute(null);
-            Pick(vm, "Renommer…");
+            Pick(vm, "Modifier l'action");
             Assert.Equal((new Place("P", 0, new[] { 1 }), 0), (vm.Editor!.Place, vm.Editor.SelectedIndex));
             vm.EndEditCommand.Execute(null);
         });
@@ -250,109 +263,40 @@ public class QuickEditTests
         finally { _host.Run(win.Close); }
     }
 
-    // ---------- éditeur rapide : ouverture directe, enregistrer, annuler ----------
+    // ---------- ouverture directe sur une case ----------
 
     [Fact]
-    public void QuickEditOnAButtonFocusesTheTitleAndSavingClosesTheEditor()
-    {
-        _host.Reset();
-        var shell = new FakeShell();
-        var vm = NewEditor(shell);
-        _host.Run(() =>
-        {
-            vm.GoTo(new Place("Principal", 0), 0, quick: true);
-            Assert.True(vm.QuickEdit);
-            Assert.True(vm.Properties.IsButton);
-            Assert.Equal("Lecture / Pause", vm.Properties.Title);                // champs préremplis
-            Assert.Contains("focus:title", shell.Calls);
-            Assert.DoesNotContain("focus:catalog", shell.Calls);
-
-            vm.Properties.Title = "Musique";
-            vm.SaveButtonCommand.Execute(null);                                  // valide, enregistre, ferme
-            Assert.Equal("Musique", Doc.Get(vm.Place, 0)!.Label);
-            Assert.Equal("close", shell.Calls[^1]);
-        });
-        Assert.Contains("Musique", File.ReadAllText(ConfigStore.FilePath));      // écrit sur le disque sans attendre la temporisation
-    }
-
-    [Fact]
-    public void QuickEditOnAnEmptySlotStartsFromTheActionSearchAndCancelRemovesTheNewButton()
-    {
-        _host.Reset();
-        var shell = new FakeShell();
-        var vm = NewEditor(shell);
-        _host.Run(() =>
-        {
-            Assert.Null(Doc.Get(new Place("Principal", 0), 12));
-            vm.GoTo(new Place("Principal", 0), 12, quick: true);
-            Assert.True(vm.Properties.IsEmpty);
-            Assert.Contains("focus:catalog", shell.Calls);                       // création : on part de la recherche d'actions
-
-            vm.Catalog.Search = "volume";
-            vm.AddFirstCatalogResult();                                          // Entrée dans la recherche
-            Assert.NotNull(Doc.Get(vm.Place, 12));
-            Assert.Equal("", vm.Catalog.Search);
-
-            vm.CancelButtonCommand.Execute(null);
-            Assert.Null(Doc.Get(vm.Place, 12));                                  // la case redevient vide
-            Assert.Equal("close", shell.Calls[^1]);
-        });
-    }
-
-    [Fact]
-    public void CancelRestoresTheButtonAsItWasWhenTheEditorOpened()
-    {
-        _host.Reset();
-        var shell = new FakeShell();
-        var vm = NewEditor(shell);
-        _host.Run(() =>
-        {
-            vm.GoTo(new Place("Principal", 0), 0, quick: true);
-            var before = ConfigStore.Serialize(Doc.Config);
-            vm.Properties.Title = "Brouillon";
-            vm.Properties.Flush();
-            vm.Properties.Color = "#123456";
-            vm.Properties.PositionChoices[1].Command.Execute(null);
-            vm.Properties.Title = "Encore en cours de frappe";                  // jamais validé
-            Assert.NotEqual(before, ConfigStore.Serialize(Doc.Config));
-
-            vm.CancelButtonCommand.Execute(null);
-            Assert.Equal(before, ConfigStore.Serialize(Doc.Config));              // aucune modification conservée
-            Assert.False(vm.Properties.HasDraft);
-            Assert.Equal("close", shell.Calls[^1]);
-        });
-    }
-
-    [Fact]
-    public void OutsideQuickEditSavingAndCancellingKeepTheEditorOpen()
-    {
-        _host.Reset();
-        var shell = new FakeShell();
-        var vm = NewEditor(shell);
-        _host.Run(() =>
-        {
-            vm.SelectIndex(0);
-            Assert.False(vm.QuickEdit);
-            vm.Properties.Title = "A";
-            vm.SaveButtonCommand.Execute(null);
-            vm.Properties.Title = "B";
-            vm.CancelButtonCommand.Execute(null);
-            Assert.DoesNotContain("close", shell.Calls);
-            Assert.Equal("A", Doc.Get(vm.Place, 0)!.Label);                      // « Annuler » ne défait que depuis l'ouverture de la case
-        });
-    }
-
-    [Fact]
-    public void PickingAnotherSlotLeavesQuickMode()
+    public void GoingToAButtonPrefillsThePanelAndTypingIsWrittenWhenTheFieldIsLeft()
     {
         _host.Reset();
         var vm = NewEditor();
         _host.Run(() =>
         {
-            vm.GoTo(new Place("Principal", 0), 0, quick: true);
-            Assert.True(vm.QuickEdit);
-            vm.SelectedSlot = vm.Slots.First(s => s.Index == 1);
-            Assert.False(vm.QuickEdit);
+            vm.GoTo(new Place("Principal", 0), 0);
+            Assert.True(vm.Properties.IsButton);
+            Assert.Equal("Lecture / Pause", vm.Properties.Title);                // champs préremplis
+            vm.Properties.Title = "Musique";
+            vm.SelectIndex(1);                                                   // une autre case : la saisie est gardée, sans bouton « Enregistrer »
+            Assert.Equal("Musique", Doc.Get(vm.Place, 0)!.Label);
+            Assert.False(vm.Properties.HasDraft);
+        });
+    }
+
+    [Fact]
+    public void AnActionAddedToAnEmptySlotClearsTheSearchAndIsUndoneInOneStep()
+    {
+        _host.Reset();
+        var vm = NewEditor();
+        _host.Run(() =>
+        {
+            vm.GoTo(new Place("Principal", 0), 12);
+            Assert.True(vm.Properties.IsEmpty);
+            vm.Catalog.Search = "volume";
+            vm.AddFirstCatalogResult();                                          // Entrée dans la recherche
+            Assert.NotNull(Doc.Get(vm.Place, 12));
+            Assert.Equal("", vm.Catalog.Search);
+            vm.UndoCommand.Execute(null);
+            Assert.Null(Doc.Get(vm.Place, 12));                                  // la case redevient vide
         });
     }
 

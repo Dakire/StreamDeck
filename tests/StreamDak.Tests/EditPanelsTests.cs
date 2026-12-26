@@ -1,6 +1,5 @@
 using System.IO;
 using System.Linq;
-using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Media;
@@ -9,7 +8,7 @@ using Xunit;
 
 namespace StreamDak.Tests;
 
-/// <summary>Panneaux du mode édition : étapes réduites à une ligne, « Annuler / Enregistrer » seulement s'il y a une modification, raccourcis lisibles.</summary>
+/// <summary>Panneaux du mode édition : une carte par étape, onglets, catalogue par catégories, raccourcis lisibles (ADR 0056).</summary>
 [Collection("ui")]
 public class EditPanelsTests
 {
@@ -83,42 +82,86 @@ public class EditPanelsTests
     }
 
     [Fact]
-    public void CancelAndSaveAreOfferedOnlyWhileTheCellDiffersFromItsOriginalState()
+    public void TouchingAStepOpensAndClosesItsSettings()
     {
         var p = Show(Macro(), out var editor);
         _host.Run(() =>
         {
-            Assert.False(p.HasPendingChanges);
-            p.Title = "Autre";
-            Assert.True(p.HasPendingChanges);                          // dès la frappe
-            p.Title = "Macro";
-            Assert.False(p.HasPendingChanges);                         // revenu au texte d'origine
-            p.Title = "Autre";
-            p.Flush();
-            Assert.True(p.HasPendingChanges);                          // validé mais encore annulable
-            editor.CancelButtonCommand.Execute(null);
-            Assert.False(p.HasPendingChanges);
-            Assert.Equal("Macro", Doc.Get(Root, 12)!.Label);
+            Assert.Equal("6 étapes, dans l'ordre", p.StepsCaption);
+            Assert.True(p.Steps[5].IsSettingsOpen);                    // à compléter : ses réglages sont là
+            p.Steps[2].ToggleSettingsCommand.Execute(null);
+            Assert.Equal((true, true, "Fermer"), (p.Steps[2].IsExpanded, p.Steps[2].IsSettingsOpen, p.Steps[2].SettingsLabel));
+            Assert.Equal((false, false, "Régler"), (p.Steps[5].IsExpanded, p.Steps[5].IsSettingsOpen, p.Steps[5].SettingsLabel));
+            Doc.UpdateSettings(c => c.Theme = "light", "test");        // panneau rechargé : les réglages restent ouverts
+            Assert.True(p.Steps[2].IsSettingsOpen);
+            p.Steps[2].ToggleSettingsCommand.Execute(null);
+            Assert.Equal((true, false), (p.Steps[2].IsExpanded, p.Steps[2].IsSettingsOpen));
 
-            p.ShowTitle = false;                                       // choix immédiat
-            Assert.True(p.HasPendingChanges);
-            editor.SaveButtonCommand.Execute(null);
-            Assert.False(p.HasPendingChanges);
-
-            p.Color = "pas une couleur";                               // saisie refusée : « Annuler » permet d'en sortir
-            Assert.True(p.HasPendingChanges);
-            editor.CancelButtonCommand.Execute(null);
-            Assert.False(p.HasPendingChanges);
-            Assert.Equal("", p.ColorError);
-
-            editor.GoTo(Root, 13);
-            Assert.False(p.HasPendingChanges);
-            editor.AddCatalogActionById("media.playpause", 13);
-            Assert.True(p.HasPendingChanges);                          // bouton créé dans la case : « Annuler » la vide
+            editor.GoTo(Root, 0);                                      // une étape complète : repliée, ses deux commandes visibles
+            Assert.Equal("Quand tu appuies", p.StepsCaption);
+            Assert.Equal((true, false), (p.Steps[0].IsExpanded, p.Steps[0].IsSettingsOpen));
         });
     }
 
-    /// <summary>Rendu réel du mode édition : lignes de 36 px, paire masquée puis affichée, raccourci lisible par-dessus le champ. Captures gardées avec STREAMDAK_SHOTS.</summary>
+    [Fact]
+    public void TheTabIsKeptFromOneButtonToTheNextAndAFewIconsAreShownFirst()
+    {
+        var p = Show(Macro(), out var editor);
+        _host.Run(() =>
+        {
+            Assert.True(p.IsActionTab);
+            p.ShowTabCommand.Execute(PropertiesTab.Appearance);
+            editor.GoTo(Root, 0);                                      // changer la couleur de plusieurs touches à la suite
+            Assert.True(p.IsAppearanceTab);
+            Assert.Equal(12, p.Swatches.Count);
+            Assert.Equal(PropertiesViewModel.Palette.Length, PropertiesViewModel.PaletteNames.Length);
+            Assert.InRange(p.IconChoices.Count, 18, 24);
+            Assert.Empty(p.EmojiChoices);
+            p.ToggleAllIconsCommand.Execute(null);
+            Assert.True(p.IconChoices.Count > 24);
+            Assert.NotEmpty(p.EmojiChoices);
+        });
+    }
+
+    [Fact]
+    public void TheCatalogOpensACategoryAndComesBackHome()
+    {
+        _host.Reset();
+        var vm = _host.Run(() => _host.Create<EditorViewModel>(new FakeShell()));
+        _host.Run(() =>
+        {
+            var c = vm.Catalog;
+            Assert.True(c.IsHome);
+            Assert.False(c.HasRecents);
+            c.OpenCommand.Execute(c.Categories.First(s => s.Title == ActionCatalog.Multimedia));
+            Assert.True(c.IsSectionOpen);
+            Assert.NotEmpty(c.ShownItems);
+            Assert.Empty(c.Categories);
+            c.Refresh();                                               // sections recréées : la catégorie reste ouverte
+            Assert.Equal(ActionCatalog.Multimedia, c.OpenSection!.Title);
+            c.BackCommand.Execute(null);
+            Assert.True(c.IsHome);
+
+            c.OpenCommand.Execute(c.Categories[^1]);                   // intégrations non activées : une tuile par intégration
+            var group = c.Categories[0];
+            c.OpenCommand.Execute(group);
+            Assert.Equal(group.Title, c.OpenSection!.Title);
+            Assert.NotEmpty(c.ShownItems);
+            c.BackCommand.Execute(null);
+            Assert.NotEmpty(c.Categories);
+
+            vm.SelectIndex(13);                                        // une autre case : retour à l'accueil
+            Assert.True(c.IsHome);
+            c.OpenCommand.Execute(c.Categories.First(s => s.Title == ActionCatalog.Multimedia));
+            c.ShownItems[0].AddCommand.Execute(null);
+            Assert.NotNull(Doc.Get(vm.Place, 13));
+            vm.SelectIndex(14);
+            Assert.True(c.IsHome);
+            Assert.True(c.HasRecents);
+        });
+    }
+
+    /// <summary>Rendu réel du mode édition : lignes d'étape, onglets, catalogue, raccourci lisible par-dessus le champ. Captures gardées avec STREAMDAK_SHOTS.</summary>
     [Theory]
     [InlineData("dark")]
     [InlineData("light")]
@@ -139,21 +182,16 @@ public class EditPanelsTests
                 vm.Editor!.GoTo(Root, 12);
                 vm.Editor.Properties.Steps[2].ExpandCommand.Execute(null);
                 vm.Editor.Properties.GlobalHotkey = "ctrl+alt+f9";
-                vm.Editor.SaveButtonCommand.Execute(null);
+                vm.Editor.Properties.Flush();
             });
             _host.Settle();
             _host.Render(win, $"edition-macro-{theme}", 1600, 900);
-            // Barre qui porte « Annuler / Enregistrer » (bouton › rangée › bordure)
-            Visibility SaveBar() => ((FrameworkElement)((FrameworkElement)WpfHost.Descendants<Button>(win.DeckProps)
-                .Single(b => ReferenceEquals(b.Command, vm.Editor!.SaveButtonCommand)).Parent).Parent).Visibility;
             _host.Run(() =>
             {
-                Assert.Equal(Visibility.Collapsed, SaveBar());
                 foreach (var step in vm.Editor!.Properties.Steps)
                 {
-                    var line = WpfHost.Descendants<Button>(win.DeckProps).Single(b => ReferenceEquals(b.Command, step.ExpandCommand));
-                    Assert.Equal(step.IsExpanded ? Visibility.Collapsed : Visibility.Visible, line.Visibility);
-                    if (!step.IsExpanded) Assert.InRange(line.ActualHeight, 36, 40);
+                    var line = WpfHost.Descendants<Button>(win.DeckProps).Single(b => ReferenceEquals(b.Command, step.ToggleSettingsCommand));
+                    Assert.InRange(line.ActualHeight, 44, 64);
                     Assert.Equal(step.LineName, AutomationProperties.GetName(line));
                 }
                 var box = WpfHost.Descendants<Wpf.Ui.Controls.TextBox>(win.DeckProps).Single(b => b.Text == "ctrl+shift+esc");
@@ -168,19 +206,38 @@ public class EditPanelsTests
             Assert.True(File.Exists(path));
             _host.Run(() =>
             {
-                Assert.Equal(Visibility.Visible, SaveBar());
-                foreach (var s in vm.Editor!.Catalog.Sections.Where(s => s.Groups.Count > 0)) s.IsExpanded = true;
-                var scroll = WpfHost.Descendants<ScrollViewer>(win.DeckCatalog).First(s => s.ScrollableHeight > 0 || s.Name.Length == 0);
-                scroll.ScrollToEnd();
+                vm.Editor!.Properties.Tab = PropertiesTab.Appearance;
             });
-            System.Threading.Thread.Sleep(400);                         // fin de l'animation d'ouverture de la section
+            _host.Render(win, $"edition-apparence-{theme}", 1600, 900);
+            _host.Run(() =>
+            {
+                foreach (var b in WpfHost.Descendants<Button>(win.DeckProps).Where(b => b.DataContext is SwatchViewModel or IconPickViewModel && b.ActualHeight > 0))
+                    Assert.True(b.ActualHeight >= 36 && b.ActualWidth >= 36);
+                vm.Editor!.Properties.Tab = PropertiesTab.Options;
+            });
+            _host.Render(win, $"edition-options-{theme}", 1600, 900);
+            _host.Run(() =>
+            {
+                vm.Editor!.Properties.Steps[2].Value = "ctrl+c";
+                vm.Editor.Properties.Tab = PropertiesTab.Action;
+                vm.Editor.GoTo(Root, 13);
+            });
+            _host.Settle();
+            _host.Render(win, $"edition-case-vide-{theme}", 1600, 900);
+            _host.Run(() =>
+            {
+                foreach (var b in WpfHost.Descendants<Button>(win.DeckCatalog).Where(b => b.DataContext is CatalogSectionViewModel && b.ActualHeight > 0))
+                    Assert.True(b.ActualHeight >= 44, $"{b.DataContext} : {b.ActualHeight}");
+                vm.Editor!.Catalog.OpenCommand.Execute(vm.Editor.Catalog.Categories.First(s => s.Title == ActionCatalog.Multimedia));
+            });
             _host.Settle();
             _host.Render(win, $"edition-catalogue-{theme}", 1600, 900);
-            _host.Run(() => { vm.Editor!.CancelButtonCommand.Execute(null); _ = vm.QuitEditCommand.ExecuteAsync(null); });
+            _host.Run(() => _ = vm.QuitEditCommand.ExecuteAsync(null));
             _host.Settle();
             _host.Render(win, $"edition-tout-annuler-{theme}", 1600, 900);
             _host.Run(() => vm.Dialog?.CancelCommand.Execute(null));
             _host.Render(win, $"edition-etroit-{theme}", 1100, 700);
+            lock (_host.Bindings.Messages) Assert.True(_host.Bindings.Messages.Count == 0, string.Join(" | ", _host.Bindings.Messages));
         }
         finally { _host.Run(win.Close); }
     }

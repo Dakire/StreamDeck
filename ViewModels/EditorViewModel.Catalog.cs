@@ -28,7 +28,7 @@ public sealed partial class EditorViewModel
         if (errors.Count > 0)
         {
             // L'action doit être complétée (raccourci, chemin…) : on amène l'utilisateur sur le champ à remplir
-            Notifier.Info(Loc.F($"« {action.Name} » ajouté : complète ses réglages sous la grille"));
+            Notifier.Info(Loc.F($"« {action.Name} » ajouté : complète ses réglages à droite"));
             _shell.FocusProperties();
         }
         else if (_integrations.CatalogStatus(action.Actions) is { } status)
