@@ -27,6 +27,7 @@ public sealed class ConfigPersistence : IDisposable
     string? _pendingJson;
     long _pendingVersion, _version, _writtenVersion;
     bool _writing;
+    Task _writer = Task.CompletedTask; // dernière écriture confiée au pool (thread d'interface seul)
     int _failures;                     // échecs d'écriture consécutifs (une panne : lecture seule, disque plein, fichier verrouillé)
 
     /// <summary>Délai de base entre deux écritures, et entre deux nouvelles tentatives après un échec (doublé à chaque échec).</summary>
@@ -96,7 +97,8 @@ public sealed class ConfigPersistence : IDisposable
             try { WriteSnapshot(json, version); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { _ = ReportFailure(ex); _dirty = true; return; }
         }
-        lock (_ioGate) { /* attend la fin de l'écriture éventuellement en cours */ }
+        _writer.Wait();   // un instantané déjà repris par l'écrivain, mais pas encore écrit, serait sinon manqué ; WriteLoop ne lève rien et n'attend jamais ce thread
+        lock (_gate) { if (_failures > 0) _dirty = true; }   // son échec n'est signalé que plus tard à ce thread : dernier essai tout de suite
     }
 
     /// <summary>Prend l'instantané sur le thread d'interface puis confie l'écriture à l'écrivain du pool.</summary>
@@ -112,7 +114,7 @@ public sealed class ConfigPersistence : IDisposable
             if (_writing) return;     // l'écrivain en cours reprendra ce dernier instantané
             _writing = true;
         }
-        _ = Task.Run(WriteLoop);
+        _writer = Task.Run(WriteLoop);
     }
 
     void WriteLoop()
