@@ -1,0 +1,75 @@
+LICENCE DE STREAMDAK
+Copyright (c) 2026 Dakire. Tous droits réservés.
+
+(English version below. La version française fait foi.)
+
+1. Ce qui est permis
+   Tu peux télécharger, installer et utiliser gratuitement, sans limite de durée, les versions officielles de StreamDak
+   publiées par le titulaire des droits, sur tes propres ordinateurs, pour un usage personnel ou au travail.
+   Tu peux lire le code source publié.
+
+2. Ce qui est interdit sans accord écrit préalable du titulaire des droits
+   - copier, modifier, traduire ou adapter le code source ou l'application, ou en réutiliser une partie dans un autre projet ;
+   - redistribuer, héberger, vendre, louer ou sous-licencier StreamDak ou une version modifiée ;
+   - retirer ou modifier les mentions de droits d'auteur ;
+   - utiliser le nom ou le logo de StreamDak d'une façon qui laisse croire à une version officielle ou à un partenariat.
+   Un lien vers la page officielle de téléchargement, ou un manifeste de gestionnaire de paquets qui renvoie vers les
+   fichiers officiels sans les modifier, n'est pas une redistribution.
+
+3. Ce que cette licence ne retire pas
+   Les droits que la loi t'accorde et auxquels un contrat ne peut pas déroger, ainsi que ceux prévus par les conditions
+   d'utilisation de GitHub pour un dépôt public (le consulter et en faire une copie « fork » sur GitHub).
+   Tes profils, tes réglages, tes plugins et tes scripts t'appartiennent.
+
+4. Contributions
+   En proposant une modification, tu autorises le titulaire des droits à l'utiliser, la modifier et la distribuer
+   gratuitement dans StreamDak, sans limite de durée ni de territoire. Tu garantis avoir le droit de la proposer.
+
+5. Composants tiers
+   Ils restent soumis à leurs propres licences, réunies dans THIRD-PARTY-NOTICES.txt.
+
+6. Absence de garantie
+   StreamDak est fourni « en l'état », sans garantie d'aucune sorte. Dans les limites permises par la loi, le titulaire
+   des droits n'est pas responsable des dommages liés à son utilisation.
+
+7. Fin
+   Le non-respect de cette licence met fin aux droits qu'elle accorde.
+
+--------------------------------------------------------------------------------------------------------------
+
+STREAMDAK LICENSE
+Copyright (c) 2026 Dakire. All rights reserved.
+
+(Translation provided for convenience. The French version prevails.)
+
+1. What is allowed
+   You may download, install and use, free of charge and without time limit, the official StreamDak releases published
+   by the copyright holder, on your own computers, for personal use or at work.
+   You may read the published source code.
+
+2. What is forbidden without prior written permission from the copyright holder
+   - copying, modifying, translating or adapting the source code or the application, or reusing any part of it in another project;
+   - redistributing, hosting, selling, renting or sublicensing StreamDak or a modified version;
+   - removing or altering copyright notices;
+   - using the StreamDak name or logo in a way that suggests an official version or a partnership.
+   A link to the official download page, or a package manager manifest that points to the unmodified official files,
+   is not redistribution.
+
+3. What this license does not take away
+   Rights granted to you by law that a contract cannot waive, and those provided by the GitHub Terms of Service for a
+   public repository (viewing it and forking it on GitHub).
+   Your profiles, settings, plugins and scripts belong to you.
+
+4. Contributions
+   By submitting a change, you allow the copyright holder to use, modify and distribute it free of charge in StreamDak,
+   without limit of time or territory. You warrant that you have the right to submit it.
+
+5. Third-party components
+   They remain subject to their own licenses, gathered in THIRD-PARTY-NOTICES.txt.
+
+6. No warranty
+   StreamDak is provided "as is", without warranty of any kind. To the extent permitted by law, the copyright holder is
+   not liable for damages related to its use.
+
+7. Termination
+   Failure to comply with this license ends the rights it grants.

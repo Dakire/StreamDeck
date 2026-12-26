@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Net;
 using System.Net.Http;
 using System.Text.Json.Nodes;
 using System.Threading;
@@ -62,6 +63,16 @@ public sealed class NotionIntegration : RestIntegrationBase
         _statusProperty = settings.Get("statusprop", "Status");
         await SendAsync(HttpMethod.Get, "users/me", null, cancellation);
     }
+
+    /// <inheritdoc/>
+    protected override string Describe(HttpResponseMessage response, string body) => response.StatusCode switch
+    {
+        HttpStatusCode.NotFound => Loc.T("Notion ne trouve pas la base ou la page : vérifie son identifiant, et connecte l'intégration à la base (⋯ › Connexions)"),
+        HttpStatusCode.Forbidden => Loc.T("Notion refuse l'accès : donne à l'intégration le droit d'insérer et de modifier du contenu sur notion.so/my-integrations"),
+        HttpStatusCode.Conflict => Loc.T("Notion est occupé par une autre modification : réessaie dans un instant"),
+        HttpStatusCode.BadRequest when ErrorDetail(body) is { Length: > 0 } detail => Loc.F($"Notion refuse la demande ({detail}) : vérifie l'identifiant et le nom des colonnes dans les réglages Notion"),
+        _ => base.Describe(response, body),
+    };
 
     /// <inheritdoc/>
     public override async Task<string?> ExecuteAsync(string command, string? argument, CancellationToken cancellation)

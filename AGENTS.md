@@ -17,6 +17,7 @@ dotnet test tests/StreamDak.Tests       # tests automatisés
 
 Variable `STREAMDAK_DATA_DIR` : utiliser un autre dossier de configuration pour les essais (ne pas toucher à `%APPDATA%\StreamDak`).
 Ajouter ou adapter un test pour tout changement de logique (`Core/`, `Services/`, ViewModels) ; les tests UI rendent les fenêtres hors écran.
+Dans un test, attendre une condition (`Eventually`, `TestSupport.cs`), pas une durée fixe.
 
 ## Règles à respecter
 
@@ -37,7 +38,7 @@ Ajouter ou adapter un test pour tout changement de logique (`Core/`, `Services/`
 - **Télécommande** (ADR 0045) : seul port réseau de l'application, éteint par défaut. Ne pas élargir sans accord : adresses privées, TLS, `Host` et `Origin` vérifiés, `RemoteCommand` en liste
   fermée (appuyer sur ce qui est affiché, naviguer). La vue envoyée au téléphone ne contient jamais d'action, d'adresse ni de secret.
 - **Win32** : les appels P/Invoke et COM restent dans le projet `Platform/Windows/` (`NativeInput.cs`, `WindowFocus.cs`, `NativeAudio.cs`,
-  internes) et dans `MainWindow.xaml.cs` (placement de la fenêtre). Les actions et les ViewModels n'y accèdent qu'à travers les interfaces de
+  `NativeMediaSession.cs`, `WinRtObject.cs`, internes) et dans `MainWindow.xaml.cs` (placement de la fenêtre). Les actions et les ViewModels n'y accèdent qu'à travers les interfaces de
   `Core/Actions/Platform.cs` (implémentation : `Platform/Windows/WindowsPlatform.cs`) ; `Core/` ne référence ni WPF ni Win32 (`ArchitectureTests`).
 - **Pas de secrets** dans le dépôt, ni de binaires : `bin/` et `obj/` sont ignorés par git. Un nouveau champ secret d'une action doit être masqué à l'export
   (`Core/ExportRedactor.cs`).

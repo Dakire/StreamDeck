@@ -8,7 +8,7 @@ namespace StreamDak;
 /// <summary>
 /// Secrets des actions « requête web » masqués à l'export (AUDIT-3 7.4, décision Q1 option 2) : une URL de webhook ou un jeton <em>est</em> un secret
 /// (qui la possède poste dans le canal). L'archive exportée porte <see cref="Marker"/> à leur place ; l'import le signale et l'action refuse de partir
-/// tant que la valeur n'est pas ressaisie. <c>config.json</c> local n'est pas modifié (pas de changement de format).
+/// tant que la valeur n'est pas ressaisie. Dans <c>config.json</c>, ces mêmes valeurs sont chiffrées (<see cref="ConfigSecrets"/>).
 /// </summary>
 public static partial class ExportRedactor
 {
@@ -28,11 +28,20 @@ public static partial class ExportRedactor
     public static int Redact(IEnumerable<DeckProfile> profiles)
     {
         int count = 0;
-        foreach (var action in profiles.SelectMany(p => p.Pages).SelectMany(p => DeckDocument.AllActions(p.Buttons)))
+        foreach (var action in ConfigSecrets.EveryAction(profiles.SelectMany(p => p.Pages)))
         {
             if (!string.Equals(action.Type, ActionTypes.Http, StringComparison.OrdinalIgnoreCase)) continue;
+            // Valeur chiffrée pour un autre compte : illisible ici comme chez le destinataire, elle est à ressaisir
+            if (ConfigSecrets.IsProtected(action.Value)) { action.Value = Marker; count++; }
+            if (ConfigSecrets.IsProtected(action.Headers)) { action.Headers = Marker; count++; }
+            if (ConfigSecrets.IsProtected(action.Args)) { action.Args = Marker; count++; }
             var url = RedactUrl(action.Value, ref count);
             action.Value = url;
+            if (ConfigSecrets.IsSecretBody(action.Args))
+            {
+                var masked = action.Args!.Contains(LogRedactor.Mask, StringComparison.Ordinal) ? Marker : LogRedactor.Redact(action.Args).Replace(LogRedactor.Mask, Marker, StringComparison.Ordinal);
+                if (masked != action.Args) { action.Args = masked; count++; }
+            }
             if (!string.IsNullOrEmpty(action.Headers)) action.Headers = RedactHeaders(action.Headers, ref count);
         }
         return count;
@@ -40,12 +49,13 @@ public static partial class ExportRedactor
 
     /// <summary>Nombre de valeurs masquées présentes dans ces profils (import : à ressaisir).</summary>
     public static int CountMarkers(IEnumerable<DeckProfile> profiles) =>
-        profiles.SelectMany(p => p.Pages).SelectMany(p => DeckDocument.AllActions(p.Buttons))
+        ConfigSecrets.EveryAction(profiles.SelectMany(p => p.Pages))
             .Count(a => string.Equals(a.Type, ActionTypes.Http, StringComparison.OrdinalIgnoreCase) && HasMarker(a));
 
-    /// <summary>true si l'adresse ou les en-têtes portent encore une valeur masquée.</summary>
+    /// <summary>true si l'adresse, les en-têtes ou le corps portent encore une valeur masquée.</summary>
     public static bool HasMarker(DeckAction a) =>
-        (a.Value?.Contains(Marker, StringComparison.Ordinal) ?? false) || (a.Headers?.Contains(Marker, StringComparison.Ordinal) ?? false);
+        (a.Value?.Contains(Marker, StringComparison.Ordinal) ?? false) || (a.Headers?.Contains(Marker, StringComparison.Ordinal) ?? false)
+        || (a.Args?.Contains(Marker, StringComparison.Ordinal) ?? false);
 
     /// <summary>
     /// Webhooks connus (Discord, Slack, Teams / Power Automate) : la partie secrète du chemin est remplacée ; paramètres d'URL secrets : leur valeur.

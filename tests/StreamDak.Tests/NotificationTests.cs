@@ -488,7 +488,12 @@ public class WebNotificationWatcherTests
     [Fact]
     public async Task TheObserverFollowsThePageWithoutPollingAndTheTitleModeInjectsNothing()
     {
-        using var site = new Site(_ => "<html><head><title>Messagerie</title></head><body><script>setTimeout(function(){var s=document.createElement('span');s.className='b';s.textContent='6';document.body.appendChild(s)},1500)</script></body></html>");
+        int changes = 0;                                                             // la page prévient le serveur une fois son contenu changé
+        using var site = new Site(path =>
+        {
+            if (path == "/change") Interlocked.Increment(ref changes);
+            return "<html><head><title>Messagerie</title></head><body><script>setTimeout(function(){var s=document.createElement('span');s.className='b';s.textContent='6';document.body.appendChild(s);fetch('/change')},1500)</script></body></html>";
+        });
         _host.Reset(ConfigFor(site.Port));
         var seen = new List<(string, int?)>();
         var watcher = NewWatcher(new NotificationProvider("obs", "Observé", $"http://localhost:{site.Port}/", new[] { "localhost" }, null, ".b"), seen);
@@ -503,9 +508,10 @@ public class WebNotificationWatcherTests
         var titleOnly = NewWatcher(new NotificationProvider("titre", "Titre", $"http://localhost:{site.Port}/", new[] { "localhost" }, null, ".b", null, BadgeMode.Title), quiet);
         try
         {
+            int before = Volatile.Read(ref changes);
             titleOnly.Start(new HashSet<string>());
-            await WaitFor(() => quiet.Count > 0);
-            await Task.Delay(2500);
+            await WaitFor(() => quiet.Count > 0 && Volatile.Read(ref changes) > before);
+            await Task.Delay(1000);                                                 // le nombre est dans la page : il ne doit pas être lu
             lock (quiet) Assert.DoesNotContain(quiet, s => s.Item2 == 6);           // mode titre : le sélecteur est ignoré
         }
         finally { await titleOnly.StopAsync(); }
@@ -542,7 +548,8 @@ public class WebNotificationWatcherTests
     {
         const string page = "<html><head><title>Chat</title><link rel='icon' href='/a.ico'></head><body>" +
             "<script>setTimeout(function(){document.querySelector('link').href='/b.ico?v=2'},1500)</script></body></html>";
-        using var site = new Site(_ => page);
+        int changes = 0;
+        using var site = new Site(path => { if (path == "/b.ico") Interlocked.Increment(ref changes); return page; });
         _host.Reset(ConfigFor(site.Port));
 
         var counts = new List<(string, int?)>();
@@ -553,7 +560,8 @@ public class WebNotificationWatcherTests
         {
             quiet.Start(new HashSet<string>());
             await WaitFor(() => Has(counts, 0));                                      // la page est lue : « Chat » sans nombre = 0
-            await Task.Delay(4000);                                                   // le favicon a changé entre-temps
+            await WaitFor(() => Volatile.Read(ref changes) > 0);                      // le navigateur a demandé la nouvelle icône
+            await Task.Delay(1500);
             lock (activity) Assert.DoesNotContain(true, activity);                    // aucun point par défaut
             lock (counts) Assert.DoesNotContain(counts, s => s.Item2 is > 0);
         }

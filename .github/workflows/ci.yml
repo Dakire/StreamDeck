@@ -98,6 +98,41 @@ jobs:
       - name: Lancer toute la suite dans un seul processus
         run: dotnet test tests/StreamDak.Tests -c Release --nologo
 
+  # Pour information : aucun seuil, jamais bloquant. À part, en parallèle de la suite hebdomadaire : les mesures ralentissent les tests
+  couverture:
+    name: Couverture des tests (information)
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    steps:
+      - name: Récupérer le code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Installer .NET
+        uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - name: Lancer les tests en mesurant la couverture
+        continue-on-error: true
+        run: dotnet test tests/StreamDak.Tests -c Release --nologo --collect "Code Coverage;Format=cobertura" --results-directory couverture
+      - name: Résumer la couverture par projet
+        shell: pwsh
+        run: |
+          $report = Get-ChildItem couverture -Recurse -Filter *.cobertura.xml | Select-Object -First 1
+          if (-not $report) { throw 'Aucun rapport de couverture' }
+          $rows = foreach ($package in ([xml](Get-Content $report.FullName -Raw)).coverage.packages.package) {
+            if ($package.name -notlike 'StreamDak*' -or $package.name -eq 'StreamDak.Tests') { continue }
+            $lines = $package.SelectNodes('classes/class/lines/line')
+            $covered = @($lines | Where-Object { [int64]$_.hits -gt 0 }).Count
+            [pscustomobject]@{ Name = $package.name; Covered = $covered; Total = $lines.Count }
+          }
+          $total = ($rows | Measure-Object Total -Sum).Sum
+          $covered = ($rows | Measure-Object Covered -Sum).Sum
+          $text = @('| Projet | Lignes couvertes | Lignes | Part |', '|---|---:|---:|---:|')
+          foreach ($r in $rows | Sort-Object Name) { $text += '| {0} | {1} | {2} | {3:P0} |' -f $r.Name, $r.Covered, $r.Total, ($r.Covered / [Math]::Max(1, $r.Total)) }
+          $text += '| **Total** | {0} | {1} | **{2:P0}** |' -f $covered, $total, ($covered / [Math]::Max(1, $total))
+          $text | Tee-Object -Append $env:GITHUB_STEP_SUMMARY
+
   # Résultat d'ensemble : vert seulement si la compilation et toutes les parties des tests le sont
   test:
     name: Résultat

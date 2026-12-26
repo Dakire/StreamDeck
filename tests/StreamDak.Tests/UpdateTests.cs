@@ -712,12 +712,12 @@ public sealed class UpdateDownloaderTests : IDisposable
         var github = new FakeGitHub();
         github.Respond = r => Serve(r, ref cut);
         var reports = new List<DownloadProgress>();
-        var path = await Downloader(github).DownloadAsync(Repo, Release(), InstallFlavor.SelfContained, _folder, new Progress<DownloadProgress>(reports.Add), default);
+        var path = await Downloader(github).DownloadAsync(Repo, Release(), InstallFlavor.SelfContained, _folder, new Progress<DownloadProgress>(p => { lock (reports) reports.Add(p); }), default);
         Assert.Equal(Path.Combine(_folder, SetupName), path);
         Assert.Equal(_payload, await File.ReadAllBytesAsync(path));
         Assert.False(File.Exists(path + ".part"));
-        await Task.Delay(100);                                                                                  // Progress<T> publie sur le pool de threads
-        Assert.Contains(reports, p => p.Received == _payload.Length && p.Fraction == 1);
+        await Eventually.True(() => { lock (reports) return reports.Exists(p => p.Received == _payload.Length); }, 5);   // Progress<T> publie sur le pool de threads
+        lock (reports) Assert.Contains(reports, p => p.Received == _payload.Length && p.Fraction == 1);
         Assert.All(github.Requests, r => Assert.Equal("StreamDak/1.0.0", r.Headers.UserAgent.ToString()));
     }
 

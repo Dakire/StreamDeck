@@ -32,4 +32,4 @@ Hors réunion, une commande répond « Aucune réunion Teams en cours » au lieu
 ## Limites
 
 Nouvelle version de Teams seulement. Si l'API n'est pas activée, ou si Teams est fermé, l'intégration réessaie avec une attente croissante.
-Sans API (Teams classique, ou refus d'association), les boutons « Applications cibles › Teams » envoient les raccourcis clavier.
+Sans API (Teams classique, ou refus d'association), les boutons « Raccourcis par logiciel › Teams » envoient les raccourcis clavier.

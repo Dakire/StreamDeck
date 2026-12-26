@@ -14,7 +14,11 @@ namespace StreamDak;
 /// <param name="Path">Fichier .dll chargé.</param>
 /// <param name="Sha256">Empreinte du fichier, écrite au journal : tout changement est visible.</param>
 /// <param name="Integrations">Types d'intégration (publics, non abstraits, constructeur sans paramètre).</param>
-public sealed record LoadedPlugin(string Name, string Path, string Sha256, IReadOnlyList<Type> Integrations);
+public sealed record LoadedPlugin(string Name, string Path, string Sha256, IReadOnlyList<Type> Integrations)
+{
+    /// <summary>Empreinte du dossier au moment du chargement, celle qui a été autorisée.</summary>
+    public string ContentHash { get; init; } = "";
+}
 
 /// <summary>
 /// Chargement des plugins posés par l'utilisateur dans <c>plugins\&lt;nom&gt;\&lt;nom&gt;.dll</c> du dossier de configuration. Un plugin est une
@@ -83,48 +87,65 @@ public static class PluginLoader
     }
 
     /// <summary>Charge tous les plugins du dossier. Un plugin illisible est ignoré et consigné : il ne bloque ni les autres ni le démarrage.</summary>
-    public static IReadOnlyList<LoadedPlugin> Load(string pluginsDir, PluginTrust? trust = null)
+    public static IReadOnlyList<LoadedPlugin> Load(string pluginsDir, PluginTrust? trust = null) => LoadAll(pluginsDir, trust).Loaded;
+
+    /// <summary>Comme <see cref="Load"/>, avec la raison de chaque refus (Paramètres › Plugins).</summary>
+    public static PluginLoadReport LoadAll(string pluginsDir, PluginTrust? trust = null)
     {
-        var loaded = new List<LoadedPlugin>();
-        if (trust != null) Directory.CreateDirectory(pluginsDir);   // la liste d'autorisation vit ici : un plugin posé plus tard ne doit pas être autorisé d'office
-        if (!Directory.Exists(pluginsDir)) return loaded;
-        var folders = Directory.EnumerateDirectories(pluginsDir).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
-        // Première utilisation de la liste : les plugins déjà posés étaient acceptés jusque-là, ils le restent (empreintes relevées avant tout chargement)
+        var report = new PluginLoadReport();
+        // Liste vide écrite d'avance : une version antérieure à l'ADR 0051 autorise d'office les plugins présents quand le fichier n'existe pas (retour arrière)
         if (trust is { FileExists: false, IsValid: true })
         {
-            var existing = folders.Where(f => File.Exists(Path.Combine(f, Path.GetFileName(f) + ".dll"))).Select(f => (Path.GetFileName(f), PluginTrust.FolderHash(f))).ToList();
-            try { trust.TrustAndSave(existing); Log.Info($"Plugins : liste d'autorisation créée ({existing.Count} plugin(s) déjà présent(s))"); }
+            try { trust.TrustAndSave([]); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Plugins : liste d'autorisation impossible à écrire ({ex.Message})"); }
         }
+        if (!Directory.Exists(pluginsDir)) return report;
+        var folders = Directory.EnumerateDirectories(pluginsDir).OrderBy(d => d, StringComparer.OrdinalIgnoreCase).ToList();
         foreach (var folder in folders)
         {
             var name = Path.GetFileName(folder);
             var dll = Path.Combine(folder, name + ".dll");
             if (!File.Exists(dll)) { Log.Warn($"Plugin « {name} » ignoré : {name}.dll est introuvable dans son dossier"); continue; }
+            var contentHash = "";
+            void Refuse(string reason)
+            {
+                Log.Warn($"Plugin « {name} » refusé : {reason}");
+                report.AddProblem(name, contentHash, reason);
+            }
             try
             {
                 // Contenu lu une seule fois : les octets vérifiés ci-dessous sont ceux qui sont chargés (LoadFromStream), jamais relus sur le disque
                 var snapshot = PluginSnapshot.Read(folder);
+                contentHash = snapshot.Hash;
                 if (trust != null && !trust.IsTrusted(name, snapshot))
                 {
                     // Vérifié avant le chargement : le code d'un plugin non autorisé ne s'exécute jamais
-                    Log.Warn($"Plugin « {name} » refusé : son empreinte n'est pas dans {PluginTrust.FileName}. Si tu fais confiance à ce code, ajoute \"{name}\": \"{snapshot.Hash}\" au fichier {FolderName}/{PluginTrust.FileName}.");
+                    Log.Warn($"Plugin « {name} » non chargé : pas autorisé pour ce contenu (empreinte {snapshot.Hash}). L'accord se donne dans Paramètres › Plugins.");
                     continue;
                 }
+                // Lu dans les métadonnées, avant le chargement : un message précis au lieu d'un type introuvable
+                if (!snapshot.Files.TryGetValue(Path.GetFullPath(dll), out var library)) throw new FileNotFoundException(Loc.F($"{name}.dll est introuvable dans son dossier"));
+                if (PluginApi.Incompatibility(library) is { } reason) { Refuse(reason); continue; }
                 var assembly = new PluginContext(dll, snapshot).LoadVerified(dll);
                 var types = FindIntegrations(assembly);
                 // Empreinte journalisée = empreinte vérifiée (celle du dossier) ; celle du fichier principal vient des mêmes octets
-                var hash = Convert.ToHexString(SHA256.HashData(snapshot.Files[Path.GetFullPath(dll)]));
-                if (types.Count == 0) { Log.Warn($"Plugin « {name} » ignoré : aucune intégration (classe IIntegration publique avec un constructeur sans paramètre)"); continue; }
+                var hash = Convert.ToHexString(SHA256.HashData(library));
+                if (types.Count == 0) { Refuse(Loc.T("aucune intégration trouvée : il faut une classe IIntegration publique avec un constructeur sans paramètre")); continue; }
                 Log.Info($"Plugin « {name} » chargé : {string.Join(", ", types.Select(t => t.Name))} (empreinte vérifiée {snapshot.Hash[..16]}…, {name}.dll SHA-256 {hash[..16]}…)");
-                loaded.Add(new LoadedPlugin(name, dll, hash, types));
+                report.Add(new LoadedPlugin(name, dll, hash, types) { ContentHash = snapshot.Hash });
             }
-            catch (Exception ex) when (ex is BadImageFormatException or FileLoadException or ReflectionTypeLoadException or IOException or InvalidOperationException or TypeLoadException or UnauthorizedAccessException)
+            catch (Exception ex) when (ex is ReflectionTypeLoadException or TypeLoadException or MissingMemberException)
             {
-                Log.Warn($"Plugin « {name} » ignoré : {ex.Message}");
+                // Le plugin attend un type ou un membre que cette version n'a pas (ou n'écrit pas un membre devenu obligatoire)
+                var detail = ex is ReflectionTypeLoadException { LoaderExceptions: [{ } first, ..] } ? first.Message : ex.Message;
+                Refuse(Loc.F($"incompatible avec cette version de StreamDak, à recompiler ({detail})"));
+            }
+            catch (Exception ex) when (ex is BadImageFormatException or FileLoadException or IOException or InvalidOperationException or UnauthorizedAccessException)
+            {
+                Refuse(ex.Message);
             }
         }
-        return loaded;
+        return report;
     }
 
     /// <summary>Les types d'intégration d'un assembly : publics, non abstraits, avec un constructeur public sans paramètre.</summary>

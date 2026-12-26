@@ -88,7 +88,7 @@ la sortie de Discord monte jusqu'à 200 % : au-delà de 100, le curseur affiche 
 
 ## Boutons « raccourci » (sans application Discord)
 
-Catalogue › Applications cibles › **Discord : micro (raccourci)** et **Discord : sourdine (raccourci)** envoient **Ctrl+Alt+Maj+M** et **Ctrl+Alt+Maj+D**.
+Catalogue › Raccourcis par logiciel › **Discord : micro (raccourci)** et **Discord : sourdine (raccourci)** envoient **Ctrl+Alt+Maj+M** et **Ctrl+Alt+Maj+D**.
 Déclare la même combinaison dans Discord › Paramètres › **Raccourcis clavier** › *Ajouter un raccourci* › action **Toggle Mute** (et **Toggle Deafen**).
 Un raccourci déclaré là est global : il agit même quand Discord est réduit.
 

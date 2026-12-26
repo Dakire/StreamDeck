@@ -37,6 +37,44 @@ public sealed record ProfileTemplate(string Id, string Name, string Description,
     }
 }
 
+/// <summary>
+/// Modèles de page de l'accueil (ADR 0054). Bureautique et multimédia marchent tout de suite, sans intégration à activer ; « streaming » reprend le modèle de profil.
+/// </summary>
+public static class PageTemplates
+{
+    /// <summary>Identifiant du modèle sans bouton.</summary>
+    public const string Blank = "blank";
+
+    static TemplateSlot S(string id, string? label = null, string? value = null) => new(id, null, label, value);
+
+    /// <summary>Tous les modèles, dans l'ordre d'affichage.</summary>
+    public static IReadOnlyList<ProfileTemplate> All => new[]
+    {
+        new ProfileTemplate("office", Loc.T("Bureautique"), Loc.T("Copier, coller, capture, recherche, calculatrice, minuteur… Prêt tout de suite."), "Briefcase24", 4, 3, new[]
+        {
+            S("key.copy"), S("key.paste"), S("key.cut"), S("key.undo"),
+            S("key.save"), S("sys.snip"), S("sys.search"), S("sys.explorer"),
+            S("app.notepad"), S("app.calc"), S("auto.timer"), S("sys.lock"),
+        }),
+        new ProfileTemplate("media", Loc.T("Multimédia"), Loc.T("Lecture, volume, micro, YouTube et Spotify. Prêt tout de suite."), "Play24", 4, 3, new[]
+        {
+            S("media.prev"), S("media.playpause"), S("media.next"), S("media.stop"),
+            S("audio.down"), S("audio.up"), S("audio.mute"), S("audio.mic"),
+            S("audio.level"), S("sys.sound"), S("web.url", "YouTube", "https://www.youtube.com"), S("web.url", "Spotify", "https://open.spotify.com"),
+        }),
+        ProfileTemplates.Find("streaming")! with { Description = Loc.T("Scènes, micro, direct et enregistrement. Active ensuite OBS dans Paramètres › Intégrations.") },
+        new ProfileTemplate(Blank, Loc.T("Page vide"), Loc.T("Aucun bouton : tu les ajoutes toi-même."), "Document24", 0, 0, Array.Empty<TemplateSlot>()),
+    };
+
+    /// <summary>Page du modèle, à son nom.</summary>
+    public static DeckPage Build(ProfileTemplate template)
+    {
+        var page = template.Build().Pages[0];
+        page.Name = template.Name;
+        return page;
+    }
+}
+
 /// <summary>Une case d'un modèle.</summary>
 /// <param name="CatalogId">Identifiant de l'entrée du catalogue, ou null pour une case vide.</param>
 /// <param name="Arg">Argument de la dernière action (nom de scène, de source…).</param>
@@ -65,7 +103,7 @@ public static class ProfileTemplates
             {
                 S("obs.scene", Loc.T("Jeu"), Loc.T("Jeu")), S("obs.scene", Loc.T("Discussion"), Loc.T("Discussion")), S("obs.scene", Loc.T("Pause"), Loc.T("Pause")), S("obs.mute", Loc.T("Micro"), Loc.T("Micro")),
                 S("obs.stream"), S("obs.record"), S("obs.virtualcam"), S("obs.replay"),
-                S("sys.playpause"), S("sys.previous"), S("sys.next"), S("audio.mute"),
+                S("media.playpause"), S("media.prev"), S("media.next"), S("audio.mute"),
             }),
         new ProfileTemplate("editing", Loc.T("Montage vidéo"), Loc.T("Outils de coupe de Premiere Pro et de DaVinci Resolve (raccourcis par défaut)."),
             "Cut24", 4, 3, new[]

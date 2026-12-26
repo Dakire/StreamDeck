@@ -146,7 +146,7 @@ public class LiftDragTests
 
     [Theory]
     [InlineData(10.0, 1600.0, -1)] [InlineData(72.0, 1600.0, -1)] [InlineData(800.0, 1600.0, 0)] [InlineData(1528.0, 1600.0, 1)] [InlineData(1599.0, 1600.0, 1)]
-    public void TheEdgeZoneIsSeventyTwoDipWide(double x, double width, int expected) => Assert.Equal(expected, MainWindow.EdgeSide(x, width));
+    public void TheEdgeZoneIsSeventyTwoDipWide(double x, double width, int expected) => Assert.Equal(expected, TouchGestures.EdgeSide(x, width));
 
     [Fact]
     public void ALiftedTileDroppedOnAFolderIsStoredInsideIt()

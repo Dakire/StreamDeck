@@ -221,6 +221,25 @@ public class GoogleTests
         Assert.Contains("ID client", ex.Message);
     }
 
+    [Theory]
+    [InlineData(403, """{"error":{"code":403,"message":"Google Docs API has not been used","status":"PERMISSION_DENIED","details":[{"reason":"SERVICE_DISABLED"}]}}""", "console Google Cloud")]
+    [InlineData(403, """{"error":{"code":403,"message":"The caller does not have permission"}}""", "n'a pas le droit de modifier")]
+    [InlineData(403, """{"error":{"code":403,"errors":[{"reason":"rateLimitExceeded"}]}}""", "limite le nombre de requêtes")]
+    [InlineData(400, """{"error":{"code":400,"message":"Unable to parse range: Z"}}""", "(Unable to parse range: Z)")]
+    [InlineData(401, "{}", "Se connecter à Google")]
+    [InlineData(503, "", "en panne ou en maintenance")]
+    public async Task EveryGoogleFailureSaysWhatToDo(int status, string body, string expected)
+    {
+        var google = new FakeGoogle();
+        using var server = new FakeHttpServer { Handler = google.Handle };
+        using var integration = NewGoogle();
+        await integration.ConnectAsync(For(server), CancellationToken.None);
+        server.Handler = r => r.Method == "PUT" ? (status, body) : google.Handle(r);
+        var ex = await Assert.ThrowsAsync<InvalidOperationException>(() => integration.ExecuteAsync("sheet-set", "B2=x", default));
+        Assert.Contains(expected, ex.Message);
+        Assert.DoesNotContain("{", ex.Message, StringComparison.Ordinal);   // jamais le JSON brut
+    }
+
     [Fact]
     public async Task ApiErrorsFromTheServiceAreReported()
     {

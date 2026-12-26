@@ -58,10 +58,14 @@
           <StackPanel Orientation="Horizontal" MinHeight="36">
             <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="20" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
             <TextBlock Text="{Binding Title}" FontWeight="SemiBold" Margin="10,0,0,0" VerticalAlignment="Center"/>
-            <TextBlock Text="{Binding CountText}" FontSize="{StaticResource FontSizeCaption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
+            <TextBlock Text="{Binding ShownCount}" FontSize="{StaticResource FontSizeCaption}" Margin="8,0,0,0" VerticalAlignment="Center" Foreground="{DynamicResource DeckDim}"/>
           </StackPanel>
         </Expander.Header>
-        <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
+        <StackPanel>
+          <ItemsControl ItemsSource="{Binding Items}" Focusable="False"/>
+          <!-- Intégrations non activées : une rubrique par intégration (marges rognées : le nom et le nombre tiennent sur 240 px) -->
+          <ItemsControl ItemsSource="{Binding Groups}" Focusable="False" Margin="-10,-8,-10,-8"/>
+        </StackPanel>
       </Expander>
     </DataTemplate>
   </UserControl.Resources>

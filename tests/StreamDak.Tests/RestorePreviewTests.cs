@@ -33,7 +33,7 @@ public class ConfigDiffTests
         Assert.Equal(new[] { "Stream" }, diff.AddedProfiles);
         Assert.Equal(new[] { "Jeux" }, diff.RemovedProfiles);
         Assert.Equal((2, 2, 1), (diff.ButtonsAdded, diff.ButtonsRemoved, diff.ButtonsChanged));
-        Assert.Contains("Profils : 2 → 2 (revient : Stream ; disparaît : Jeux)", diff.Text, StringComparison.Ordinal);
+        Assert.Contains("Profils : 2 → 2 (revient : Stream · disparaît : Jeux)", diff.Text, StringComparison.Ordinal);
         Assert.Contains("Boutons : 2 reviennent, 2 disparaissent, 1 change", diff.Text, StringComparison.Ordinal);
     }
 

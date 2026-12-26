@@ -7,8 +7,8 @@ composée de **trois projets**, dont les frontières sont vérifiées par les te
 |---|---|---|---|
 | `Core/` (`StreamDak.Core`) | `net10.0` | Modèle, document annulable, configuration, moteur d'actions, interfaces de plateforme, journal (façade) | Rien d'autre : ni WPF, ni Windows, ni les autres projets |
 | `Platform/Windows/` (`StreamDak.Platform.Windows`) | `net10.0-windows`, sans WPF | `SendInput`, fenêtres Win32, Core Audio (COM), registre. Seul `WindowsPlatform` (et `AutoStart`) est public | Core |
-| `Integrations/<Nom>/` (un projet par connecteur) | `net10.0` (`net10.0-windows10.0.19041.0` pour le système Windows) | Un logiciel ou service piloté : commandes, valeurs d'état, connexion | Core |
-| racine (`StreamDak`) | `net10.0-windows10.0.19041.0`, WPF | Fenêtres, ViewModels, services, composition (`AppHost`), API locale côté interface | Core, plateforme Windows et connecteurs |
+| `Integrations/<Nom>/` (un projet par connecteur) | `net10.0` (`net10.0-windows` pour le système Windows) | Un logiciel ou service piloté : commandes, valeurs d'état, connexion | Core |
+| racine (`StreamDak`) | `net10.0-windows`, WPF | Fenêtres, ViewModels, services, composition (`AppHost`), API locale côté interface | Core, plateforme Windows et connecteurs |
 
 ```mermaid
 flowchart TB
@@ -118,12 +118,15 @@ locale sont décrits dans `docs/plugins.md` et `docs/local-api.md` (ADR 0012).
 | Modifications | `Core/DeckDocument.cs` | Toute modification de contenu passe par lui (historique 100 niveaux, presse-papiers interne). |
 | Persistance et migrations | `Core/ConfigStore.cs`, `Core/ConfigNormalizer.cs` | Écriture atomique (fichier temporaire + `File.Replace`), 15 sauvegardes, migration v1 → v2, réparation sans perte. |
 | Moteur d'actions | `Core/Actions/ActionEngine.cs` | Séquence d'étapes, délai maximal par étape, annulation (`CancellationToken`, `CancelAll` à l'arrêt), résultat typé (`ActionResult`). |
+| Répétitions et conditions | `Core/Actions/StepMacros.cs` | `StepRepeat` (bornes, pause, types non répétables) et `StepConditions` (liste fermée, phrase, validation, évaluation), partagés par le moteur, la validation et l'interface (ADR 0049). |
+| Secrets de la configuration | `Core/ConfigSecrets.cs`, `Platform/Windows/DpapiSecretProtector.cs` | Valeurs des requêtes web chiffrées sur le disque, en clair en mémoire ; suspendu tant que `update.pending` existe (ADR 0050). |
 | Raccourcis globaux | `Core/Hotkeys/GlobalHotkeyRegistry` | Accorde les enregistrements du système (`IHotkeyService`) avec la configuration et garde la raison de chaque refus, affichée dans l'inspecteur. Le deck (`MainViewModel.Hotkeys.cs`) ne fait qu'exécuter le bouton pressé et annoncer les refus. |
 | Types d'action | `Core/Actions/Handlers/` | Une classe par type (`HotkeyAction`, `HttpAction`…) sur trois bases : synchrone, hors thread d'interface avec délai maximal, libre. L'identifiant est la clé stable de `config.json`. `ActionRegistry` refuse les doublons. |
 | Intégrations système | `Core/Actions/Platform.cs` → `Platform/Windows/` | `IKeyboardService`, `IAppLauncher`, `IWindowService`, `IAudioService`. Les ViewModels et le moteur n'appellent jamais Win32 : le compilateur l'interdit (types internes). |
 | Écrans | `Core/Displays.cs`, `Services/DisplayService.cs` | `DisplayResolver` (logique pure, testée) choisit l'écran ; `IDisplayService` fournit les écrans et signale les changements. Placement en pixels physiques dans `MainWindow.xaml.cs` (`SetWindowPos`). |
 | Rendu des touches | `ViewModels/TileFaceData.cs`, `Controls/TileFace` | Le modèle ne connaît pas le rendu ; la variante (standard, média, navigation, affichage, image) est déduite du contenu. Image en icône : zone bornée par `Core/IconLayout`, décodée à la taille d'affichage (`IconStore.LoadForDisplay`, ADR 0036). |
-| Gestes | `Core/SwipeGesture.cs`, `MainWindow.Touch.cs`, `ViewModels/MainViewModel.Swipe.cs` | Balayage des pages : reconnaissance pure (seuils regroupés), suivi du doigt par la fenêtre, navigation par la commande des onglets. `MainWindow.HandleTouch` rejoue un geste dans les tests. Retour visuel dès la pose du doigt : `Behaviors/TouchPress` (le deck pose l'état « appuyé », WPF ne voit pas le toucher). |
+| Repos du deck | `ViewModels/MainViewModel.Activity.cs`, `Services/SessionLock.cs` | Fenêtre réduite ou masquée, session verrouillée : minuteries, relevés et pages web s'arrêtent ; raccourcis, minuteurs lancés, badges et télécommande continuent (ADR 0052). |
+| Gestes | `Services/TouchGestures.cs`, `Core/SwipeGesture.cs`, `Services/TapRecognizer.cs`, `MainWindow.Touch.cs`, `MainWindow.TouchSurface.cs` | `TouchGestures` reconnaît appui, appui long, déplacement et balayage sans fenêtre ; la fenêtre lit les messages, cherche l'élément sous le doigt et réalise les effets (`ITouchSurface`, ADR 0052). `MainWindow.HandleTouch` rejoue un geste dans les tests. Retour visuel dès la pose du doigt : `Behaviors/TouchPress` (le deck pose l'état « appuyé », WPF ne voit pas le toucher). |
 | Thème | `Theme.cs`, `Themes/Tokens.xaml` | Palettes claire / sombre / AMOLED (contrastes des couleurs et des états testés), brushes `Deck*` publiées en `DynamicResource`, corps teinté des touches. Six tailles de police nommées (`FontSizeDisplay` … `FontSizeSmall`) : un test refuse toute autre taille en dur. |
 | Identifiants du format | `Core/ActionTypes.cs` | `ActionTypes`, `PageTargets`, `AudioCommands` : clés stables de `config.json`, figées par un test. |
 | Journal | `Core/Log.cs`, `Core/LogLevels.cs`, `Services/AppHost.cs` | Façade `Log` (Core) branchée sur Serilog ; `ILogger<T>` dans les services injectés. `streamdak.log` (1 Mo, 3 fichiers). Niveau réglable à chaud (`LoggingLevelSwitch`, clé `LogLevel`, variable prioritaire). Plantage : `Core/CrashReport.cs` (`crashes\`). |
@@ -256,7 +259,7 @@ dans la fenêtre par `DeckDialogViewModel` (plus de `PromptWindow`). Le choix de
 
 | Mécanisme | Où | Rôle |
 |---|---|---|
-| Chien de garde | `Services/UiWatchdog.cs` | Sonde le dispatcher dix fois par seconde (une par seconde deck masqué), consigne les pauses de 200 ms ou plus avec la tâche en cours et la priorité de la dernière opération |
+| Chien de garde | `Services/UiWatchdog.cs` | Sonde le dispatcher dix fois par seconde (arrêté deck au repos), consigne les pauses de 200 ms ou plus avec la tâche en cours et la priorité de la dernière opération |
 | Tâches longues | `Core/Diagnostics.cs` (`LongTask`, `UiPauses`) | Chronomètre les minuteries, `OnDocumentChanged`, `Rebuild` ; compteur lu par Paramètres › Diagnostic |
 | Écriture de la configuration | `Services/ConfigPersistence.cs` (ADR 0027) | Instantané sérialisé sur l'UI, écrivain unique hors UI |
 | Programme au premier plan | `Platform/Windows/ForegroundWatcher.cs` | `SetWinEventHook`, fusion des changements, nom résolu hors UI |

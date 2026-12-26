@@ -83,6 +83,31 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
     /// <inheritdoc/>
     protected override void Configure(HttpClient http, string token) { /* le jeton d'accès est ajouté requête par requête */ }
 
+    /// <inheritdoc/>
+    protected override string MissingToken => Loc.T("Clique « Se connecter à Google » dans Paramètres › Intégrations › Google Workspace");
+
+    /// <inheritdoc/>
+    protected override string Describe(HttpResponseMessage response, string body)
+    {
+        var detail = ErrorDetail(body);
+        switch (response.StatusCode)
+        {
+            case HttpStatusCode.Unauthorized:
+                return Loc.T("L'autorisation Google a expiré ou été révoquée : clique de nouveau sur « Se connecter à Google » (un projet resté en mode Test l'invalide au bout de 7 jours)");
+            case HttpStatusCode.Forbidden when body.Contains("rateLimitExceeded", StringComparison.OrdinalIgnoreCase) || body.Contains("quotaExceeded", StringComparison.OrdinalIgnoreCase):
+                return Loc.F($"{Name} limite le nombre de requêtes : réessaie dans un instant");
+            case HttpStatusCode.Forbidden when body.Contains("SERVICE_DISABLED", StringComparison.Ordinal) || body.Contains("accessNotConfigured", StringComparison.Ordinal):
+                return Loc.T("Cette API Google n'est pas activée : active Google Sheets, Docs et Calendar dans la console Google Cloud, puis attends quelques minutes");
+            case HttpStatusCode.Forbidden:
+                return Loc.T("Google refuse l'accès : le compte connecté n'a pas le droit de modifier ce fichier ou cet agenda");
+            case HttpStatusCode.NotFound:
+                return Loc.F($"{Name} a répondu 404 : vérifie l'identifiant de la feuille ou du document dans les réglages, et que ton compte y a accès");
+            case HttpStatusCode.BadRequest when detail.Length > 0:
+                return Loc.F($"Google refuse la demande ({detail}) : vérifie la plage, la cellule ou le texte");
+        }
+        return base.Describe(response, body);
+    }
+
     static string AuthUrl(IntegrationSettings s) => s.GetLocalOverride("apiurl", "").Length > 0 ? s.GetLocalOverride("apiurl", "").TrimEnd('/') + "/auth" : "https://accounts.google.com/o/oauth2/v2/auth";
     string TokenUrl() => _apiUrl.Length > 0 ? _apiUrl + "/token" : "https://oauth2.googleapis.com/token";
     string Sheets() => _apiUrl.Length > 0 ? _apiUrl + "/sheets" : "https://sheets.googleapis.com";
@@ -203,8 +228,8 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
         using var http = new HttpClient { Timeout = TokenTimeout };
         HttpResponseMessage response;
         try { response = await http.PostAsync(url, new FormUrlEncodedContent(form), cancellation); }
-        catch (HttpRequestException ex) { throw new InvalidOperationException(Loc.F($"Google est injoignable : {ex.Message}"), ex); }
-        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(Loc.T("Google ne répond pas (délai dépassé)")); }
+        catch (HttpRequestException ex) { throw new InvalidOperationException(Unreachable, ex); }
+        catch (TaskCanceledException) when (!cancellation.IsCancellationRequested) { throw new InvalidOperationException(NoAnswer); }
         using (response)
         {
             var text = await response.Content.ReadAsStringAsync(cancellation);
@@ -212,6 +237,7 @@ public sealed class GoogleIntegration : RestIntegrationBase, IPairableIntegratio
             try { json = JsonNode.Parse(text); } catch (System.Text.Json.JsonException) { /* corps non JSON */ }
             if (response.IsSuccessStatusCode && json != null) return json;
             var error = json?["error"]?.ToString();
+            if ((int)response.StatusCode >= 500 || response.StatusCode == HttpStatusCode.TooManyRequests) throw new InvalidOperationException(Describe(response, text));
             throw new InvalidOperationException(error switch
             {
                 "invalid_grant" => Loc.T("L'autorisation Google a expiré ou été révoquée : clique de nouveau sur « Se connecter à Google » (un projet resté en mode Test l'invalide au bout de 7 jours)"),

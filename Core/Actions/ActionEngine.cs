@@ -25,6 +25,8 @@ public sealed record ActionResult(ActionOutcome Outcome, string? Message = null,
 {
     /// <summary>true si toutes les étapes ont réussi.</summary>
     public bool Ok => Outcome == ActionOutcome.Success;
+    /// <summary>true si aucune étape ne s'est exécutée parce qu'aucune condition n'était remplie (ce n'est pas un échec).</summary>
+    public bool NothingRan { get; init; }
 }
 
 /// <summary>Navigation demandée par les actions « page » et « profil » : c'est le deck qui l'applique.</summary>
@@ -47,6 +49,10 @@ public sealed class ActionContext
     public Countdowns Countdowns { get; init; } = new();
     /// <summary>Attente annulable (remplaçable dans les tests pour ne pas attendre réellement).</summary>
     public Func<TimeSpan, CancellationToken, Task> Delay { get; init; } = Task.Delay;
+    /// <summary>Donnée d'une intégration connectée (« discord.mute »), ou null si elle est inconnue : condition d'une étape.</summary>
+    public Func<string, string?> ReadData { get; init; } = _ => null;
+    /// <summary>État d'une bascule par son identifiant (true : état B), ou null si elle n'existe pas : condition d'une étape.</summary>
+    public Func<string, bool?> ReadToggle { get; init; } = _ => null;
 }
 
 /// <summary>Ce qu'une étape connaît de son exécution : le bouton pressé, la navigation et les services.</summary>
@@ -64,8 +70,8 @@ public interface IActionHandler
 }
 
 /// <summary>
-/// Exécute les étapes d'un bouton dans l'ordre : chaque étape a un délai maximal, la première en échec arrête la séquence,
-/// et tout peut être annulé (fermeture de l'application). Ne dépend ni de WPF ni de Windows.
+/// Exécute les étapes d'un bouton dans l'ordre : chaque étape a un délai maximal, la première en échec arrête la séquence. Une étape dont la condition n'est
+/// pas remplie est sautée ; une étape répétée garde son délai maximal à chaque passage (ADR 0049). Tout peut être annulé (fermeture de l'application). Ne dépend ni de WPF ni de Windows.
 /// </summary>
 public sealed class ActionEngine : IDisposable
 {
@@ -102,24 +108,35 @@ public sealed class ActionEngine : IDisposable
         string? info = null;
         // Copie : l'éditeur peut modifier le bouton pendant une longue séquence
         var steps = button.Actions.ToList();
+        bool ran = false;
         for (int i = 0; i < steps.Count; i++)
         {
             var action = steps[i];
             if (!_registry.TryGet(action.Type, out var handler))
                 return new ActionResult(ActionOutcome.Failed, Loc.F($"Type d'action inconnu : « {action.Type} ». Ouvre le bouton et choisis une autre action."), i);
 
-            using var step = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
-            if (handler.Timeout is { } limit) step.CancelAfter(limit);
+            CancellationTokenSource? step = null;
             try
             {
                 run.Token.ThrowIfCancellationRequested();
-                info = await handler.ExecuteAsync(action, ctx, step.Token) ?? info;
+                if (action.Condition is { } condition && !StepConditions.IsMet(condition, ctx)) continue;
+                ran = true;
+                int times = StepRepeat.CountOf(action);
+                for (int pass = 0; pass < times; pass++)
+                {
+                    if (pass > 0) await Context.Delay(StepRepeat.DelayOf(action), run.Token);
+                    run.Token.ThrowIfCancellationRequested();
+                    step?.Dispose();
+                    step = CancellationTokenSource.CreateLinkedTokenSource(run.Token);
+                    if (handler.Timeout is { } limit) step.CancelAfter(limit);
+                    info = await handler.ExecuteAsync(action, ctx, step.Token) ?? info;
+                }
             }
             catch (OperationCanceledException) when (run.IsCancellationRequested)
             {
                 return new ActionResult(ActionOutcome.Cancelled, Loc.T("Exécution annulée"), i);
             }
-            catch (OperationCanceledException) when (step.IsCancellationRequested)
+            catch (OperationCanceledException) when (step is { IsCancellationRequested: true })
             {
                 return new ActionResult(ActionOutcome.TimedOut, Loc.F($"Délai dépassé ({handler.Timeout!.Value.TotalSeconds:0} s) : l'action n'a pas répondu. Réessaie, ou vérifie son adresse ou son programme."), i);
             }
@@ -127,7 +144,9 @@ public sealed class ActionEngine : IDisposable
             {
                 return new ActionResult(ActionOutcome.Failed, ex.Message, i);
             }
+            finally { step?.Dispose(); }
         }
+        if (!ran && steps.Count > 0) return new ActionResult(ActionOutcome.Success, Loc.T("Condition non remplie : rien n'a été fait")) { NothingRan = true };
         return new ActionResult(ActionOutcome.Success, info);
     }
 

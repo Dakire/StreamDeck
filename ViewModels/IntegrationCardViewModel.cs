@@ -106,7 +106,15 @@ public sealed partial class IntegrationCardViewModel : ObservableObject, IDispos
     [ObservableProperty] bool _canInstallButtons;
 
     /// <summary>true si StreamDak se connecte à cette intégration au démarrage et se reconnecte si besoin.</summary>
-    [ObservableProperty] bool _isEnabled;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowInstalled))] bool _isEnabled;
+    /// <summary>true si le logiciel qu'elle pilote est installé sur ce PC.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowInstalled))] bool _isInstalled;
+    /// <summary>true si « Détecté sur ce PC » est affiché : seulement tant qu'elle n'est pas activée, ensuite l'état de la connexion en dit plus.</summary>
+    public bool ShowInstalled => IsInstalled && !IsEnabled;
+    /// <summary>Titre du groupe, porté par sa première carte (« Activées », « Autres intégrations ») ; vide sinon.</summary>
+    [ObservableProperty] string _groupTitle = "";
+    /// <summary>true si la carte est dans le groupe des intégrations activées. Suit l'interrupteur au prochain affichage de la section : rien ne bouge sous le doigt.</summary>
+    internal bool InEnabledGroup { get; set; }
     /// <summary>État de la connexion, en toutes lettres (jamais la couleur seule).</summary>
     [ObservableProperty] string _statusText = "";
     /// <summary>Icône de l'état.</summary>

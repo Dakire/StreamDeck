@@ -14,6 +14,8 @@ public enum TileRunState
     Success,
     /// <summary>Échec : alerte, le message est dans la barre d'état.</summary>
     Error,
+    /// <summary>Macro arrêtée par un second appui : signe d'arrêt pendant un instant.</summary>
+    Stopped,
 }
 
 /// <summary>Case du deck qui a son propre menu (clic droit, appui long) : bouton, case vide ou emplacement « + ».</summary>
@@ -44,7 +46,9 @@ public abstract class PlacedTile : ObservableObject
 public sealed partial class DeckTileViewModel : PlacedTile, IEditableTile
 {
     [ObservableProperty] TileFaceData _face = TileFaceData.Empty;
-    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsSuccess), nameof(IsError))] TileRunState _runState;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsRunning), nameof(IsSuccess), nameof(IsError), nameof(IsStopped))] TileRunState _runState;
+    /// <summary>true quand un appui arrête la macro en cours : un carré « arrêt » s'affiche dans l'anneau.</summary>
+    [ObservableProperty] bool _canStop;
     [ObservableProperty] string _accessibleName = "";
     /// <summary>true pour la touche sélectionnée dans le mode édition du deck (liseré d'accent).</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(CanResize))] bool _isSelected;
@@ -83,6 +87,8 @@ public sealed partial class DeckTileViewModel : PlacedTile, IEditableTile
     public bool IsSuccess => RunState == TileRunState.Success;
     /// <summary>true juste après un échec.</summary>
     public bool IsError => RunState == TileRunState.Error;
+    /// <summary>true juste après l'arrêt d'une macro par un second appui.</summary>
+    public bool IsStopped => RunState == TileRunState.Stopped;
 
     /// <summary>
     /// true si la tuile peut représenter un autre bouton sans être recréée : au repos, ni soulevée, ni glissée, ni en cours d'exécution

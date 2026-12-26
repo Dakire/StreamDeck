@@ -55,6 +55,18 @@ public class ArchitectureTests
         Assert.Equal(new[] { "AutoStart", "DpapiSecretStore", "WindowsPlatform" }, exported);   // le reste (SendInput, COM, fenêtres) est interne
     }
 
+    /// <summary>
+    /// La projection WinRT de .NET pèse 55 Mo installée : seuls les types utilisés par WebView2 sont livrés (installer/TrimWindowsProjection.targets, ADR 0053).
+    /// Elle doit pourtant être là : sans elle, ouvrir une page web arrête l'application (tests WebTouch, WebFramePool).
+    /// </summary>
+    [Fact]
+    public void TheWindowsSdkProjectionIsShippedReducedToWhatWebPagesNeed()
+    {
+        var projection = new FileInfo(Path.Combine(AppContext.BaseDirectory, "Microsoft.Windows.SDK.NET.dll"));
+        Assert.True(projection.Exists, "projection absente : les pages web ne s'ouvriraient plus");
+        Assert.True(projection.Length < 1_000_000, $"projection entière ({projection.Length / 1_000_000} Mo) : la réduction n'a pas eu lieu");
+    }
+
     [Fact]
     public void TheApplicationCallsWin32OnlyFromTheDeckWindow()
     {

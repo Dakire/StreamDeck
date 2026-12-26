@@ -188,7 +188,7 @@ public class WebInputModeFrameTests
         var vm = new WebWidgetViewModel { Button = new DeckButton { Widget = WidgetTypes.Web }, Source = uri, InputMode = WebInputModes.Passive };
         int typingRequests = 0;
         vm.TypingRequested = on => { typingRequests++; vm.IsTyping = on; };
-        var window = _host.Run(() => new Window { Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
+        var window = _host.Run(() => new Window { Left = WpfHost.OwnOffScreenLeft, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
         try
         {
             var view = _host.Run(() => { var v = new WebWidgetView { DataContext = vm }; window.Content = v; window.Show(); return v; });
@@ -205,18 +205,24 @@ public class WebInputModeFrameTests
                 return new POINT { X = (int)p.X, Y = (int)p.Y };
             });
 
+            void UnderThePointIsTheDeck()
+            {
+                var under = WindowFromPoint(center);
+                Assert.True(deck == under, $"point {center.X},{center.Y} : {WpfHost.DescribeWindow(under)} au lieu de {WpfHost.DescribeWindow(deck)}");
+            }
+
             Assert.False(_host.Run(() => web.IsEnabled));                   // le cadre ne reçoit plus rien…
-            Assert.Equal(deck, WindowFromPoint(center));                    // …le pointeur au-dessus de la page appartient au deck
+            UnderThePointIsTheDeck();                    // …le pointeur au-dessus de la page appartient au deck
             await Task.Delay(1500);
             Assert.Equal(0, typingRequests);                                // le champ « autofocus » de la page ne vole pas le clavier
 
             _host.Run(() => vm.InteractCommand.Execute(null));
             Assert.True(_host.Run(() => web.IsEnabled));
-            Assert.Equal(deck, WindowFromPoint(center));                    // en interaction aussi : le deck reçoit le doigt et le transmet à la page
+            UnderThePointIsTheDeck();                    // en interaction aussi : le deck reçoit le doigt et le transmet à la page
 
             _host.Run(() => vm.EndInteraction());
             Assert.False(_host.Run(() => web.IsEnabled));
-            Assert.Equal(deck, WindowFromPoint(center));
+            UnderThePointIsTheDeck();
         }
         finally { _host.Run(() => window.Close()); }
     }

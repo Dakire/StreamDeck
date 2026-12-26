@@ -59,6 +59,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
     public MainWindow(IServiceProvider services)
     {
         _displays = services.GetRequiredService<DisplayService>();
+        _touch = new TouchGestures(this);
         _vm = ActivatorUtilities.CreateInstance<MainViewModel>(services, this);   // la fenêtre est le « shell » du ViewModel
         DataContext = _vm;
         InitializeComponent();
@@ -69,7 +70,8 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         // Écran branché ou débranché : le deck suit (ou revient sur l'écran principal si le sien disparaît)
         _displays.Changed += () => { PlaceOnScreen(displayChanged: true); _vm.OfferScreenChoice(_displays.All()); };
         // Premier lancement à plusieurs écrans, ou écran enregistré absent : le deck demande où s'afficher (AUDIT-3 4.3)
-        ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => _vm.OfferScreenChoice(_displays.All()));
+        // Tout premier lancement : l'accueil pose lui-même la question de l'écran (ADR 0054). Après le premier rendu, donc après UpdateService.ConfirmStarted
+        ContentRendered += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.ApplicationIdle, () => { if (!_vm.OfferWelcome(_displays.All)) _vm.OfferScreenChoice(_displays.All()); });
         _vm.Navigated += AnimateGridIn;
         _vm.Navigated += _ => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
         _vm.Tabs.CollectionChanged += (_, _) => Dispatcher.BeginInvoke(DispatcherPriority.Loaded, BringActiveTabIntoView);
@@ -80,7 +82,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
             {
                 case nameof(MainViewModel.IsDragging) when _vm.IsDragging: AnimateGhostIn(); break;
                 case nameof(MainViewModel.MenuOpen) when _vm.MenuOpen: AnimateMenuIn(); break;
-                case nameof(MainViewModel.HasDialog) when _vm.HasDialog: AnimateDialogIn(); break;
+                case nameof(MainViewModel.HasDialog) when _vm.Dialog is { IsContinued: false }: AnimateDialogIn(); break;
                 case nameof(MainViewModel.ShowTrash) when _vm.ShowTrash: AnimateTrashIn(); break;
             }
         };
@@ -90,10 +92,14 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
         StateChanged += (_, _) => { _vm.NotifyWindowState(); _vm.SetActive(IsVisible && WindowState != WindowState.Minimized); BringInFront(); };
         ContentRendered += (_, _) => BringInFront();   // affiché sans activation : il s'ouvrirait derrière la fenêtre active
         IsVisibleChanged += (_, _) => _vm.SetActive(IsVisible && WindowState != WindowState.Minimized);
+        var session = services.GetRequiredService<SessionLock>();
+        void SessionChanged() => _vm.SetSessionLocked(session.IsLocked);
+        session.Changed += SessionChanged;
         _vm.PropertyChanged += (_, e) => { if (e.PropertyName == nameof(MainViewModel.Dialog)) OnDialogChanged(); };
         _vm.Announced += Announce;
         Closed += (_, _) =>
         {
+            session.Changed -= SessionChanged;
             _vm.StopWidgets();
             _vm.Dispose();
             if (_isEditing) { _isEditing = false; _editing = false; }
@@ -101,6 +107,9 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
             Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, Controls.WebFramePool.Clear);
         };   // une fenêtre fermée en pleine édition ne laisse pas le toucher détourné
     }
+
+    /// <summary>Revoit l'accueil (paramètres).</summary>
+    internal void ShowWelcome() => _vm.ShowWelcome(_displays.All);
 
     /// <summary>
     /// Annonce un état aux lecteurs d'écran par une notification UI Automation de la fenêtre (le <c>LiveSetting</c> d'un Border sans peer n'est jamais lu).
@@ -123,15 +132,17 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
     {
         bool open = _vm.Dialog != null;
         DragBar.IsEnabled = MainArea.IsEnabled = Dock.IsEnabled = !open;
-        if (_vm.Dialog is { } box) Announce($"{box.Title}. {box.Message}", urgent: true);
+        if (_vm.Dialog is { } box) Announce($"{(box.IsStep ? box.Progress + ". " : "")}{box.Title}. {box.Message}", urgent: true);
         FocusDialog();
     }
 
-    /// <summary>Boîte de dialogue ouverte : le champ de saisie (texte sélectionné) ou le bouton de validation reçoit le focus.</summary>
+    /// <summary>Boîte de dialogue ouverte : le champ de saisie (texte sélectionné), le choix retenu (ou le premier) ou le bouton de validation reçoit le focus.</summary>
     void FocusDialog() => Dispatcher.BeginInvoke(System.Windows.Threading.DispatcherPriority.Background, () =>
     {
         if (_vm.Dialog is not { } box) return;
         if (box.ShowInput) { DialogInput.Focus(); DialogInput.SelectAll(); }
+        else if (box.Choices.Count > 0) (DialogChoices.ItemContainerGenerator.ContainerFromItem(box.Choices.FirstOrDefault(c => c.IsSelected) ?? box.Choices[0]) as UIElement)
+            ?.MoveFocus(new System.Windows.Input.TraversalRequest(System.Windows.Input.FocusNavigationDirection.First));
         else DialogOk.Focus();
     });
 

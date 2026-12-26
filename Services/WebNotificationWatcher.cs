@@ -173,6 +173,8 @@ public sealed class WebNotificationWatcher : INotificationWatcher, IDisposable
     async Task OpenStaggeredAsync(Session session, TimeSpan delay)
     {
         if (delay > TimeSpan.Zero) await Task.Delay(delay);
+        // Après le premier affichage du deck : ouvrir le navigateur occupe le thread d'interface et retardait l'écran d'environ 200 ms au démarrage (ADR 0052)
+        await _ui.InvokeAsync(static () => { }, DispatcherPriority.ApplicationIdle);
         if (session.Closed) return;
         await OpenAsync(session);
     }

@@ -1,0 +1,33 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.PluginsSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:StreamDak.ViewModels"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel DataContext="{Binding Plugins}">
+    <TextBlock Text="{l:Tr 'Plugins'}" Style="{StaticResource SectionTitle}"/>
+    <TextBlock Style="{StaticResource SectionIntro}" Text="{l:Tr 'Un plugin ajoute une intégration. Son code s\'exécute avec tes droits : rien n\'est chargé avant ton accord, et un plugin modifié doit être autorisé de nouveau.'}"/>
+    <controls:SettingRow Symbol="FolderOpen24" Title="{l:Tr 'Dossier des plugins'}" Description="{l:Tr 'Un dossier par plugin, du même nom que sa bibliothèque. StreamDak n\'en télécharge jamais.'}">
+      <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir le dossier des plugins'}"/>
+    </controls:SettingRow>
+    <TextBlock Text="{Binding ErrorText}" Visibility="{Binding ErrorText.Length, Converter={StaticResource CountVis}}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,6,0,4" AutomationProperties.LiveSetting="Assertive"/>
+    <TextBlock Text="{l:Tr 'Plugins trouvés'}" Style="{StaticResource GroupTitle}"/>
+    <TextBlock Text="{Binding EmptyText}" Style="{StaticResource SettingsHint}" Visibility="{Binding EmptyText.Length, Converter={StaticResource CountVis}}"/>
+    <ItemsControl ItemsSource="{Binding Items}" Focusable="False" AutomationProperties.Name="{l:Tr 'Plugins trouvés'}">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:PluginItemViewModel}">
+          <!-- Titre : nom du dossier, celui qui est autorisé. Ce que le plugin déclare vient après, présenté comme tel -->
+          <controls:SettingRow Symbol="{Binding Symbol}" Title="{Binding Name}" Description="{Binding Detail}">
+            <!-- Dans un cadre : SettingRow donnerait à un bouton posé directement le titre de la ligne, sans l'action -->
+            <Border>
+              <ui:Button Content="{Binding ActionText}" Command="{Binding ActionCommand}" Style="{StaticResource RowButton}" Visibility="{Binding HasAction, Converter={StaticResource BoolVis}}"
+                         AutomationProperties.Name="{Binding ActionName}"/>
+            </Border>
+          </controls:SettingRow>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+  </StackPanel>
+</local:SettingsSectionView>

@@ -19,8 +19,6 @@ internal sealed class UiWatchdog : IDisposable
     public static readonly TimeSpan Threshold = TimeSpan.FromMilliseconds(200);
     /// <summary>Période de vérification, deck visible.</summary>
     public static readonly TimeSpan ActiveInterval = TimeSpan.FromMilliseconds(100);
-    /// <summary>Période de vérification, deck masqué ou mode économie : une pause n'a plus d'importance pour personne.</summary>
-    public static readonly TimeSpan IdleInterval = TimeSpan.FromSeconds(1);
     // Une durée plus longue n'est pas une pause mais une mise en veille de la machine
     static readonly TimeSpan SleepGap = TimeSpan.FromSeconds(60);
 
@@ -51,9 +49,12 @@ internal sealed class UiWatchdog : IDisposable
         }
     }
 
-    /// <summary>Le deck est visible (période courte) ou masqué (période longue).</summary>
-    public void SetBackground(bool background) =>
-        _timer?.Change(background ? IdleInterval : ActiveInterval, background ? IdleInterval : ActiveInterval);
+    /// <summary>Le deck est regardé (vérifications régulières) ou au repos (aucune) : c'était le dernier réveil périodique d'un deck masqué.</summary>
+    public void SetBackground(bool background)
+    {
+        var period = background ? Timeout.InfiniteTimeSpan : ActiveInterval;
+        _timer?.Change(period, period);
+    }
 
     /// <summary>Une vérification : consigne un blocage en cours, puis poste une demande de réponse si aucune n'est en attente.</summary>
     internal void Check()

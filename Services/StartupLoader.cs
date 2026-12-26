@@ -20,7 +20,7 @@ public static class StartupLoader
             string? message = null;
             if (result.Migrated) message = Loc.T("Configuration mise à jour vers les profils. Copie de l'ancien fichier : config.v1.backup.json");
             else if (result.Warnings.Count > 0) message = result.Warnings[0];
-            return new StartupResult(result.Config, message, result.Created);
+            return new StartupResult(result.Config, message, result.Created, Welcome: result.Created && !ConfigStore.WasUsedBefore());
         }
         catch (Exception ex)
         {

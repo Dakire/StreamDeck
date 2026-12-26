@@ -11,6 +11,7 @@ ce qui évite toute dépendance à un secret partagé et à une procédure d'app
 3. Dans StreamDak : **Paramètres › Intégrations › Twitch**, renseigne l'identifiant client et le jeton, puis **Tester la connexion**.
 
 Le jeton est chiffré (DPAPI) ; il n'est ni dans `config.json` ni dans le journal. Il expire : en cas de refus (« Twitch refuse le jeton »), génère-en un nouveau.
+Les échecs disent quoi faire : droit manquant (nommé), chaîne hors direct, limite de requêtes (attente en secondes), panne.
 
 ## Actions
 

@@ -217,7 +217,8 @@ public static class ProfilePackage
                 {
                     if (++buttons > MaxButtons) throw new InvalidDataException(Loc.F($"Trop de boutons (maximum {MaxButtons})"));
                     Check(b.Label, Loc.T("libellé")); Check(b.Icon, Loc.T("icône"));
-                    foreach (var a in b.Actions)
+                    Check(b.States?.Alternate?.Label ?? "", Loc.T("libellé")); Check(b.States?.Alternate?.Icon ?? "", Loc.T("icône"));
+                    foreach (var a in DeckDocument.ActionsOf(b))
                     {
                         if (!ActionValidator.KnownTypes.Contains(a.Type.ToLowerInvariant()))
                             throw new InvalidDataException(Loc.F($"Action de type inconnu : « {Truncate(a.Type)} » (bouton « {Truncate(b.Label)} »)"));

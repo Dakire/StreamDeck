@@ -123,6 +123,12 @@ public static class AppHost
         Log.Sink = new SerilogSink(serilog);
         long tLog = clock.ElapsedMilliseconds;
 
+        // Secrets de config.json (ADR 0050), avant la première lecture. Rien de nouveau n'est chiffré tant que le premier démarrage d'une mise à jour n'est pas
+        // confirmé : la version précédente, si le script la remet en place (ADR 0038), retrouve son fichier intact.
+        ConfigSecrets.Protector = WindowsPlatform.CreateSecretProtector();
+        var pending = Path.Combine(UpdateWorkDirectory(), UpdateApplier.PendingMarker);
+        ConfigSecrets.MayEncrypt = () => !File.Exists(pending);
+
         var services = new ServiceCollection();
         services.AddLogging(b => Microsoft.Extensions.Logging.LoggingBuilderExtensions.SetMinimumLevel(b, Microsoft.Extensions.Logging.LogLevel.Trace).AddSerilog(serilog, dispose: true));   // Serilog décide (LogLevelSwitch)
 
@@ -143,11 +149,19 @@ public static class AppHost
         // Un gestionnaire par type d'action ; les intégrations en ajoutent d'autres de la même façon
         foreach (var handler in BuiltInActions.All) services.AddSingleton(handler);
         services.AddSingleton(sp => new ActionRegistry(sp.GetServices<IActionHandler>()));
-        services.AddSingleton(sp => new ActionEngine(new ActionContext
+        services.AddSingleton(sp =>
         {
-            Platform = sp.GetRequiredService<PlatformServices>(),
-            Http = sp.GetRequiredService<HttpClient>(),
-        }, sp.GetRequiredService<ActionRegistry>()));
+            // Conditions des étapes (ADR 0049) : données d'intégration et bascules, lues au moment de l'appui
+            var (doc, toggles) = (sp.GetRequiredService<DeckDocument>(), sp.GetRequiredService<ToggleStateStore>());
+            string? Data(string key) => sp.GetRequiredService<IntegrationManager>().GetValue(key);
+            return new ActionEngine(new ActionContext
+            {
+                Platform = sp.GetRequiredService<PlatformServices>(),
+                Http = sp.GetRequiredService<HttpClient>(),
+                ReadData = Data,
+                ReadToggle = id => StepConditions.ToggleState(doc.Config, id, Data, toggles),
+            }, sp.GetRequiredService<ActionRegistry>());
+        });
 
         // Intégrations : chaque connecteur est un IIntegration du conteneur et fournit son type d'action
         services.AddSingleton<ISecretStore>(_ => new DpapiSecretStore(ConfigStore.Dir));
@@ -170,6 +184,7 @@ public static class AppHost
 
         services.AddSingleton<IDisplayService, WindowsDisplayService>();
         services.AddSingleton<DisplayService>();
+        services.AddSingleton<SessionLock>();   // session verrouillée : le deck se met au repos comme masqué
         services.AddSingleton<ConfigPersistence>();
         services.AddSingleton<AppearanceService>();
         services.AddSingleton<TaskbarBadgeService>();   // pastille de la barre des tâches (total de non lus), attachée par MainWindow
@@ -202,6 +217,7 @@ public static class AppHost
         services.AddSingleton(sp => new StreamDak.Remote.RemoteAccess(sp.GetRequiredService<ISecretStore>()));
         services.AddSingleton<RemoteDeck>();
         services.AddSingleton<RemoteService>();
+        services.AddSingleton<IPcInspector>(_ => options.Simulate ? new SimulatedPcInspector() : WindowsPlatform.CreatePcInspector());   // paramètres : logiciels présents, pare-feu
 
         long tRegistered = clock.ElapsedMilliseconds;
         var sp = services.BuildServiceProvider();
@@ -255,14 +271,26 @@ public static class AppHost
     /// <summary>Ajoute les intégrations des plugins posés dans le dossier <c>plugins</c> (code de confiance, voir <see cref="PluginLoader"/>).</summary>
     static void AddPlugins(IServiceCollection services, HashSet<string> takenIds)
     {
-        foreach (var plugin in PluginLoader.Load(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName), PluginTrust.Open(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName))))
+        var report = PluginLoader.LoadAll(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName), PluginTrust.Open(Path.Combine(ConfigStore.Dir, PluginLoader.FolderName)));
+        services.AddSingleton(report);   // affiché dans Paramètres › Plugins
+        foreach (var plugin in report.Loaded)
         {
             foreach (var type in plugin.Integrations)
             {
                 string id;
                 try { id = IdOf(type); }
-                catch (Exception ex) { Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, construction impossible ({ex.Message})"); continue; }
-                if (!takenIds.Add(id)) { Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, l'identifiant « {id} » est déjà pris"); continue; }
+                catch (Exception ex)
+                {
+                    Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, construction impossible ({ex.Message})");
+                    report.AddProblem(plugin.Name, plugin.ContentHash, Loc.F($"{type.Name} ne démarre pas ({ex.Message})"));
+                    continue;
+                }
+                if (!takenIds.Add(id))
+                {
+                    Log.Warn($"Plugin « {plugin.Name} » : {type.Name} ignoré, l'identifiant « {id} » est déjà pris");
+                    report.AddProblem(plugin.Name, plugin.ContentHash, Loc.F($"l'identifiant « {id} » est déjà pris"));
+                    continue;
+                }
                 services.AddSingleton(type);
                 services.AddSingleton<IIntegration>(sp => (IIntegration)sp.GetRequiredService(type));
                 services.AddSingleton<IActionHandler>(sp => new IntegrationAction((IIntegration)sp.GetRequiredService(type)));
@@ -270,14 +298,18 @@ public static class AppHost
         }
     }
 
+    /// <summary>
+    /// Dossier de travail des mises à jour. Hors installation, avec un dossier de configuration imposé (essais, tests), il reste dans ce dossier et ne touche pas au vrai profil local.
+    /// </summary>
+    static string UpdateWorkDirectory() => Environment.GetEnvironmentVariable("STREAMDAK_DATA_DIR") is { Length: > 0 }
+        ? Path.Combine(ConfigStore.Dir, "updates")
+        : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StreamDak", "updates");
+
     /// <summary>Service de mises à jour : API GitHub (redirections HTTPS permises), téléchargement sans redirection automatique (chacune est contrôlée), signature Authenticode de Windows.</summary>
     static UpdateService CreateUpdateService(AppOptions options)
     {
         var current = UpdateEnvironment.CurrentVersion();
-        // Hors installation, avec un dossier de configuration imposé (essais, tests) : le dossier de travail reste dans ce dossier et ne touche pas au vrai profil local
-        var work = Environment.GetEnvironmentVariable("STREAMDAK_DATA_DIR") is { Length: > 0 }
-            ? Path.Combine(ConfigStore.Dir, "updates")
-            : Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "StreamDak", "updates");
+        var work = UpdateWorkDirectory();
         var environment = new UpdateEnvironment(ConfigStore.Dir, AppContext.BaseDirectory, work, current, Environment.ProcessPath ?? "", Environment.ProcessId);
         var api = new HttpClient(new SocketsHttpHandler { AllowAutoRedirect = true, MaxAutomaticRedirections = 3 }) { Timeout = Timeout.InfiniteTimeSpan };
         // Bornes du téléchargement : connexion 15 s, silence du serveur (UpdateDownloader.StallTimeout) ; pas de durée totale, une ligne lente va au bout

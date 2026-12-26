@@ -185,12 +185,12 @@ public static class ActionCatalog
         // --- Raccourcis clavier ---
         C("key.hotkey", Keyboard, Loc.T("Raccourci clavier"), Loc.T("Envoie une combinaison de touches."), "Keyboard24", "#334155", new[] { A(ActionTypes.Hotkey, "") }),
         C("key.text", Keyboard, Loc.T("Saisie de texte"), Loc.T("Tape un texte dans l'application active."), "TextT24", "#334155", new[] { A(ActionTypes.Text, "") }),
-        C("key.copy", Keyboard, Loc.T("Copier"), "Ctrl+C.", "Copy24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+c") }),
-        C("key.paste", Keyboard, Loc.T("Coller"), "Ctrl+V.", "ClipboardPaste24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+v") }),
-        C("key.cut", Keyboard, Loc.T("Couper"), "Ctrl+X.", "Cut24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+x") }),
-        C("key.undo", Keyboard, Loc.T("Annuler"), "Ctrl+Z.", "ArrowUndo24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+z") }),
-        C("key.redo", Keyboard, Loc.T("Rétablir"), "Ctrl+Y.", "ArrowRedo24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+y") }),
-        C("key.save", Keyboard, Loc.T("Enregistrer"), "Ctrl+S.", "Save24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+s") }),
+        C("key.copy", Keyboard, Loc.T("Copier"), HotkeyConflicts.Display("ctrl+c") + ".", "Copy24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+c") }),
+        C("key.paste", Keyboard, Loc.T("Coller"), HotkeyConflicts.Display("ctrl+v") + ".", "ClipboardPaste24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+v") }),
+        C("key.cut", Keyboard, Loc.T("Couper"), HotkeyConflicts.Display("ctrl+x") + ".", "Cut24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+x") }),
+        C("key.undo", Keyboard, Loc.T("Annuler"), HotkeyConflicts.Display("ctrl+z") + ".", "ArrowUndo24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+z") }),
+        C("key.redo", Keyboard, Loc.T("Rétablir"), HotkeyConflicts.Display("ctrl+y") + ".", "ArrowRedo24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+y") }),
+        C("key.save", Keyboard, Loc.T("Enregistrer"), HotkeyConflicts.Display("ctrl+s") + ".", "Save24", "#334155", new[] { A(ActionTypes.Hotkey, "ctrl+s") }),
 
         // --- Sites web ---
         C("web.url", Web, Loc.T("Ouvrir un site web"), Loc.T("Ouvre l'adresse de ton choix dans le navigateur par défaut."), "Link24", "#2563EB", new[] { A(ActionTypes.Url, "https://") }),

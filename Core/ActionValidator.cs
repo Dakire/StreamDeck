@@ -122,6 +122,7 @@ public static class ActionValidator
                 if (string.IsNullOrWhiteSpace(value)) Err(Loc.T("Indique le programme ou le titre de la fenêtre"));
                 break;
             case ActionTypes.Http:
+                if (ConfigSecrets.IsLocked(a)) { Err(ConfigSecrets.LockedMessage); break; }
                 if (ExportRedactor.HasMarker(a)) Err(Loc.T("Adresse ou jeton masqué à l'export : ressaisis-le (A_RESSAISIR)"));
                 else if (string.IsNullOrWhiteSpace(value) || value.Trim() is "https://" or "http://") Err(Loc.T("Indique l'adresse à appeler"));
                 else if (!Uri.TryCreate(value.Trim(), UriKind.Absolute, out var target) || target.Scheme is not ("http" or "https"))
@@ -156,6 +157,10 @@ public static class ActionValidator
                 else Err(Loc.F($"Type d'action inconnu : « {a.Type} »"));
                 break;
         }
+        if (a.Repeat is < 0 or > StepRepeat.Max) Warn(Loc.F($"Répétitions : entre 1 et {StepRepeat.Max}"));
+        if (a.Repeat > 1 && !StepRepeat.IsAllowed(type)) Warn(Loc.T("Cette action ne se répète pas : elle est exécutée une seule fois"));
+        if (a.RepeatDelay is < 0 or > StepRepeat.MaxDelayMs) Warn(Loc.F($"Pause entre deux répétitions : au plus {StepRepeat.MaxDelayMs} ms"));
+        if (a.Condition is { } condition && StepConditions.Problem(condition, cfg) is { } problem) Err(problem);
         return issues;
     }
 
@@ -173,7 +178,9 @@ public static class ActionValidator
         }
         // Une horloge ({time}, {date}) n'a pas besoin d'action : elle sert d'affichage
         if (b.Actions.Count == 0 && !LabelTemplate.IsDynamic(b.Label)) issues.Add(new Issue(Severity.Warning, Loc.T("Ce bouton n'a aucune action")));
-        foreach (var a in b.Actions) issues.AddRange(Validate(a, cfg, profile));
+        foreach (var a in DeckDocument.ActionsOf(b)) issues.AddRange(Validate(a, cfg, profile));
+        if (b.States == null && b.Actions.Any(a => a.Condition is { } c && string.IsNullOrWhiteSpace(c.Value) && StepConditions.Find(c.Type)?.Type == ConditionTypes.Toggle))
+            issues.Add(new Issue(Severity.Error, Loc.T("Condition : cette touche n'est pas une bascule, choisis-en une autre")));
         foreach (var w in HotkeyConflicts.Warnings(b, cfg)) issues.Add(new Issue(Severity.Warning, w));
         if (!string.IsNullOrEmpty(b.ImagePath) && IconNames.Resolve(b.ImagePath) is { } path && !PathProbe.Exists(path))
             issues.Add(new Issue(Severity.Warning, Loc.T("L'image du bouton est introuvable")));

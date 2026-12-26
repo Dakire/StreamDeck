@@ -11,8 +11,31 @@ L'exemple complet est dans [`samples/HelloPlugin`](../samples/HelloPlugin).
    `ConnectCoreAsync`, `DisconnectCoreAsync`, `ExecuteAsync`.
 3. Compiler, puis copier `NomDuPlugin.dll` (et son `.deps.json`) dans `%APPDATA%\StreamDak\plugins\NomDuPlugin\` : **le dossier et la
    bibliothèque portent le même nom**.
-4. Relancer StreamDak. **Un plugin ajouté après le premier démarrage est refusé** tant que l'empreinte SHA-256 de ses bibliothèques n'est pas dans `plugins\trusted.json` (nom du dossier → empreinte) : le journal (`streamdak.log`) affiche l'empreinte à y copier (ADR 0028). Sinon il indique « Plugin … chargé » ou la raison du refus.
-5. Activer l'intégration dans **Paramètres › Intégrations**. Ses commandes apparaissent dans le catalogue.
+4. Ouvrir **Paramètres › Plugins** : le plugin y figure avec son état et son empreinte SHA-256. **Autoriser…**, relire la confirmation, accepter.
+   Rien n'est autorisé d'office, même un plugin déjà présent (ADR 0051).
+5. Relancer StreamDak : les plugins ne sont chargés qu'au démarrage. La même page dit ensuite « Autorisé et chargé » ou la raison du refus (aussi dans `streamdak.log`).
+6. Activer l'intégration dans **Paramètres › Intégrations**. Ses commandes apparaissent dans le catalogue.
+
+## Se présenter : `plugin.json` (facultatif)
+
+Dans le dossier du plugin, à côté de la bibliothèque :
+
+```json
+{ "name": "Ma lampe", "author": "Moi", "version": "1.2.0", "description": "Allume la lampe du bureau." }
+```
+
+Quatre textes, tous facultatifs, fichier de 64 Ko au plus. StreamDak les lit comme une simple donnée avant l'accord et les montre comme
+**déclarés par le plugin, non vérifiés**. Ils ne donnent aucun droit et n'entrent pas dans l'empreinte. Un fichier absent ou illisible n'empêche rien.
+
+## Versions compatibles
+
+StreamDak lit dans la bibliothèque, sans l'exécuter, la version de `StreamDak.Core` avec laquelle elle a été compilée :
+
+- plus récente que le StreamDak installé : refusé, « mets StreamDak à jour » ;
+- plus ancienne que la 2.0.0 (`PluginApi.Oldest`) : refusé, « il doit être recompilé » ;
+- entre les deux : accepté. S'il manque quand même un type ou un membre au chargement, le message le nomme.
+
+Pour toucher le plus d'utilisateurs, compiler avec la plus ancienne version qui a ce dont le plugin a besoin.
 
 ## Règles
 
@@ -26,4 +49,7 @@ L'exemple complet est dans [`samples/HelloPlugin`](../samples/HelloPlugin).
 
 **Un plugin s'exécute avec tes droits.** Ne pose dans `plugins` que du code que tu as écrit ou que tu as relu. StreamDak ne télécharge
 rien, n'exécute rien venant du réseau, et journalise l'empreinte SHA-256 de chaque plugin chargé pour qu'un changement se voie.
-Les plugins ne sont lus qu'au démarrage : relancer StreamDak après une mise à jour, puis autoriser la nouvelle empreinte.
+
+L'accord (`plugins\trusted.json`, nom du dossier → empreinte) vaut pour les bibliothèques et les `.deps.json` exacts qui t'ont été montrés. Ils sont relus au
+moment où tu acceptes : si un fichier a changé entre-temps, rien n'est autorisé. Tout changement ultérieur, même une mise à jour voulue, demande un nouvel accord.
+**Retirer l'accord** prend effet au prochain démarrage : un plugin déjà chargé reste actif jusqu'à la fermeture de StreamDak.

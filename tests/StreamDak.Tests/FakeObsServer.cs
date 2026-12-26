@@ -32,6 +32,7 @@ sealed class FakeObsServer : IDisposable
     public Dictionary<string, bool> Items = new() { ["Webcam"] = true };
     public JsonNode Fps = 59.94;   // une valeur inattendue simule un OBS dont le format a changé
     public string[] RefuseRequests = Array.Empty<string>();
+    public int RefuseCode = 600;
 
     public FakeObsServer(string? password = null)
     {
@@ -101,7 +102,7 @@ sealed class FakeObsServer : IDisposable
                 var d = message["d"]!;
                 var type = d["requestType"]!.GetValue<string>();
                 Requests.Enqueue(type + (d["requestData"] != null ? " " + d["requestData"]!.ToJsonString() : ""));
-                var (ok, code, comment, data) = RefuseRequests.Contains(type) ? (false, 600, "refusé par le faux OBS", null) : Handle(type, d["requestData"]?.AsObject());
+                var (ok, code, comment, data) = RefuseRequests.Contains(type) ? (false, RefuseCode, "refusé par le faux OBS", null) : Handle(type, d["requestData"]?.AsObject());
                 var status = new JsonObject { ["result"] = ok, ["code"] = code };
                 if (comment != null) status["comment"] = comment;
                 var response = new JsonObject { ["requestType"] = type, ["requestId"] = d["requestId"]!.GetValue<string>(), ["requestStatus"] = status };

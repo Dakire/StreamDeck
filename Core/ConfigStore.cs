@@ -58,10 +58,16 @@ public static class ConfigStore
     public static string IconsDir => Path.Combine(Dir, "Icons");
     /// <summary>Dossier des sauvegardes automatiques.</summary>
     public static string BackupsDir => Path.Combine(Dir, "Backups");
+    /// <summary>Copie du dernier fichier aux secrets en clair, faite avant leur premier chiffrement et supprimée au démarrage suivant s'ils se relisent (ADR 0050).</summary>
+    public static string PlainCopyPath => Path.Combine(Dir, "config.avant-chiffrement.json");
     static string LegacyBackupPath => Path.Combine(Dir, "config.v1.backup.json");
 
     /// <summary>Change le dossier de configuration (tests).</summary>
-    public static void UseDirectory(string dir) { Dir = dir; _lastWrittenHash = null; _copyBeforeWrite = false; }
+    public static void UseDirectory(string dir)
+    {
+        Dir = dir; _lastWrittenHash = null; _copyBeforeWrite = false; _protectedOnDisk = false; _plainCopyIsNew = false; HasPlainSecretsOnDisk = false;
+        ConfigSecrets.Forget();
+    }
 
     /// <summary>Options JSON du format : indentation, clés tolérées sans distinction de casse, valeurs par défaut omises (voir les JsonIgnore de Models.cs).</summary>
     public static readonly JsonSerializerOptions Options = new()
@@ -90,9 +96,21 @@ public static class ConfigStore
     /// <param name="Migrated">true si l'ancien format vient d'être converti (et réécrit).</param>
     /// <param name="Warnings">Réparations effectuées, à signaler à l'utilisateur.</param>
     /// <param name="Created">true si config.json n'existait pas : premier lancement (configuration par défaut).</param>
-    public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings, bool Created = false);
+    /// <param name="LockedActions">Requêtes web chiffrées pour un autre compte ou un autre PC, à ressaisir (expliqué par le premier avertissement).</param>
+    public sealed record LoadResult(DeckConfig Config, bool Migrated, IReadOnlyList<string> Warnings, bool Created = false, int LockedActions = 0);
+
+    /// <summary>
+    /// true si ce dossier a déjà servi (sauvegarde, copie d'un ancien fichier) : config.json absent n'est alors pas un premier lancement.
+    /// À lire avant la sauvegarde du démarrage.
+    /// </summary>
+    public static bool WasUsedBefore() =>
+        ListBackups().Count > 0 || File.Exists(LegacyBackupPath) || File.Exists(PlainCopyPath)
+        || (Directory.Exists(Dir) && Directory.EnumerateFiles(Dir, "config.invalide-*.json").Any());
 
     static string? _lastWrittenHash;
+
+    /// <summary>true si le dernier config.json lu contenait un secret de requête web en clair : il est à réécrire, même si rien d'autre ne change.</summary>
+    public static bool HasPlainSecretsOnDisk { get; private set; }
 
     /// <summary>Charge config.json (créé avec <see cref="DefaultConfig"/> s'il n'existe pas). Lève <see cref="System.IO.InvalidDataException"/> si le fichier est invalide.</summary>
     public static DeckConfig Load() => LoadWithInfo().Config;
@@ -109,6 +127,14 @@ public static class ConfigStore
         }
         var text = AtomicFile.ReadAllText(FilePath);
         var cfg = Parse(text, out var info);
+        HasPlainSecretsOnDisk = info.PlainSecrets;
+        bool finish;
+        lock (WriteGate)
+        {
+            _copyBeforeWrite = false;   // le fichier a été lu : plus rien à mettre de côté
+            _protectedOnDisk = text.Contains(ConfigSecrets.Prefix, StringComparison.Ordinal);
+            finish = _protectedOnDisk && !_plainCopyIsNew && info.LockedActions == 0 && ConfigSecrets.Protector != null && File.Exists(PlainCopyPath);
+        }
         if (info.Migrated)
         {
             // Première lecture d'un ancien fichier : copie intacte avant toute réécriture
@@ -119,8 +145,8 @@ public static class ConfigStore
             try { Save(cfg); }
             catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Error("Configuration migrée, mais pas encore réécrite", ex); }
         }
-        lock (WriteGate) _copyBeforeWrite = false;   // le fichier a été lu : plus rien à mettre de côté
-        return new LoadResult(cfg, info.Migrated, info.Warnings);
+        if (finish) FinishProtection();
+        return new LoadResult(cfg, info.Migrated, info.Warnings, LockedActions: info.LockedActions);
     }
 
     /// <summary>Analyse un JSON de configuration (ancien ou nouveau format) et le normalise. Lève <see cref="InvalidDataException"/>.</summary>
@@ -136,14 +162,23 @@ public static class ConfigStore
         catch (JsonException ex) { throw new InvalidDataException(Loc.T("JSON invalide : ") + ex.Message, ex); }
         if (cfg == null) throw new InvalidDataException(Loc.T("configuration vide"));
         info = ConfigNormalizer.Normalize(cfg);
+        bool plain = ConfigSecrets.HasPlain(cfg);
+        int locked = ConfigSecrets.Unprotect(cfg);
+        if (locked > 0)
+            info = new NormalizeResult(info.Migrated, info.Warnings.Prepend(Loc.F($"{locked} requête(s) web chiffrée(s) pour un autre compte Windows ou un autre PC : ressaisis leur adresse et leurs en-têtes. Les valeurs chiffrées sont conservées.")).ToList())
+            { LockedActions = locked };
+        info = info with { PlainSecrets = plain };
         return cfg;
     }
 
-    /// <summary>JSON du format config.json (mêmes options que l'écriture sur disque).</summary>
+    /// <summary>JSON du format config.json, secrets des requêtes web en clair (export, qui les masque lui-même). Pour le disque : <see cref="SerializeForDisk"/>.</summary>
     public static string Serialize(DeckConfig cfg) => JsonSerializer.Serialize(cfg, Options);
 
+    /// <summary>JSON à écrire sur le disque : comme <see cref="Serialize"/>, secrets des requêtes web chiffrés (<see cref="ConfigSecrets"/>).</summary>
+    public static string SerializeForDisk(DeckConfig cfg) => ConfigSecrets.Serialize(cfg);
+
     /// <summary>Écrit dans un fichier temporaire puis le substitue : un arrêt en cours d'écriture ne corrompt jamais config.json.</summary>
-    public static void Save(DeckConfig cfg) => SaveJson(Serialize(cfg));
+    public static void Save(DeckConfig cfg) => SaveJson(SerializeForDisk(cfg));
 
     static readonly object WriteGate = new();
 
@@ -163,12 +198,51 @@ public static class ConfigStore
                 if (File.Exists(FilePath)) Log.Warn($"Fichier de configuration non lu au démarrage, conservé sous {KeepUnreadCopy()}");
                 _copyBeforeWrite = false;
             }
+            if (!_protectedOnDisk && json.Contains(ConfigSecrets.Prefix, StringComparison.Ordinal))
+            {
+                KeepPlainCopy();   // impossible : l'erreur remonte, le fichier en clair n'est pas remplacé et l'appelant réessaie
+                _protectedOnDisk = true;
+            }
             AtomicFile.WriteAllText(FilePath, json);
             Volatile.Write(ref _lastWrittenHash, Hash(json));   // sous le même verrou que l'écriture : voir IsOwnWrite
         }
     }
 
     static bool _copyBeforeWrite;   // sous WriteGate
+    static bool _protectedOnDisk;   // sous WriteGate : le fichier a déjà des valeurs chiffrées
+    static bool _plainCopyIsNew;    // sous WriteGate : copie en clair faite pendant cette exécution, le chiffrement n'a pas encore été relu par un autre processus
+
+    static void KeepPlainCopy()
+    {
+        if (!File.Exists(FilePath)) return;
+        var text = AtomicFile.ReadAllText(FilePath);
+        if (!ConfigSecrets.HasPlainSecret(text)) return;
+        if (!File.Exists(PlainCopyPath)) AtomicFile.WriteAllText(PlainCopyPath, text);
+        _plainCopyIsNew = true;
+        Log.Info($"Adresses des requêtes web chiffrées dans config.json ; copie du fichier précédent : {Path.GetFileName(PlainCopyPath)}, supprimée au prochain démarrage");
+    }
+
+    /// <summary>
+    /// Démarrage qui suit le premier chiffrement : les valeurs chiffrées viennent d'être relues, les copies en clair n'ont plus de raison d'être. Les sauvegardes
+    /// automatiques sont chiffrées à leur tour, puis la copie est supprimée. Un échec laisse la copie : tout est repris au démarrage suivant.
+    /// </summary>
+    static void FinishProtection()
+    {
+        try
+        {
+            foreach (var backup in ListBackups())
+            {
+                var text = AtomicFile.ReadAllText(backup.Path);
+                if (!ConfigSecrets.HasPlainSecret(text)) continue;
+                if (ConfigSecrets.ProtectText(text) is not { } safe) return;   // chiffrement indisponible : réessayé plus tard
+                AtomicFile.WriteAllText(backup.Path, safe);
+                File.SetLastWriteTime(backup.Path, backup.Time);   // la date affichée reste celle de la sauvegarde
+            }
+            File.Delete(PlainCopyPath);
+            Log.Info("Sauvegardes chiffrées, copie en clair de la configuration supprimée");
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Chiffrement des sauvegardes remis au prochain démarrage ({ex.GetType().Name})"); }
+    }
 
     /// <summary>config.json n'a pu être ni lu ni copié (tenu par un autre programme) : il sera copié avant d'être remplacé par le prochain enregistrement.</summary>
     public static void CopyBeforeNextWrite() { lock (WriteGate) _copyBeforeWrite = true; }
@@ -241,7 +315,7 @@ public static class ConfigStore
         try
         {
             Directory.CreateDirectory(BackupsDir);
-            var json = Serialize(cfg);
+            var json = SerializeForDisk(cfg);
             var last = ListBackups().FirstOrDefault();
             if (last != null && Hash(AtomicFile.ReadAllText(last.Path)) == Hash(json)) return null;
             string path;
@@ -355,7 +429,7 @@ public static class ConfigStore
                             B("Folder24", Loc.T("Explorateur"), "#334155", ActionTypes.Hotkey, "win+e"),
                             B("Globe24", "Google", "#2563EB", ActionTypes.Url, "https://www.google.com"),
                             B("Keyboard24", Loc.T("Texte"), "#334155", ActionTypes.Text, Loc.T("Bonjour !")),
-                            B("Flash24", Loc.T("Script PS"), "#7C3AED", ActionTypes.Script, "Get-Date | Out-File \"$env:TEMP\\streamdak.txt\"; notepad \"$env:TEMP\\streamdak.txt\""),
+                            B("Timer24", Loc.T("Minuteur 5 min"), "#7C3AED", ActionTypes.Timer, "300"),
                             B("Home24", Loc.T("Retour"), "#B45309", ActionTypes.Page, PageTargets.Home),
                         }
                     },

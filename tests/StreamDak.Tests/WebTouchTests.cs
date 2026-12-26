@@ -70,7 +70,7 @@ public class WebTouchTests
     {
         var (listener, uri) = Serve();
         var vm = new WebWidgetViewModel { Button = new DeckButton { Widget = WidgetTypes.Web }, Source = uri, InputMode = WebInputModes.Interactive };
-        var window = _host.Run(() => new Window { Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
+        var window = _host.Run(() => new Window { Left = WpfHost.OwnOffScreenLeft, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
         _host.Run(() => { window.Content = new WebWidgetView { DataContext = vm }; window.Show(); });
         var web = _host.Run(() => WpfHost.Descendants<DeckWebView>((DependencyObject)window.Content).Single());
         var limit = DateTime.UtcNow.AddSeconds(25);
@@ -116,9 +116,32 @@ public class WebTouchTests
                 return (new POINT { X = (int)c.X, Y = (int)c.Y }, new WindowInteropHelper(window).Handle);
             });
             // Le point sous le doigt appartient à la fenêtre du deck : Windows lui envoie le WM_POINTER, que le deck retire du traitement par défaut (aucune souris synthétique)
-            Assert.Equal(top, WindowFromPoint(center));
+            var under = WindowFromPoint(center);
+            Assert.True(top == under, $"point {center.X},{center.Y} : {WpfHost.DescribeWindow(under)} au lieu de {WpfHost.DescribeWindow(top)}");
         }
         finally { _host.Run(window.Close); listener.Close(); }
+    }
+
+    /// <summary>L'image de la page arrive par les types WinRT de la projection réduite (ADR 0053) : un type retiré à tort laisserait un cadre vide.</summary>
+    [Fact]
+    public async Task ThePageIsReallyDrawnInTheFrame()
+    {
+        var (window, _, web, listener) = await Open();
+        try
+        {
+            (byte R, byte G, byte B) seen = default;                                       // fond de la page : #2060FF, plus ou moins rendu selon le profil de l'écran
+            Assert.True(await Eventually.True(() => (seen = _host.Run(() => CenterColor(web))) is { B: > 200, R: < 120 }), $"couleur au centre du cadre : {seen}");
+        }
+        finally { _host.Run(window.Close); listener.Close(); }
+    }
+
+    static (byte R, byte G, byte B) CenterColor(DeckWebView web)
+    {
+        var bitmap = new System.Windows.Media.Imaging.RenderTargetBitmap((int)web.ActualWidth, (int)web.ActualHeight, 96, 96, System.Windows.Media.PixelFormats.Pbgra32);
+        bitmap.Render(web);
+        var pixel = new byte[4];
+        bitmap.CopyPixels(new Int32Rect(bitmap.PixelWidth / 2, bitmap.PixelHeight / 2, 1, 1), pixel, 4, 0);
+        return (pixel[2], pixel[1], pixel[0]);
     }
 
     [Fact]
@@ -131,17 +154,18 @@ public class WebTouchTests
             await Send(web, Down, Touch(web, 11, 400, 500, Primary | First | New | InRange | InContact | FlagDown, t++));
             for (int y = 480; y >= 180; y -= 20) await Send(web, Update, Touch(web, 11, 400, y, Primary | First | InRange | InContact | FlagUpdate, t++));
             await Send(web, Up, Touch(web, 11, 400, 180, Primary | First | FlagUp, t++));
-            await Task.Delay(700);
-            int scrolled = int.Parse(await Eval(web, "Math.round(scrollY)"));
+            int scrolled = int.Parse(await Eventually.Value(() => Eval(web, "Math.round(scrollY)"), y => int.Parse(y) > 100));
             string seen = await Eval(web, "JSON.stringify({l:L.slice(0,12),n:L.length,h:document.documentElement.scrollHeight,w:innerWidth,ih:innerHeight,z:devicePixelRatio,vs:visualViewport.scale,vis:document.visibilityState})");
             Assert.True(scrolled > 100, $"défilement {scrolled} px ; page : {seen} ; cadre {_host.Run(() => (web.ActualWidth, web.ActualHeight, web.IsVisible, web.IsEnabled, web.ForwardedTouches))}");
 
+            await Eventually.Value(() => Eval(web, "Math.round(scrollY)+':'+(window.__y===(window.__y=scrollY))"), s => s.EndsWith(":true\"", StringComparison.Ordinal));   // élan terminé
             await Eval(web, "scrollTo(0,0); L.length=0");
-            await Task.Delay(200);
+            await Eventually.Value(() => Eval(web, "Math.round(scrollY)"), y => y == "0");
+            await Task.Delay(200);                                                        // le compositeur a rendu le haut de la page : le doigt y retombe
             await Send(web, Down, Touch(web, 12, 200, 60, Primary | First | New | InRange | InContact | FlagDown, t++));
             await Task.Delay(50);
             await Send(web, Up, Touch(web, 12, 200, 60, Primary | First | FlagUp, t++));
-            await Task.Delay(500);
+            await Eventually.Value(() => Eval(web, "L.indexOf('click:touch')>=0"), s => s == "true");
             var events = JsonSerializer.Deserialize<string[]>(JsonSerializer.Deserialize<string>(await Eval(web, "JSON.stringify(L)"))!)!;
             Assert.Contains("pointerdown:touch", events);
             Assert.Contains("click:touch", events);                                       // un appui est un vrai toucher pour la page
@@ -191,8 +215,7 @@ public class WebTouchTests
             bool captured = _host.Run(() => { web.RaiseEvent(Args(Mouse.MouseDownEvent)); bool c = web.IsMouseCaptured; web.ReleaseMouseCapture(); return c; });
             Assert.True(captured, "le cadre ne capture pas la souris enfoncée");
             Assert.Equal(1, _host.Run(() => web.RecoveredReleases));
-            await Task.Delay(400);
-            string seen = await Eval(web, "JSON.stringify(L)");
+            string seen = await Eventually.Value(() => Eval(web, "JSON.stringify(L)"), s => s.Contains("mousedown") && s.Contains("mouseup"));
             Assert.Contains("mousedown", seen);
             Assert.Contains("mouseup", seen);                                     // la page sait que le bouton est relâché
 
@@ -214,8 +237,7 @@ public class WebTouchTests
             await Send(web, Down, Touch(web, 21, 300, 300, Primary | First | New | InRange | InContact | FlagDown, 1));
             for (uint i = 0; i < 10; i++) { await Task.Delay(100); await Send(web, Update, Touch(web, 21, 300, 300, Primary | First | InRange | InContact | FlagUpdate, 2 + i)); }
             await Send(web, Up, Touch(web, 21, 300, 300, Primary | First | FlagUp, 20));
-            await Task.Delay(300);
-            Assert.Contains("contextmenu", await Eval(web, "JSON.stringify(L)"));
+            Assert.Contains("contextmenu", await Eventually.Value(() => Eval(web, "JSON.stringify(L)"), s => s.Contains("contextmenu")));
         }
         finally { _host.Run(window.Close); listener.Close(); }
     }
@@ -236,7 +258,7 @@ public class WebTouchTests
             }
             await Send(web, Up, Touch(web, 32, 600, 300, FlagUp, t));
             await Send(web, Up, Touch(web, 31, 200, 300, Primary | First | FlagUp, t++));
-            await Task.Delay(500);
+            await Eventually.Value(() => Eval(web, "visualViewport.scale>1.05"), s => s == "true" || _host.Run(() => web.ZoomFactor) > 1.05);
             double scale = double.Parse(await Eval(web, "visualViewport.scale"), System.Globalization.CultureInfo.InvariantCulture);
             double zoom = _host.Run(() => web.ZoomFactor);
             Assert.True(scale > 1.05 || zoom > 1.05, $"échelle {scale}, zoom {zoom}");
@@ -260,7 +282,7 @@ public class WebTouchTests
         _host.Reset(cfg);
         var win = _host.Run(() =>
         {
-            var w = new MainWindow(_host.Services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = -30000, Top = -30000, Width = 1100, Height = 650, ShowInTaskbar = false };
+            var w = new MainWindow(_host.Services) { WindowStartupLocation = WindowStartupLocation.Manual, Left = WpfHost.OwnOffScreenLeft, Top = -30000, Width = 1100, Height = 650, ShowInTaskbar = false };
             w.PointerInContact = _ => true;
             w.Show();
             return w;
@@ -317,7 +339,7 @@ public class WebTouchTests
     {
         var (listener, uri) = Serve();
         var vm = new WebWidgetViewModel { Button = new DeckButton { Widget = WidgetTypes.Web }, Source = uri, InputMode = WebInputModes.Touch };
-        var window = _host.Run(() => new Window { Left = -30000, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
+        var window = _host.Run(() => new Window { Left = WpfHost.OwnOffScreenLeft, Top = -30000, Width = 800, Height = 600, ShowInTaskbar = false, ShowActivated = false, WindowStyle = WindowStyle.None });
         try
         {
             _host.Run(() => { window.Content = new WebWidgetView { DataContext = vm }; window.Show(); });

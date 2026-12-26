@@ -50,7 +50,8 @@ public sealed class ObsClient : IAsyncDisposable
     /// </summary>
     public async Task ConnectAsync(string host, int port, string password, CancellationToken cancellation)
     {
-        try { await _socket.ConnectAsync(new Uri($"ws://{host}:{port}"), cancellation); }
+        if (!Uri.TryCreate($"ws://{host}:{port}", UriKind.Absolute, out var address)) throw new InvalidOperationException(Loc.F($"Adresse d'OBS invalide : « {host}:{port} » (« localhost » et 4455 si OBS tourne sur ce PC)"));
+        try { await _socket.ConnectAsync(address, cancellation); }
         catch (WebSocketException ex) { throw new InvalidOperationException(Loc.F($"OBS ne répond pas sur {host}:{port}. Vérifie qu'OBS est lancé et que le serveur WebSocket est activé (Outils › Réglages du serveur WebSocket)."), ex); }
 
         var hello = await ReceiveAsync(cancellation) ?? throw new InvalidOperationException(Loc.T("OBS a fermé la connexion"));
@@ -70,7 +71,7 @@ public sealed class ObsClient : IAsyncDisposable
         try { reply = await ReceiveAsync(cancellation); }
         catch (WebSocketException) { reply = null; }
         if (reply == null || reply["op"]?.GetValue<int>() != OpIdentified)
-            throw new InvalidOperationException(_socket.CloseStatus == (WebSocketCloseStatus)AuthenticationFailed ? Loc.T("Mot de passe OBS refusé") : Loc.T("OBS a refusé l'identification"));
+            throw new InvalidOperationException(_socket.CloseStatus == (WebSocketCloseStatus)AuthenticationFailed ? Loc.T("Mot de passe OBS refusé : recopie celui d'OBS (Outils › Réglages du serveur WebSocket › Afficher les informations de connexion)") : Loc.T("OBS a refusé l'identification"));
 
         _lifetime = new CancellationTokenSource();
         _receiver = Task.Run(() => ReceiveLoopAsync(_lifetime.Token), CancellationToken.None);
@@ -96,7 +97,7 @@ public sealed class ObsClient : IAsyncDisposable
             await SendAsync(new JsonObject { ["op"] = OpRequest, ["d"] = request }, cancellation);
             return await pending.Task.WaitAsync(TimeSpan.FromSeconds(10), cancellation);
         }
-        catch (TimeoutException) { throw new TimeoutException(Loc.F($"OBS n'a pas répondu à « {type} »")); }
+        catch (TimeoutException) { throw new TimeoutException(Loc.F($"OBS n'a pas répondu à « {type} » : il est peut-être figé ou occupé, réessaie dans un instant")); }
         finally { _pending.TryRemove(id, out _); }
     }
 
@@ -104,9 +105,18 @@ public sealed class ObsClient : IAsyncDisposable
     public async Task<JsonObject> CallAsync(string type, JsonObject? data, CancellationToken cancellation)
     {
         var response = await RequestAsync(type, data, cancellation);
-        if (!response.Ok) throw new InvalidOperationException(response.Comment is { Length: > 0 } c ? Loc.F($"OBS : {c}") : Loc.F($"OBS a refusé « {type} » (code {response.Code})"));
+        if (!response.Ok) throw new InvalidOperationException(Refusal(type, response));
         return response.Data ?? new JsonObject();
     }
+
+    // Codes de RequestStatus du protocole : https://github.com/obsproject/obs-websocket/blob/master/docs/generated/protocol.md#requeststatus
+    static string Refusal(string type, ObsResponse response) => response.Code switch
+    {
+        207 => Loc.T("OBS démarre ou change de collection de scènes : réessaie dans un instant"),
+        501 or 604 when type == "SaveReplayBuffer" => Loc.T("La relecture (Replay Buffer) n'est pas démarrée dans OBS : active-la dans Paramètres › Sortie, puis démarre-la"),
+        600 when response.Comment is { Length: > 0 } missing => Loc.F($"OBS : {missing}. Vérifie le nom dans OBS, majuscules comprises"),
+        _ => response.Comment is { Length: > 0 } c ? Loc.F($"OBS : {c}") : Loc.F($"OBS a refusé « {type} » (code {response.Code})"),
+    };
 
     async Task SendAsync(JsonObject message, CancellationToken cancellation)
     {
@@ -130,9 +140,11 @@ public sealed class ObsClient : IAsyncDisposable
         return JsonNode.Parse(message.ToArray());
     }
 
+    static string LostText => Loc.T("Connexion à OBS perdue : relance OBS, StreamDak se reconnecte tout seul");
+
     async Task ReceiveLoopAsync(CancellationToken stop)
     {
-        string reason = Loc.T("connexion fermée");
+        string reason = LostText;
         try
         {
             while (!stop.IsCancellationRequested)
@@ -149,8 +161,8 @@ public sealed class ObsClient : IAsyncDisposable
             }
         }
         catch (OperationCanceledException) { return; }
-        catch (Exception ex) { reason = ex.Message; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
-        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(Loc.T("Connexion à OBS perdue")));
+        catch (Exception ex) { Log.Info($"OBS Studio : réception interrompue ({ex.Message})"); reason = LostText; }   // quelle que soit l'erreur, la perte est signalée : le gestionnaire reconnecte
+        foreach (var pending in _pending.Values) pending.TrySetException(new InvalidOperationException(LostText));
         if (!stop.IsCancellationRequested) Closed?.Invoke(reason);
     }
 

@@ -24,12 +24,13 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
     readonly DeckDocument _doc;
     readonly RemoteService _remote;
     readonly ISettingsShell _shell;
+    readonly IPcInspector _pc;
     readonly DispatcherTimer _countdown = new() { Interval = TimeSpan.FromSeconds(1) };
     bool _loading;
     string? _code;
 
     [ObservableProperty] bool _isEnabled;
-    [ObservableProperty] double? _port;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(OtherFirewallText))] double? _port;
     [ObservableProperty] string _statusText = "";
     [ObservableProperty] string _errorText = "";
     [ObservableProperty] bool _isRunning;
@@ -52,8 +53,9 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
     public ObservableCollection<RemotePhoneViewModel> Phones { get; } = new();
 
     /// <summary>Réglages de la télécommande.</summary>
-    public RemoteSettingsViewModel(DeckDocument doc, RemoteService remote, ISettingsShell shell)
+    public RemoteSettingsViewModel(DeckDocument doc, RemoteService remote, ISettingsShell shell, IPcInspector pc)
     {
+        _pc = pc;
         _doc = doc;
         _remote = remote;
         _shell = shell;
@@ -63,10 +65,60 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
         Load();
     }
 
+    // ---------- pare-feu de Windows : lu, jamais modifié (ADR 0045) ----------
+
+    /// <summary>Ce que le pare-feu fait de la télécommande, en une phrase ; vide si elle est éteinte ou si l'état est illisible.</summary>
+    [ObservableProperty] string _firewallText = "";
+    /// <summary>true si le pare-feu empêche le téléphone d'atteindre ce PC : l'aide s'ouvre d'elle-même.</summary>
+    [ObservableProperty] bool _firewallBlocks;
+    /// <summary>true si l'aide « Le téléphone n'atteint pas ce PC » est ouverte.</summary>
+    [ObservableProperty] bool _helpIsOpen;
+    int _checking;
+    int _checkedPort;
+
+    /// <summary>Programme à cocher dans le pare-feu.</summary>
+    public string ProgramPath { get; } = Environment.ProcessPath ?? "StreamDak.exe";
+    /// <summary>Précision pour un antivirus ou un pare-feu d'un autre éditeur.</summary>
+    public string OtherFirewallText => Loc.F($"4. Un antivirus peut avoir son propre pare-feu : autorises-y StreamDak, port TCP {Port ?? RemoteServer.DefaultPort}.");
+
+    /// <summary>Relit l'état du pare-feu, hors du thread d'interface.</summary>
+    [RelayCommand]
+    public async System.Threading.Tasks.Task CheckFirewallAsync()
+    {
+        int check = ++_checking, port = _checkedPort = (int)(Port ?? RemoteServer.DefaultPort);
+        var report = IsRunning ? await System.Threading.Tasks.Task.Run(() => _pc.Firewall(ProgramPath, port)) : FirewallReport.Unknown;
+        if (check != _checking) return;   // une vérification plus récente est en cours
+        FirewallText = report switch
+        {
+            { Verdict: FirewallVerdict.Open } => Loc.T("Le pare-feu de Windows laisse passer la télécommande."),
+            { Verdict: FirewallVerdict.Unknown } => "",
+            { IsPublic: true } => Loc.T("Le pare-feu de Windows empêche le téléphone d'atteindre ce PC : Windows considère ton réseau comme public."),
+            { Verdict: FirewallVerdict.Blocked } => Loc.T("Le pare-feu de Windows bloque StreamDak : le téléphone ne peut pas atteindre ce PC."),
+            _ => Loc.T("Le pare-feu de Windows n'autorise pas encore StreamDak : le téléphone ne peut pas atteindre ce PC."),
+        };
+        FirewallBlocks = report.Verdict is FirewallVerdict.Blocked or FirewallVerdict.NotAllowed;
+        if (FirewallBlocks) HelpIsOpen = true;
+    }
+
+    /// <summary>Ouvre les autorisations du pare-feu de Windows : c'est l'utilisateur qui les change.</summary>
+    [RelayCommand]
+    static void OpenFirewallSettings() => Open(Path.Combine(Environment.SystemDirectory, "control.exe"), "/name Microsoft.WindowsFirewall /page pageConfigureApps");
+
+    /// <summary>Ouvre les réglages réseau de Windows (réseau public ou privé).</summary>
+    [RelayCommand]
+    static void OpenNetworkSettings() => Open("ms-settings:network-status", "");
+
+    static void Open(string target, string arguments)
+    {
+        try { using var _ = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(target, arguments) { UseShellExecute = true }); }
+        catch (Exception ex) when (ex is System.ComponentModel.Win32Exception or IOException) { Notifier.Error(Loc.T("Réglages de Windows impossibles à ouvrir : ") + ex.Message); }
+    }
+
     void OnDocumentChanged(DocumentChange change) { if (!change.InPlace && !_loading) Load(); }
 
     void Load()
     {
+        bool wasRunning = IsRunning;
         _loading = true;
         try
         {
@@ -95,6 +147,8 @@ public sealed partial class RemoteSettingsViewModel : ObservableObject, IDisposa
         }
         finally { _loading = false; }
         RefreshCode();
+        // Allumée, éteinte ou changée de port : l'état affiché ne vaut plus (seulement une fois la section vue, l'ouverture des paramètres ne le lit pas)
+        if (_checking > 0 && (IsRunning != wasRunning || (int)(Port ?? 0) != _checkedPort)) FireAndForget.Run(CheckFirewallAsync(), Loc.T("État du pare-feu"));
     }
 
     void Set(Action<DeckConfig> change, string label)

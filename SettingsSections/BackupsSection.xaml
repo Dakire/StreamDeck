@@ -1,0 +1,79 @@
+<local:SettingsSectionView x:Class="StreamDak.SettingsSections.BackupsSection"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:l="clr-namespace:StreamDak.Controls"
+             xmlns:ui="http://schemas.lepo.co/wpfui/2022/xaml"
+             xmlns:vm="clr-namespace:StreamDak.ViewModels"
+             xmlns:controls="clr-namespace:StreamDak.Controls"
+             xmlns:local="clr-namespace:StreamDak.SettingsSections">
+  <StackPanel>
+    <TextBlock Text="{l:Tr 'Sauvegardes'}" Style="{StaticResource SectionTitle}"/>
+    <TextBlock Style="{StaticResource SectionIntro}" Text="{l:Tr 'Une copie est faite à chaque lancement si la configuration a changé, et avant tout import ou restauration.'}"/>
+    <controls:SettingRow Symbol="Save24" Title="{l:Tr 'Sauvegarder maintenant'}">
+      <ui:Button Content="{l:Tr 'Sauvegarder'}" Icon="{ui:SymbolIcon Save24}" Command="{Binding BackupNowCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Sauvegarder maintenant'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="History24" Title="{l:Tr 'Sauvegardes conservées'}" Description="{l:Tr 'De 1 à 100. Les plus anciennes sont supprimées au-delà.'}">
+      <ui:NumberBox Value="{Binding BackupLimit, Mode=TwoWay, UpdateSourceTrigger=LostFocus}" Minimum="1" Maximum="100" MaxDecimalPlaces="0" SpinButtonPlacementMode="Inline" Width="150"
+                    AutomationProperties.Name="{l:Tr 'Nombre maximal de sauvegardes conservées'}"/>
+    </controls:SettingRow>
+    <StackPanel Margin="2,4,0,8">
+      <StackPanel.Style>
+        <Style TargetType="StackPanel">
+          <Style.Triggers><DataTrigger Binding="{Binding BackupLimitHint}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+        </Style>
+      </StackPanel.Style>
+      <TextBlock Text="{Binding BackupLimitHint}" Style="{StaticResource SettingsHint}" TextWrapping="Wrap" Margin="0,0,0,6"/>
+      <ui:Button Content="{l:Tr 'Supprimer l\'excédent'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding PruneExcessBackupsCommand}" Style="{StaticResource EditorChip}"/>
+    </StackPanel>
+    <TextBlock Text="{l:Tr 'Sauvegardes disponibles'}" Style="{StaticResource GroupTitle}"/>
+    <Border Style="{StaticResource SettingsCard}">
+    <StackPanel>
+    <TextBlock Text="{l:Tr 'Aucune sauvegarde pour le moment.'}">
+      <TextBlock.Style>
+        <Style TargetType="TextBlock" BasedOn="{StaticResource SettingsHint}">
+          <Setter Property="Visibility" Value="Collapsed"/>
+          <Style.Triggers>
+            <DataTrigger Binding="{Binding Backups.Count}" Value="0"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+          </Style.Triggers>
+        </Style>
+      </TextBlock.Style>
+    </TextBlock>
+    <ItemsControl ItemsSource="{Binding Backups}" Focusable="False">
+      <ItemsControl.ItemTemplate>
+        <DataTemplate DataType="{x:Type vm:BackupItemViewModel}">
+          <Grid MinHeight="36">
+            <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="Auto"/><ColumnDefinition Width="Auto"/></Grid.ColumnDefinitions>
+            <TextBlock Text="{Binding Display}" VerticalAlignment="Center"/>
+            <ui:Button Grid.Column="1" Content="{l:Tr 'Restaurer'}" MinHeight="36" Padding="16,0" Command="{Binding RestoreCommand}"
+                       FocusVisualStyle="{StaticResource DeckFocusVisual}" AutomationProperties.Name="{Binding Display, StringFormat={l:Tr 'Restaurer la sauvegarde du {0}'}}"/>
+            <ui:Button Grid.Column="2" Icon="{ui:SymbolIcon Delete24}" MinHeight="36" MinWidth="36" Margin="6,0,0,0" Command="{Binding DeleteCommand}"
+                       FocusVisualStyle="{StaticResource DeckFocusVisual}" ToolTip="{l:Tr 'Supprimer cette sauvegarde'}"
+                       AutomationProperties.Name="{Binding Display, StringFormat={l:Tr 'Supprimer la sauvegarde du {0}'}}"/>
+          </Grid>
+        </DataTemplate>
+      </ItemsControl.ItemTemplate>
+    </ItemsControl>
+    <!-- Action définitive : à part, texte en couleur d'alerte, et seulement s'il y a quelque chose à supprimer -->
+    <ui:Button Content="{l:Tr 'Supprimer toutes les sauvegardes'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteAllBackupsCommand}" Foreground="{DynamicResource DeckDanger}" Style="{StaticResource EditorChip}"
+               Margin="0,10,0,0" HorizontalAlignment="Left" Visibility="{Binding Backups.Count, Converter={StaticResource CountVis}}"/>
+    </StackPanel>
+    </Border>
+    <TextBlock Text="{l:Tr 'Transférer'}" Style="{StaticResource GroupTitle}"/>
+    <controls:SettingRow Symbol="ArrowExportUp24" Title="{l:Tr 'Exporter la configuration'}" Description="{l:Tr 'Un fichier à garder ou à ouvrir sur un autre PC.'}">
+      <ui:Button Content="{l:Tr 'Exporter…'}" Icon="{ui:SymbolIcon ArrowExportUp24}" Command="{Binding ExportConfigCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Exporter la configuration'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="ArrowImport24" Title="{l:Tr 'Importer une configuration'}" Description="{l:Tr 'Remplace l\'actuelle, après une sauvegarde.'}">
+      <ui:Button Content="{l:Tr 'Importer…'}" Icon="{ui:SymbolIcon ArrowImport24}" Command="{Binding ImportConfigCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Importer une configuration'}"/>
+    </controls:SettingRow>
+    <TextBlock Text="{l:Tr 'Fichiers'}" Style="{StaticResource GroupTitle}"/>
+    <controls:SettingRow Symbol="FolderOpen24" Title="{l:Tr 'Dossier de configuration'}">
+      <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon FolderOpen24}" Command="{Binding OpenFolderCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir le dossier de configuration'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="Document24" Title="config.json" Description="{l:Tr 'Pour une modification à la main.'}">
+      <ui:Button Content="{l:Tr 'Ouvrir'}" Icon="{ui:SymbolIcon Document24}" Command="{Binding OpenConfigFileCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Ouvrir config.json'}"/>
+    </controls:SettingRow>
+    <controls:SettingRow Symbol="ArrowSync24" Title="{l:Tr 'Relire le fichier'}" Description="{l:Tr 'Recharge config.json depuis le disque.'}">
+      <ui:Button Content="{l:Tr 'Recharger'}" Icon="{ui:SymbolIcon ArrowSync24}" Command="{Binding ReloadCommand}" Style="{StaticResource RowButton}" AutomationProperties.Name="{l:Tr 'Recharger depuis le disque'}"/>
+    </controls:SettingRow>
+  </StackPanel>
+</local:SettingsSectionView>

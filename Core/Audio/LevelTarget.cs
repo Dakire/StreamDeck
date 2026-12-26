@@ -295,7 +295,7 @@ public static class LevelOptions
     /// <summary>Canaux Sonar proposés dans l'éditeur, dans l'ordre : (nom canonique, libellé).</summary>
     public static readonly IReadOnlyList<(string Channel, string Label)> SonarChannels = new[]
     {
-        ("master", Loc.T("Principal")), ("game", Loc.T("Jeu")), ("chatRender", Loc.T("Discussion")), ("media", Loc.T("Média")), ("aux", Loc.T("Aux")), ("chatCapture", Loc.T("Micro")),
+        ("master", Loc.T("Principal##canal")), ("game", Loc.T("Jeu")), ("chatRender", Loc.T("Discussion")), ("media", Loc.T("Média")), ("aux", Loc.T("Aux")), ("chatCapture", Loc.T("Micro")),
     };
 
     /// <summary>Libellé d'un canal Sonar.</summary>

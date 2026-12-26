@@ -1,11 +1,18 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using StreamDak.Actions;
 
 namespace StreamDak;
 
-/// <summary>Résultat d'une normalisation : la configuration a-t-elle été migrée, et ce qui a été corrigé.</summary>
-public sealed record NormalizeResult(bool Migrated, IReadOnlyList<string> Warnings);
+/// <summary>Résultat d'une normalisation : la configuration a-t-elle été migrée, et ce qui a été corrigé. </summary>
+public sealed record NormalizeResult(bool Migrated, IReadOnlyList<string> Warnings)
+{
+    /// <summary>Requêtes web indéchiffrables sur ce compte (<see cref="ConfigSecrets"/>).</summary>
+    public int LockedActions { get; init; }
+    /// <summary>true si le texte lu contenait un secret de requête web en clair.</summary>
+    public bool PlainSecrets { get; init; }
+}
 
 /// <summary>
 /// Migre l'ancien format (version 1, <c>Pages</c> à la racine) vers les profils, puis répare ce qui pourrait corrompre
@@ -144,6 +151,23 @@ public static class ConfigNormalizer
         }
     }
 
+    /// <summary>
+    /// Étape : textes nuls réparés, répétitions bornées et ramenées à « absent » quand elles ne changent rien, condition nettoyée. Une condition inconnue est gardée :
+    /// la retirer ferait exécuter l'étape sans condition.
+    /// </summary>
+    static void NormalizeAction(DeckAction a)
+    {
+        a.Type ??= "";
+        a.Value ??= "";
+        a.Repeat = a.Repeat <= 1 ? 0 : Math.Min(a.Repeat, StepRepeat.Max);
+        a.RepeatDelay = a.Repeat == 0 ? 0 : Math.Clamp(a.RepeatDelay, 0, StepRepeat.MaxDelayMs);
+        if (a.Condition is not { } c) return;
+        c.Type = (c.Type ?? "").Trim();
+        c.Type = StepConditions.Find(c.Type)?.Type ?? c.Type;
+        c.Value = string.IsNullOrWhiteSpace(c.Value) ? null : c.Value.Trim();
+        c.Expected = string.IsNullOrWhiteSpace(c.Expected) ? null : c.Expected.Trim();
+    }
+
     /// <summary>Bascule à deux états : retirée d'un dossier ou d'un widget, champs vides ramenés à « absent », identifiant créé s'il manque.</summary>
     static void NormalizeStates(DeckButton b)
     {
@@ -157,7 +181,7 @@ public static class ConfigNormalizer
         if (alt.Actions != null)
         {
             alt.Actions = alt.Actions.Where(a => a != null).ToList();
-            foreach (var a in alt.Actions) { a.Type ??= ""; a.Value ??= ""; }
+            foreach (var a in alt.Actions) NormalizeAction(a);
             if (alt.Actions.Count == 0) alt.Actions = null;
         }
         s.Source = string.IsNullOrWhiteSpace(s.Source) ? null : s.Source.Trim();
@@ -176,7 +200,7 @@ public static class ConfigNormalizer
             b.Icon ??= "";
             b.Color = string.IsNullOrWhiteSpace(b.Color) ? "#334155" : b.Color;
             b.Actions = (b.Actions ?? new List<DeckAction>()).Where(a => a != null).ToList();
-            foreach (var a in b.Actions) { a.Type ??= ""; a.Value ??= ""; }
+            foreach (var a in b.Actions) NormalizeAction(a);
             if (b.TitlePosition is not (null or "top" or "middle" or "bottom")) b.TitlePosition = null;
             if (b.ImageFit is not (null or "cover" or "contain")) b.ImageFit = null;
             if (string.IsNullOrWhiteSpace(b.ImagePath)) b.ImagePath = null;

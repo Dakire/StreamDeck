@@ -41,11 +41,19 @@ dotnet publish -c Release -r win-x64 --self-contained false
 - `UpdateTests` : vérification, téléchargement, applicateur réel (PowerShell) avec faux installateur : retour arrière, premier démarrage surveillé, `/MERGETASKS`.
 - `MultiSelectTests`, `ToggleStatesTests`, `RestorePreviewTests`, `ExportRedactorTests` : opérations groupées, bascules, aperçu de restauration, masquage à l'export.
 - `WebPagePolicyTests` : règles des pages web, et un vrai WebView2 hors écran qui lance `alert`, `confirm` et `prompt`.
+- `WebRemotePageTests` : page du téléphone dans un vrai WebView2 et le vrai serveur HTTPS en local : association, appuis, coupure, reconnexion, révocation.
 - `VisualFinishTests` : paramètres (recherche, dialogue, niveau du journal), choix de l'écran, matrice de captures des touches par grille et par thème.
 
 Les collections de tests s'exécutent en série : `ConfigStore.Dir` est global au processus.
 
 Ne jamais piloter le vrai bureau (captures, clics simulés) : utiliser le harnais.
+
+**Attentes** : attendre une condition avec un délai maximal (`Eventually` dans `TestSupport.cs`), jamais une durée fixe. Une durée fixe reste permise pour vérifier que
+rien ne se passe, ou quand elle est elle-même testée. Un appel qui bloque va dans un thread dédié (`TaskCreationOptions.LongRunning`), pas dans le pool.
+Pour reproduire la CI (deux cœurs) : `$env:DOTNET_PROCESSOR_COUNT = 2` avant `dotnet test`.
+
+**Couverture** : mesurée chaque semaine par la CI (et à la demande, *Vérification › Run workflow*), affichée par projet dans le résumé de l'exécution, sans seuil. En local :
+`dotnet test tests/StreamDak.Tests --collect "Code Coverage;Format=cobertura"`.
 
 ## Vérifications manuelles (matériel requis)
 

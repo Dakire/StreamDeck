@@ -1,6 +1,6 @@
 # Système Windows
 
-Connecteur `StreamDak.Integrations.WindowsSystem` (cible `net10.0-windows10.0.19041.0`, nécessaire à l'API WinRT du média).
+Connecteur `StreamDak.Integrations.WindowsSystem` (média lu par `Platform/Windows/NativeMediaSession.cs`, ADR 0053).
 Aucun compte, aucun réglage : activer l'intégration suffit (**Paramètres › Intégrations › Système Windows**).
 
 ## Valeurs pour les titres

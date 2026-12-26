@@ -40,6 +40,7 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
     public static readonly TimeSpan BackgroundInterval = TimeSpan.FromSeconds(30);
 
     volatile bool _background;
+    volatile bool _mediaFailing;
     CancellationTokenSource? _sleep;
 
     readonly Func<ISystemProbe> _createProbe;
@@ -130,8 +131,12 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
         values.Add(KeyValuePair.Create("ram.used", Gigabytes(used)));
         values.Add(KeyValuePair.Create("ram.total", Gigabytes(total)));
         MediaInfo? media = null;
-        try { media = await probe.GetMediaAsync(); }
-        catch (Exception ex) when (ex is not OperationCanceledException) { Log.Warn($"Système Windows : média illisible : {ex.Message}"); }
+        try { media = await probe.GetMediaAsync(); _mediaFailing = false; }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            if (!_mediaFailing) Log.Warn($"Système Windows : média illisible : {ex.Message}");   // une ligne par panne, pas une par seconde
+            _mediaFailing = true;
+        }
         values.Add(KeyValuePair.Create("media.title", media?.Title ?? ""));
         values.Add(KeyValuePair.Create("media.artist", media?.Artist ?? ""));
         values.Add(KeyValuePair.Create("media.app", media?.App ?? ""));
@@ -160,7 +165,14 @@ public sealed class WindowsSystemIntegration : IntegrationBase, IBackgroundAware
     {
         var probe = _probe ?? throw new InvalidOperationException(Loc.T("Le système Windows n'est pas connecté"));
         if (command is not ("playpause" or "next" or "previous")) throw new ArgumentException(Loc.F($"Commande système inconnue : « {command} »"));
-        if (!await probe.SendMediaAsync(command)) throw new InvalidOperationException(Loc.T("Aucune application ne lit de média pour l'instant"));
+        bool sent;
+        try { sent = await probe.SendMediaAsync(command); }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            Log.Warn($"Système Windows : commande média en échec : {ex.Message}");
+            throw new InvalidOperationException(Loc.T("Windows ne répond pas pour le média en cours : relance l'application qui le lit, puis réessaie"), ex);
+        }
+        if (!sent) throw new InvalidOperationException(Loc.T("Aucune application ne lit de média pour l'instant : lance la lecture, puis réessaie"));
         await SampleAsync(probe);
         return command switch { "playpause" => Loc.T("Lecture / pause"), "next" => Loc.T("Piste suivante"), _ => Loc.T("Piste précédente") };
     }

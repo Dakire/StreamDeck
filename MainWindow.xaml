@@ -107,6 +107,33 @@
       </Style.Triggers>
     </Style>
 
+    <!-- Choix d'une étape de l'accueil : grande touche, contour d'accent et coche sur le choix retenu ; atteignable au clavier -->
+    <Style x:Key="ChoiceButton" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+      <Setter Property="MinHeight" Value="56"/>
+      <Setter Property="Margin" Value="4"/>
+      <Setter Property="Padding" Value="14,6"/>
+      <Setter Property="Background" Value="{DynamicResource DeckSurfaceHi}"/>
+      <Setter Property="Foreground" Value="{DynamicResource DeckText}"/>
+      <Setter Property="BorderThickness" Value="2"/>
+      <Setter Property="FontSize" Value="{StaticResource FontSizeSubtitle}"/>
+      <Setter Property="HorizontalContentAlignment" Value="Stretch"/>
+      <Setter Property="Focusable" Value="True"/>
+      <Setter Property="FocusVisualStyle" Value="{DynamicResource DeckFocusVisual}"/>
+      <Style.Triggers>
+        <DataTrigger Binding="{Binding IsSelected}" Value="True"><Setter Property="BorderBrush" Value="{DynamicResource DeckAccentText}"/></DataTrigger>
+      </Style.Triggers>
+    </Style>
+    <DataTemplate DataType="{x:Type vm:DialogChoiceViewModel}">
+      <Button Style="{StaticResource ChoiceButton}" Command="{Binding Command}" AutomationProperties.Name="{Binding AutomationName}">
+        <DockPanel>
+          <ui:SymbolIcon Symbol="{Binding Symbol}" FontSize="22" Margin="0,0,12,0" Foreground="{DynamicResource DeckTextSoft}"/>
+          <ui:SymbolIcon DockPanel.Dock="Right" Symbol="Checkmark24" FontSize="20" Margin="8,0,0,0" Foreground="{DynamicResource DeckAccentText}"
+                         Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}"/>
+          <TextBlock Text="{Binding Text}" TextWrapping="Wrap" VerticalAlignment="Center"/>
+        </DockPanel>
+      </Button>
+    </DataTemplate>
+
     <!-- Tiroir latéral du mode édition : feuille de conteneur, élévation par le ton et non par une ombre -->
     <Style x:Key="DrawerSheet" TargetType="Border">
       <Setter Property="Background" Value="{DynamicResource DeckPanel}"/>
@@ -247,7 +274,21 @@
           <!-- État d'exécution : anneau pendant une action longue, coche (réussie) ou alerte (échec, détail dans le message) -->
           <Border HorizontalAlignment="Left" VerticalAlignment="Top" Margin="8" Padding="6" CornerRadius="16" Background="{DynamicResource DeckTileRunningVeil}"
                   Visibility="{Binding IsRunning, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Action en cours'}">
-            <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
+            <Grid>
+              <ui:ProgressRing IsIndeterminate="{Binding IsRunning}" Width="22" Height="22" Foreground="White"/>
+              <!-- Macro longue : ce carré dit qu'un appui l'arrête -->
+              <Border Width="9" Height="9" CornerRadius="2" Background="White" HorizontalAlignment="Center" VerticalAlignment="Center"
+                      Visibility="{Binding CanStop, Converter={StaticResource BoolVis}}"/>
+            </Grid>
+          </Border>
+          <Border Background="{DynamicResource DeckTileErrorVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
+                  Visibility="{Binding IsStopped, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Macro arrêtée'}">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+              <ui:SymbolIcon Symbol="RecordStop24" Filled="True" Foreground="White" HorizontalAlignment="Center"
+                             FontSize="{Binding DataContext.L.IconSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+              <TextBlock Text="{l:Tr 'Arrêtée'}" Foreground="White" FontWeight="SemiBold" HorizontalAlignment="Center"
+                         FontSize="{Binding DataContext.L.LabelSize, RelativeSource={RelativeSource AncestorType=ItemsControl}}"/>
+            </StackPanel>
           </Border>
           <Border Background="{DynamicResource DeckTileDoneVeil}" CornerRadius="{Binding DataContext.L.TileRadius, RelativeSource={RelativeSource AncestorType=ItemsControl}}"
                   Visibility="{Binding IsSuccess, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Action réussie'}">
@@ -646,11 +687,11 @@
                     AutomationProperties.Name="{l:Tr 'Rétablir la modification annulée'}" ToolTip="{Binding Editor.RedoTooltip}">
               <ui:SymbolIcon Symbol="ArrowRedo24"/>
             </Button>
-            <Button Style="{StaticResource DockButton}" Command="{Binding QuitEditCommand}" AutomationProperties.Name="{l:Tr 'Quitter sans enregistrer'}"
-                    ToolTip="{l:Tr 'Quitter en annulant les modifications faites depuis l\'ouverture du mode édition'}">
+            <Button Style="{StaticResource DockButton}" Command="{Binding QuitEditCommand}" AutomationProperties.Name="{l:Tr 'Tout annuler et quitter le mode édition'}"
+                    ToolTip="{l:Tr 'Annuler toutes les modifications faites depuis l\'ouverture du mode édition, puis le quitter'}">
               <StackPanel Orientation="Horizontal">
                 <ui:SymbolIcon Symbol="Dismiss24" Margin="0,0,8,0"/>
-                <TextBlock Text="{l:Tr 'Quitter'}" VerticalAlignment="Center"/>
+                <TextBlock Text="{l:Tr 'Tout annuler'}" VerticalAlignment="Center"/>
               </StackPanel>
             </Button>
             <Button Style="{StaticResource DockAccentButton}" Command="{Binding EndEditCommand}" AutomationProperties.Name="{l:Tr 'Terminer la modification'}" ToolTip="{l:Tr 'Garder les modifications et quitter'}">
@@ -807,12 +848,22 @@
         </controls:AccessibleContent.InputBindings>
         <controls:AccessibleContent.Template>
           <ControlTemplate TargetType="ContentControl">
-            <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1" CornerRadius="20" Padding="28,24,28,22">
+            <Border x:Name="Card" Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckLine}" BorderThickness="1" CornerRadius="20" Padding="28,24,28,22">
               <ContentPresenter/>
             </Border>
+            <ControlTemplate.Triggers>
+              <!-- Accueil : la croix de 48 px occupe déjà le haut ; la carte tient dans la plus petite fenêtre (640 × 420) -->
+              <DataTrigger Binding="{Binding IsStep}" Value="True"><Setter TargetName="Card" Property="Padding" Value="24,10,18,18"/></DataTrigger>
+            </ControlTemplate.Triggers>
           </ControlTemplate>
         </controls:AccessibleContent.Template>
         <StackPanel>
+          <!-- Étape de l'accueil : avancement, et une croix pour tout quitter -->
+          <DockPanel Margin="0,0,0,2" Visibility="{Binding IsStep, Converter={StaticResource BoolVis}}">
+            <ui:Button DockPanel.Dock="Right" Command="{Binding CancelCommand}" Icon="{ui:SymbolIcon Dismiss24}" Appearance="Transparent" MinWidth="48" MinHeight="48" Padding="0"
+                       TabIndex="10" AutomationProperties.Name="{l:Tr 'Quitter l\'accueil'}" ToolTip="{l:Tr 'Quitter l\'accueil'}"/>
+            <TextBlock Text="{Binding Progress}" FontSize="{StaticResource FontSizeBody}" FontWeight="SemiBold" Foreground="{DynamicResource DeckAccentText}" VerticalAlignment="Center"/>
+          </DockPanel>
           <TextBlock Text="{Binding Title}" FontSize="{StaticResource FontSizeDisplay}" FontWeight="SemiBold" Foreground="{DynamicResource DeckText}" TextWrapping="Wrap"
                      AutomationProperties.HeadingLevel="Level1"/>
           <ScrollViewer MaxHeight="320" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Focusable="False" Margin="0,10,0,0">
@@ -836,11 +887,29 @@
           </ui:PasswordBox>
           <TextBlock Text="{Binding ErrorText}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeBody}" Margin="2,6,0,0"
                      AutomationProperties.LiveSetting="Assertive" Visibility="{Binding HasError, Converter={StaticResource BoolVis}}"/>
-          <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,22,0,0">
+          <ItemsControl x:Name="DialogChoices" ItemsSource="{Binding Choices}" Focusable="False" Margin="-4,12,-4,0" Visibility="{Binding IsStep, Converter={StaticResource BoolVis}}">
+            <ItemsControl.ItemsPanel>
+              <ItemsPanelTemplate><UniformGrid Columns="{Binding ChoiceColumns}"/></ItemsPanelTemplate>
+            </ItemsControl.ItemsPanel>
+          </ItemsControl>
+          <TextBlock Text="{Binding Detail}" TextWrapping="Wrap" FontSize="{StaticResource FontSizeBody}" Foreground="{DynamicResource DeckTextSoft}" Margin="2,8,0,0"
+                     AutomationProperties.LiveSetting="Polite" Visibility="{Binding HasDetail, Converter={StaticResource BoolVis}}"/>
+          <DockPanel Margin="0,22,0,0" LastChildFill="False">
+           <ui:Button Content="{l:Tr 'Retour'}" Command="{Binding BackCommand}" Icon="{ui:SymbolIcon ArrowLeft24}" MinHeight="52" Padding="20,0"
+                      Visibility="{Binding ShowBack, Converter={StaticResource BoolVis}}"/>
+           <StackPanel Orientation="Horizontal" DockPanel.Dock="Right">
             <ui:Button Content="{l:Tr 'Annuler##fermer'}" Command="{Binding CancelCommand}" MinHeight="52" MinWidth="120" Padding="24,0" Margin="0,0,10,0"
                        Visibility="{Binding ShowCancel, Converter={StaticResource BoolVis}}"/>
-            <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" Appearance="Primary" MinHeight="52" MinWidth="120" Padding="24,0"/>
-          </StackPanel>
+            <ui:Button x:Name="DialogOk" Content="{Binding ConfirmText}" Command="{Binding ConfirmCommand}" MinHeight="52" MinWidth="120" Padding="24,0">
+              <ui:Button.Style>
+                <Style TargetType="ui:Button" BasedOn="{StaticResource {x:Type ui:Button}}">
+                  <Setter Property="Appearance" Value="Primary"/>
+                  <Style.Triggers><DataTrigger Binding="{Binding IsPassing}" Value="True"><Setter Property="Appearance" Value="Secondary"/></DataTrigger></Style.Triggers>
+                </Style>
+              </ui:Button.Style>
+            </ui:Button>
+           </StackPanel>
+          </DockPanel>
         </StackPanel>
       </controls:AccessibleContent>
     </Grid>

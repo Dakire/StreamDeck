@@ -19,9 +19,10 @@ public class ConfigStoreTests
             cfg.Spacing += 1;
             // Fichier tenu un instant (antivirus) : la seconde écriture attend, l'ancien contenu est encore sur le disque
             var held = new FileStream(ConfigStore.FilePath, FileMode.Open, FileAccess.Read, FileShare.Read);
-            var write = System.Threading.Tasks.Task.Run(() => ConfigStore.Save(cfg));
+            // Un fil chacun, hors du pool : tous deux attendent en bloquant, et une petite machine n'aurait plus de fil pour la suite du test (qui relâche le fichier)
+            var write = OnItsOwnThread(() => { ConfigStore.Save(cfg); return true; });
             while (!File.Exists(ConfigStore.FilePath + ".tmp") && !write.IsCompleted) await System.Threading.Tasks.Task.Delay(1);
-            var own = System.Threading.Tasks.Task.Run(ConfigStore.IsOwnWrite);    // le rechargement à chaud tombe pendant l'écriture
+            var own = OnItsOwnThread(ConfigStore.IsOwnWrite);    // le rechargement à chaud tombe pendant l'écriture
             await System.Threading.Tasks.Task.Delay(50);
             held.Dispose();
             // Machine très lente : « un instant » a duré plus que les essais de l'écriture (160 ms), qui a renoncé ; la situation voulue n'a pas eu lieu, on la rejoue
@@ -32,6 +33,9 @@ public class ConfigStoreTests
             return;
         }
     }
+
+    static System.Threading.Tasks.Task<T> OnItsOwnThread<T>(System.Func<T> work) =>
+        System.Threading.Tasks.Task.Factory.StartNew(work, default, System.Threading.Tasks.TaskCreationOptions.LongRunning, System.Threading.Tasks.TaskScheduler.Default);
 
     [Fact]
     public void AFailedWriteLeavesTheFileRecognizedAsOurs()

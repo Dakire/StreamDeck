@@ -18,6 +18,7 @@ public sealed class HttpAction : ActionHandler
     /// <inheritdoc/>
     public override async Task<string?> ExecuteAsync(DeckAction action, StepContext context, CancellationToken cancellation)
     {
+        if (ConfigSecrets.IsLocked(action)) throw new InvalidOperationException(ConfigSecrets.LockedMessage);
         if (!Uri.TryCreate(action.Value.Trim(), UriKind.Absolute, out var uri) || uri.Scheme is not ("http" or "https"))
             throw new InvalidOperationException(Loc.T("L'adresse doit commencer par http:// ou https://"));
         // Valeur masquée à l'export (AUDIT-3 7.4) : rien n'est envoyé à une adresse factice

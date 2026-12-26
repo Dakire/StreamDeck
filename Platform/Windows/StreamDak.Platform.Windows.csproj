@@ -8,12 +8,16 @@
     <ImplicitUsings>disable</ImplicitUsings>
     <AssemblyName>StreamDak.Platform.Windows</AssemblyName>
     <RootNamespace>StreamDak.Platform.Windows</RootNamespace>
+    <!-- NativeMediaSession : appels par la table des méthodes WinRT (ADR 0053) -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\Core\StreamDak.Core.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="StreamDak.Tests" />
+    <!-- Média en cours seulement : NativeMediaSession -->
+    <InternalsVisibleTo Include="StreamDak.Integrations.WindowsSystem" />
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="11.0.0" />

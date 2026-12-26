@@ -25,17 +25,17 @@ public sealed partial class EditorViewModel
         var items = new List<MenuItemSpec>();
         if (!occupied)
         {
-            items.Add(new(Loc.T("Coller"), () => { SelectIndex(slot.Index); PasteCommand.Execute(null); }, SymbolRegular.ClipboardPaste24, "Ctrl+V", Enabled: _doc.HasClipboard));
+            items.Add(new(Loc.T("Coller"), () => { SelectIndex(slot.Index); PasteCommand.Execute(null); }, SymbolRegular.ClipboardPaste24, HotkeyConflicts.Display("ctrl+v"), Enabled: _doc.HasClipboard));
             items.Add(new(Loc.T("Créer un dossier"), () => { SelectIndex(slot.Index); CreateFolderHere(); }, SymbolRegular.FolderAdd24));
             return items;
         }
         if (folder) items.Add(new(Loc.T("Ouvrir le dossier"), OpenSelectedFolder, SymbolRegular.FolderOpen24, Loc.T("Entrée")));
         items.Add(new(Loc.T("Modifier le titre"), () => _shell.FocusTitle(), SymbolRegular.TextT24, "F2"));
         items.Add(MenuItemSpec.Separator);
-        items.Add(new(Loc.T("Copier"), () => CopyCommand.Execute(null), SymbolRegular.Copy24, "Ctrl+C"));
-        items.Add(new(Loc.T("Couper"), () => CutCommand.Execute(null), SymbolRegular.Cut24, "Ctrl+X"));
-        items.Add(new(Loc.T("Coller"), () => PasteCommand.Execute(null), SymbolRegular.ClipboardPaste24, "Ctrl+V", Enabled: _doc.HasClipboard));
-        items.Add(new(Loc.T("Dupliquer"), () => DuplicateCommand.Execute(null), SymbolRegular.CopyAdd24, "Ctrl+D"));
+        items.Add(new(Loc.T("Copier"), () => CopyCommand.Execute(null), SymbolRegular.Copy24, HotkeyConflicts.Display("ctrl+c")));
+        items.Add(new(Loc.T("Couper"), () => CutCommand.Execute(null), SymbolRegular.Cut24, HotkeyConflicts.Display("ctrl+x")));
+        items.Add(new(Loc.T("Coller"), () => PasteCommand.Execute(null), SymbolRegular.ClipboardPaste24, HotkeyConflicts.Display("ctrl+v"), Enabled: _doc.HasClipboard));
+        items.Add(new(Loc.T("Dupliquer"), () => DuplicateCommand.Execute(null), SymbolRegular.CopyAdd24, HotkeyConflicts.Display("ctrl+d")));
 
         var otherPages = Pages.Where(p => p.Index != _page).ToList();
         var folders = Slots.Where(s => s.IsFolder && s.Index != slot.Index).ToList();
@@ -148,7 +148,7 @@ public sealed partial class EditorViewModel
     public async System.Threading.Tasks.Task ShowInfoAsync(CatalogAction a)
     {
         var steps = a.IsFolder ? Loc.T("Ouvre une grille de sous-boutons.") : string.Join("\n", a.Actions.Select((s, i) =>
-            $"{i + 1}. {s.Type}{(string.IsNullOrEmpty(s.Value) ? "" : " : " + s.Value)}"));
+            $"{i + 1}. " + (string.IsNullOrEmpty(s.Value) ? s.Type : Loc.F($"{s.Type} : {(s.Type == ActionTypes.Hotkey ? HotkeyConflicts.Display(s.Value) : s.Value)}"))));
         var text = Loc.F($"{a.Description}\n\nCatégorie : {a.Category}\n\nÉtapes :\n{steps}") + (a.Note != null ? $"\n\n{a.Note}" : "");
         await _shell.InfoAsync(a.Name, text);
     }

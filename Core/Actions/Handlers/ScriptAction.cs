@@ -32,7 +32,7 @@ public sealed class ScriptAction : ActionHandler
         if (result.ExitCode != 0)
         {
             var why = LastLine(result.Error) ?? LastLine(result.Output);
-            throw new InvalidOperationException(Loc.F($"Le script a échoué (code {result.ExitCode})") + (why != null ? " : " + why : ""));
+            throw new InvalidOperationException(why != null ? Loc.F($"{Loc.F($"Le script a échoué (code {result.ExitCode})")} : {why}") : Loc.F($"Le script a échoué (code {result.ExitCode})"));
         }
         return FirstLine(result.Output) is { } first ? Loc.T("Script terminé : ") + first : Loc.T("Script terminé");
     }
