@@ -52,9 +52,9 @@ public sealed record AudioDeviceQuery(AudioFlow? Flow, string Text)
         throw new InvalidOperationException(Loc.F($"Plusieurs périphériques correspondent à « {Text} » : {Describe(matches)}. Précise le nom, ou « capture: » / « render: »"));
     }
 
-    /// <summary>Liste lisible : « Sortie : Haut-parleurs (Focusrite) ; Entrée : Micro (Focusrite) ».</summary>
+    /// <summary>Liste lisible : « Sortie : Haut-parleurs (Focusrite) · Entrée : Micro (Focusrite) ».</summary>
     public static string Describe(IEnumerable<AudioEndpoint> endpoints) =>
-        string.Join(" ; ", endpoints.Select(e => (e.Flow == AudioFlow.Capture ? Loc.T("Entrée : ") : Loc.T("Sortie : ")) + e.Name));
+        string.Join(" · ", endpoints.Select(e => (e.Flow == AudioFlow.Capture ? Loc.T("Entrée : ") : Loc.T("Sortie : ")) + e.Name));
 }
 
 /// <summary>Argument d'une commande « audiodevice » : « périphérique » ou « périphérique=niveau ».</summary>

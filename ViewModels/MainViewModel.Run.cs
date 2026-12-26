@@ -133,7 +133,7 @@ public partial class MainViewModel
             var step = def.Actions.Count > 1 ? Loc.F($" (étape {result.Step + 1})") : "";
             // Récupérable : « Modifier » ouvre le bouton pour corriger ses réglages (programme, adresse, raccourci…)
             Action? fix = TryGetSlot(tile, out var place, out var index) ? () => StartEditing(place, index) : null;
-            SetStatus($"{def.Label}{step} : {result.Message}", actionText: fix == null ? null : Loc.T("Modifier"), action: fix);
+            SetStatus(Loc.F($"{def.Label + step} : {result.Message}"), actionText: fix == null ? null : Loc.T("Modifier"), action: fix);
             Log.Warn($"Bouton « {def.Label} »{step} : {result.Outcome} — {result.Message}");
         }
         else if (result.Message != null) SetStatus(result.Message, error: false);

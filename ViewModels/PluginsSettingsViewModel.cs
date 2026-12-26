@@ -23,7 +23,7 @@ public sealed record PluginItemViewModel(string Name, SymbolRegular Symbol, stri
     /// <summary>true si un bouton est affiché.</summary>
     public bool HasAction => ActionCommand != null;
     /// <summary>Nom du bouton pour un lecteur d'écran, avec celui du plugin.</summary>
-    public string ActionName => $"{ActionText} : {Name}";
+    public string ActionName => Loc.F($"{ActionText} : {Name}");
 }
 
 /// <summary>

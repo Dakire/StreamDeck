@@ -107,7 +107,7 @@ public sealed class AudioDevicesWidget : IWidget
             try
             {
                 var s = _audio.ReadEndpoint(e.Id);
-                return $"{what} : {e.Name} · {(s.Muted ? Loc.T("coupé") : Loc.F($"{s.Percent} %"))}";
+                return Loc.F($"{what} : {e.Name}") + " · " + (s.Muted ? Loc.T("coupé") : Loc.F($"{s.Percent} %"));
             }
             catch (Exception ex) when (ex is InvalidOperationException or System.Runtime.InteropServices.COMException) { return Loc.F($"{what} : {e.Name}"); }
         }

@@ -146,7 +146,7 @@ public partial class ActionStepViewModel : ObservableObject
         }
     }
     /// <summary>Nom accessible de la ligne d'une étape réduite : rang, type, résumé et problème éventuel.</summary>
-    public string LineName => $"{Title}, {TypeLabel} : {Summary}" + (Issues.Count > 0 ? ". " + Issues[0].Prefix + Issues[0].Message : "");
+    public string LineName => Loc.F($"{Title + ", " + TypeLabel} : {Summary}") + (Issues.Count > 0 ? ". " + Issues[0].Prefix + Issues[0].Message : "");
     /// <summary>Nom accessible de « monter ».</summary>
     public string MoveUpName => Loc.F($"{Title} : monter");
     /// <summary>Nom accessible de « descendre ».</summary>

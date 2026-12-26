@@ -14,7 +14,7 @@ public static class IntegrationCatalog
         .Select(c => new CatalogAction(
             EntryId(integration, c), integration.Category, c.Label, c.Description, c.Icon, c.Color,
             new[] { new DeckAction { Type = integration.Id, Value = c.Name } },
-            c.ArgHint is { } hint ? $"{(c.ArgRequired ? Loc.T("Obligatoire") : Loc.T("Facultatif"))} : {hint}." : null,
+            c.ArgHint is { } hint ? Loc.F($"{(c.ArgRequired ? Loc.T("Obligatoire") : Loc.T("Facultatif"))} : {hint}") + "." : null,
             false, $"{integration.Name} {integration.Id}"))
         .ToList();
 }
