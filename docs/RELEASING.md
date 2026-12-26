@@ -1,6 +1,6 @@
 # Publier une version
 
-Dernière publiée : **2.3.0** (26 décembre 2026, pas de 2.1.4).
+Dernière publiée : **2.4.0** (26 décembre 2026, pas de 2.1.4).
 
 1. Mettre à jour `<Version>` dans `Directory.Build.props` et ajouter la section `## [x.y.z]` du `CHANGELOG.md` (elle devient le texte de la release).
 2. Vérifier en local : `./build.ps1` (tests + installateurs + `checksums.txt`).
