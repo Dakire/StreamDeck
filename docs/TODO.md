@@ -41,6 +41,8 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 - [x] **4.2 Sortir les textes du code** (L). Anglais complet : application, intégrations, page du téléphone, installateur (ADR 0047). Un test refuse un texte non traduit. Allemand, espagnol et italien ajoutés en 2.2.0 (un fichier `Core/Languages/<code>.json` chacun).
 - [x] **4.3 Raccourcis affichés en français** (S). L'éditeur montre `ctrl+shift+esc` ; afficher « Ctrl + Maj + Échap » sans changer la valeur enregistrée.
 - [x] **4.4 Une seule façon de s'adresser à l'utilisateur** (S). L'application tutoie, la FAQ du README vouvoie.
+- [ ] **4.5 Relecture par des personnes de langue maternelle** (S). Allemand, espagnol et italien : surtout les menus d'autres logiciels (OBS, Discord, Teams, Notion, Android, iOS), écrits de mémoire.
+- [ ] **4.6 Titres longs sur un widget 1 × 1** (S). En espagnol et en allemand, certains titres et messages d'aide sont coupés.
 
 ## 5. Performance
 

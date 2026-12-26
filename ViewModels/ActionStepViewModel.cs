@@ -79,7 +79,7 @@ public partial class ActionStepViewModel : ObservableObject
     static readonly (string Key, string Label)[] MediaKeys =
     {
         ("playpause", Loc.T("Lecture / Pause")), ("prev", Loc.T("Précédent")), ("next", Loc.T("Suivant")), ("stop", Loc.T("Stop")),
-        ("mute", Loc.T("Muet")), ("voldown", "Volume −"), ("volup", Loc.T("Volume +")),
+        ("mute", Loc.T("Muet")), ("voldown", Loc.T("Volume -")), ("volup", Loc.T("Volume +")),
     };
 
     static string ProgramFilter => Loc.T("Programmes|*.exe;*.lnk;*.bat;*.cmd|Tous les fichiers|*.*");

@@ -181,11 +181,11 @@ public sealed partial class EditorViewModel
                 s.Face = TileFaceData.From(b);
                 var issues = ActionValidator.Validate(b, cfg, profile);
                 s.Issue = ActionValidator.Worst(issues);
-                s.IssueText = string.Join(" ; ", issues.Select(i => i.Message));
+                s.IssueText = string.Join(" · ", issues.Select(i => i.Message));
                 string kind = b.IsFolder ? Loc.T("Dossier") : b.Actions.Count > 1 ? Loc.F($"{b.Actions.Count} étapes") : "";
                 string name = b.Label.Length > 0 ? b.Label : Loc.T("Sans titre");
-                s.AutomationName = Loc.F($"Case {pos + 1} : {(kind.Length > 0 ? kind + " " : "")}{name}") + (s.Issue != null ? $". {(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}" : "");
-                s.Tooltip = s.Issue != null ? $"{name}\n{(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}" : name;
+                s.AutomationName = Loc.F($"Case {pos + 1} : {(kind.Length > 0 ? kind + " " : "")}{name}") + (s.Issue != null ? ". " + Loc.F($"{(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}") : "");
+                s.Tooltip = s.Issue != null ? name + "\n" + Loc.F($"{(s.Issue == Severity.Error ? Loc.T("Erreur") : Loc.T("Attention"))} : {s.IssueText}") : name;
             }
         }
         int overflowCount = Math.Max(0, needed - capacity);

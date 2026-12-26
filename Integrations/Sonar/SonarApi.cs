@@ -116,7 +116,7 @@ public static class SonarApi
     /// <summary>Nom affiché d'un canal (« chatCapture » devient « Micro »).</summary>
     public static string Label(string channel) => channel.ToLowerInvariant() switch
     {
-        "master" => Loc.T("Principal"), "game" => Loc.T("Jeu"), "chatrender" => Loc.T("Discussion"), "media" => Loc.T("Média"), "aux" => Loc.T("Aux"), "chatcapture" => Loc.T("Micro"), _ => channel,
+        "master" => Loc.T("Principal##canal"), "game" => Loc.T("Jeu"), "chatrender" => Loc.T("Discussion"), "media" => Loc.T("Média"), "aux" => Loc.T("Aux"), "chatcapture" => Loc.T("Micro"), _ => channel,
     };
 
     /// <summary>true si l'adresse vise cette machine en HTTP ou HTTPS, sans identifiants : GG et Sonar ne se parlent jamais ailleurs.</summary>

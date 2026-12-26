@@ -302,6 +302,7 @@
   "disparaît : ": "entfällt: ",
   "1 disparaît": "1 entfällt",
   "Principal": "Allgemein",
+  "Principal##canal": "Master",
   "La clé « Pages » est ignorée parce que « Profiles » est présente.": "Der Schlüssel „Pages“ wird ignoriert, weil „Profiles“ vorhanden ist.",
   "Page 1": "Seite 1",
   "Type de page inconnu « {0} » sur « {1} » : affichée comme une grille de boutons.": "Unbekannter Seitentyp „{0}“ bei „{1}“: Wird als Button-Raster angezeigt.",

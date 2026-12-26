@@ -302,6 +302,7 @@
   "disparaît : ": "removed: ",
   "1 disparaît": "1 removed",
   "Principal": "Main",
+  "Principal##canal": "Main",
   "La clé « Pages » est ignorée parce que « Profiles » est présente.": "The “Pages” key is ignored because “Profiles” is present.",
   "Page 1": "Page 1",
   "Type de page inconnu « {0} » sur « {1} » : affichée comme une grille de boutons.": "Unknown page type “{0}” on “{1}”: shown as a button grid.",

@@ -99,7 +99,7 @@ public static class HotkeyConflicts
             var key = Normalize(combo);
             var uses = KnownUses(combo);
             if (uses.Count > 0)
-                warnings.Add(Loc.F($"{Display(combo)} part vers l'application au premier plan, et c'est aussi : {string.Join(" ; ", uses)}. Choisis une combinaison libre ") +
+                warnings.Add(Loc.F($"{Display(combo)} part vers l'application au premier plan, et c'est aussi : {string.Join(" · ", uses)}. Choisis une combinaison libre ") +
                              Loc.T("(par exemple Ctrl+Alt+Maj+une lettre) et déclare-la dans l'application visée."));
             var others = config.Profiles.SelectMany(p => p.Pages.SelectMany(page => DeckDocument.AllButtons(page.Buttons).Select(b => (Profile: p.Name, Page: page.Name, Button: b))))
                 .Where(x => !ReferenceEquals(x.Button, self) && !ReferenceEquals(x.Button, button)

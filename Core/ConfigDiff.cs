@@ -33,7 +33,7 @@ public sealed record ConfigDiffSummary(int ProfilesBefore, int ProfilesAfter, IR
                 var detail = new List<string>();
                 if (AddedProfiles.Count > 0) detail.Add(Loc.T("revient : ") + string.Join(", ", AddedProfiles.Take(5)));
                 if (RemovedProfiles.Count > 0) detail.Add(Loc.T("disparaît : ") + string.Join(", ", RemovedProfiles.Take(5)));
-                lines.Add(Loc.F($"Profils : {ProfilesBefore} → {ProfilesAfter}") + (detail.Count > 0 ? " (" + string.Join(" ; ", detail) + ")" : ""));
+                lines.Add(Loc.F($"Profils : {ProfilesBefore} → {ProfilesAfter}") + (detail.Count > 0 ? " (" + string.Join(" · ", detail) + ")" : ""));
             }
             if (PagesBefore != PagesAfter) lines.Add(Loc.F($"Pages : {PagesBefore} → {PagesAfter}"));
             var buttons = new List<string>();
