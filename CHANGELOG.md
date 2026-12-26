@@ -24,7 +24,7 @@ Format inspiré de [Keep a Changelog](https://keepachangelog.com/fr/1.1.0/). Les
 - **Macros** : les étapes tiennent sur une ligne, seule celle que tu règles est dépliée.
 - **Catalogue plus court** : actions récentes en tête, intégrations non activées regroupées en bas ; « Applications cibles » devient « Raccourcis par logiciel ».
 - **Raccourcis affichés en clair** (« Ctrl + Maj + Échap ») ; la façon de les saisir ne change pas.
-- **Installation plus légère** : environ 55 Mo de moins une fois installé.
+- **Installation plus légère** : environ 55 Mo de moins une fois installé (25 Mo pour la variante sans runtime).
 - **Deck réduit, masqué ou session verrouillée** : les pages web ne se dessinent plus (le son continue) et les relevés s'arrêtent ; tout est à jour au retour. Un minuteur sonne à l'heure même
   quand le deck est masqué.
 - **Plus rapide** : changement de page (presque deux fois), ouverture des paramètres (environ 40 % dans nos mesures), démarrage avec les badges de notifications.

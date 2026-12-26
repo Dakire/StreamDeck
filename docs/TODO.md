@@ -31,7 +31,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 - [x] **3.3 Retirer 55 Mo de Windows SDK** (M). `Microsoft.Windows.SDK.NET.dll` ne sert qu'à `WindowsProbe.cs` (média en cours). Un accès COM direct l'éviterait. À peser contre la simplicité actuelle.
 - [x] **3.4 Désinstallation plus prudente** (S). `[UninstallDelete]` efface tout le dossier d'installation. Si l'utilisateur a choisi un dossier qui contenait déjà des fichiers, ils partent avec. Ne supprimer que les fichiers posés.
 - [x] **3.5 Variante sans runtime** (S). Si .NET 10 manque, proposer d'ouvrir la page de téléchargement au lieu d'afficher seulement l'adresse.
-- [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1.
+- [ ] **3.6 Publier sur winget** (M) 🔒. Installation et mise à jour en une commande. Plus simple après 3.1. Préparé (`installer/winget.ps1`), accord donné : envoi après la publication de la 2.2.0.
 - [ ] **3.7 ARM64 natif** (M) 🔒. L'installateur n'accepte que x64 et l'émulation. Utile seulement si un tel PC est visé.
 - [x] **3.8 Pare-feu et télécommande** (S). Vérifier ce que voit l'utilisateur quand Windows bloque le port, et l'expliquer dans Paramètres › Téléphone. Pas de règle ajoutée sans accord.
 
@@ -90,6 +90,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 
 - [x] **10.1 Tester la page du téléphone en CI** (M). `app.js` (261 lignes) n'est essayé qu'à la main : appuis, coupure, reconnexion.
 - [ ] **10.2 Coupure silencieuse** (S). Observée une fois, jamais reproduite ; un filet existe. Consigner les reconnexions pour la comprendre si elle revient.
+- [ ] **10.3 Échec TLS passager** (S). Au premier chargement de la page du téléphone, Chromium abandonne parfois la négociation (2 fois sur 150 dans les tests) ; recharger suffit. Cause à trouver.
 
 ## 11. Sécurité
 
@@ -102,7 +103,7 @@ Rien de ceci n'a pu être vérifié par les tests automatiques.
 ## 12. Tests et CI
 
 - [x] **12.1 Contrôle des dépendances vulnérables** (S). Il cherche une phrase anglaise et ne couvre pas le projet de tests. Lire la sortie JSON de `dotnet list package`.
-- [ ] **12.2 Attentes fixes dans les tests** (M). 126 `Task.Delay` ou `Thread.Sleep`. Attendre une condition, en commençant par les tests déjà instables.
+- [ ] **12.2 Attentes fixes dans les tests** (M). 126 `Task.Delay` ou `Thread.Sleep`. Attendre une condition, en commençant par les tests déjà instables. En partie fait (`Eventually`) ; restent les attentes d'animation des tests de rendu.
 - [x] **12.3 Mesurer la couverture** (S). Aucun chiffre aujourd'hui ; l'utiliser pour trouver les trous, pas comme seuil.
 - [x] **12.4 Paquets** (S). WebView2 a une version plus récente.
 
