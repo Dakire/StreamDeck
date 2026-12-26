@@ -654,6 +654,7 @@ ulle\part.exe" } } });
             Assert.DoesNotContain(catalog.Sections, s => s.Title == "OBS Studio");
             Assert.Equal("OBS Studio", Assert.Single(catalog.Sections[^1].Groups).Title);
             Assert.Equal("1 intégration", catalog.Sections[^1].CountText);
+            Assert.Equal("1", catalog.Sections[^1].ShownCount);
             enabled = true;
             catalog.Refresh();
             Assert.Contains(catalog.Sections, s => s.Title == "OBS Studio");

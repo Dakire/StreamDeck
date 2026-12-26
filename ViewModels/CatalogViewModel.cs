@@ -75,6 +75,8 @@ public sealed partial class CatalogSectionViewModel : ObservableObject
     public ObservableCollection<CatalogSectionViewModel> Groups { get; } = new();
     /// <summary>Nombre d'actions (ou d'intégrations pour un regroupement), affiché à côté du titre.</summary>
     public string CountText => Groups.Count > 0 ? Groups.Count == 1 ? Loc.T("1 intégration") : Loc.F($"{Groups.Count} intégrations") : Items.Count == 1 ? Loc.T("1 action") : Loc.F($"{Items.Count} actions");
+    /// <summary>Compte affiché : un regroupement a déjà « intégrations » dans son titre, seul le nombre tient à côté.</summary>
+    public string ShownCount => Groups.Count > 0 ? Groups.Count.ToString(System.Globalization.CultureInfo.CurrentCulture) : CountText;
     /// <summary>Nom accessible de l'en-tête : titre et nombre d'actions.</summary>
     public string AutomationName => $"{Title}, {CountText}";
 
