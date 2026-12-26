@@ -61,8 +61,10 @@ header { display: flex; align-items: center; gap: var(--gap); min-block-size: 2.
 .voyant.on { background: currentColor; }
 .avance { position: absolute; inset-block-end: 0; inset-inline-start: 0; block-size: 0.25rem; background: var(--accent); }
 .etat { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; }
-.etat.running { border: 3px dashed var(--accent); animation: pulse 0.9s ease-in-out infinite alternate; }
+.etat.running, .etat.stoppable { border: 3px dashed var(--accent); animation: pulse 0.9s ease-in-out infinite alternate; }
 .touche.envoi { box-shadow: inset 0 0 0 3px var(--accent); }
+/* Macro longue : le carré « arrêt » dit qu'un appui l'interrompt */
+.etat.stoppable::after { content: ''; position: absolute; inset-block-start: 0.4rem; inset-inline-start: 0.4rem; inline-size: 0.8rem; block-size: 0.8rem; border-radius: 0.15rem; background: var(--accent); }
 .etat.success { border: 3px solid var(--accent); }
 .etat.error { border: 3px solid var(--danger); }
 @keyframes pulse { from { opacity: 0.35; } to { opacity: 1; } }
@@ -116,5 +118,5 @@ form button { background: var(--accent); color: var(--on-accent); font-weight: 6
 }
 @media (prefers-reduced-motion: reduce) {
   button { transition: none; }
-  .etat.running { animation: none; }
+  .etat.running, .etat.stoppable { animation: none; }
 }

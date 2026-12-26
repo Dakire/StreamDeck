@@ -93,7 +93,7 @@ public sealed class RemoteTile
     public string? Badge { get; init; }
     /// <summary>Voyant : "on", "off" ou null.</summary>
     public string? State { get; init; }
-    /// <summary>"running", "success", "error" ou null.</summary>
+    /// <summary>"running", "stoppable" (en cours, un appui l'arrête), "success", "error" ou null.</summary>
     public string? Run { get; init; }
     /// <summary>true pour un dossier.</summary>
     public bool Folder { get; init; }

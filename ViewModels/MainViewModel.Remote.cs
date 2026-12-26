@@ -67,7 +67,7 @@ public partial class MainViewModel
             Fill = Css(face.Background), Plate = face.Kind == TileKind.Navigation ? null : Css(face.Plate), Ink = Css(face.Foreground), Text = Css(face.LabelBrush),
             Badge = face.Badge, State = face.State is { } on ? on ? "on" : "off" : null, Folder = face.IsFolder, Dimmed = face.IsDisabled || face.Unavailable, Progress = face.Progress,
             Detail = face.Caption.Length > 0 ? face.Caption : null,
-            Run = tile.RunState switch { TileRunState.Running => "running", TileRunState.Success => "success", TileRunState.Error => "error", _ => null },
+            Run = tile.RunState switch { TileRunState.Running => tile.CanStop ? "stoppable" : "running", TileRunState.Success => "success", TileRunState.Error => "error", _ => null },
         };
     }
 
@@ -110,11 +110,18 @@ public partial class MainViewModel
 
     /// <summary>
     /// Appui du téléphone. Le réseau peut livrer ensemble deux appuis espacés sur l'écran (volume + tapoté) : l'écart se mesure donc sur le téléphone (app.js), pas à
-    /// l'arrivée, et un appui attend la fin d'une exécution brève au lieu d'être perdu. Derrière une action longue, il est ignoré comme sur le deck.
+    /// l'arrivée, et un appui attend la fin d'une exécution brève au lieu d'être perdu. Derrière une action longue, il est ignoré comme sur le deck ; il arrête une
+    /// macro dont le signe d'arrêt était affiché à son arrivée.
     /// </summary>
     async System.Threading.Tasks.Task RunRemoteTileAsync(DeckTileViewModel tile)
     {
-        var button = tile.Button;
+        var button = tile.Button!;
+        if (_macros.TryGetValue(button, out var macro))
+        {
+            bool stop = macro.CanStop;
+            PressRunningMacro(button, macro);   // l'attente qui suit ne laisse pas le signe d'arrêt apparaître pour cet appui
+            if (stop) return;
+        }
         long limit = Environment.TickCount64 + RemoteQueueMs;
         while (tile.InFlight && Environment.TickCount64 < limit) await System.Threading.Tasks.Task.Delay(15);
         // Pendant l'attente, la page a pu changer (la case montre un autre bouton) ou l'édition s'ouvrir
