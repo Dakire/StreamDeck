@@ -266,8 +266,8 @@ Résultat dans `artifacts/installer` (ignoré par git) :
 
 | Fichier | Contenu |
 |---|---|
-| `StreamDak-<version>-self-contained-Setup.exe` | runtime .NET embarqué (≈ 65 Mo) : variante par défaut |
-| `StreamDak-<version>-framework-dependent-Setup.exe` | léger (≈ 11 Mo), demande le runtime « .NET Desktop 10 » |
+| `StreamDak-<version>-self-contained-Setup.exe` | runtime .NET embarqué (≈ 56 Mo) : variante par défaut |
+| `StreamDak-<version>-framework-dependent-Setup.exe` | léger (≈ 10 Mo), demande le runtime « .NET Desktop 10 » |
 | `checksums.txt` | sommes SHA-256 de ces fichiers (exigées par la mise à jour automatique) |
 
 Publication seule, sans installateur : `dotnet publish StreamDak.csproj -c Release -r win-x64 --self-contained false -o artifacts/publish`.
