@@ -1,0 +1,6 @@
+{
+  "name": "Bonjour (exemple)",
+  "author": "StreamDak",
+  "version": "1.0.0",
+  "description": "Exemple de plugin : une commande et une valeur à afficher sur une touche."
+}

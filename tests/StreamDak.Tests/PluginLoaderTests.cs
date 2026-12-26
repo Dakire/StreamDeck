@@ -67,15 +67,17 @@ public class PluginLoaderTests : IDisposable
     }
 
     [Fact]
-    public void FirstUseTrustsPluginsAlreadyThereThenRefusesNewOnesAndChangedOnes()
+    public void NothingIsEverTrustedByItselfAndAChangedPluginIsRefusedAgain()
     {
         InstallSampleCopy("Ancien");
         var trust = PluginTrust.Open(_dir);
         Assert.False(trust.FileExists);
 
-        // Première utilisation : le plugin déjà posé reste chargé et la liste est créée
-        Assert.Equal(new[] { "Ancien" }, PluginLoader.Load(_dir, trust).Select(p => p.Name));
-        Assert.True(File.Exists(Path.Combine(_dir, PluginTrust.FileName)));
+        // Première utilisation : même un plugin déjà posé attend l'accord (ADR 0051) ; une liste vide est écrite pour qu'un retour à une version antérieure n'en autorise pas
+        Assert.Empty(PluginLoader.Load(_dir, trust));
+        Assert.Equal("{}", File.ReadAllText(Path.Combine(_dir, PluginTrust.FileName)));
+        Assert.True(PluginTrust.Authorize(_dir, "Ancien", PluginTrust.FolderHash(Path.Combine(_dir, "Ancien"))));
+        Assert.Equal(new[] { "Ancien" }, PluginLoader.Load(_dir, PluginTrust.Open(_dir)).Select(p => p.Name));
 
         // Un plugin posé ensuite n'est pas chargé tant que son empreinte n'est pas listée
         InstallSampleCopy("Nouveau");
