@@ -6,8 +6,9 @@ namespace StreamDak.ViewModels;
 /// <summary>
 /// Dimensions de l'interface calculées à partir de la taille de la fenêtre (en DIP) ; recalculées à chaque redimensionnement.
 /// Jetons de mise en page : un espacement de base (Gap), une hauteur tactile (BarH ≥ 52), des rayons proportionnels aux touches.
+/// Comparées par valeur : à taille et format égaux, une reconstruction de la grille ne réveille aucune liaison (ADR 0052).
 /// </summary>
-public sealed class LayoutMetrics
+public sealed record LayoutMetrics
 {
     /// <summary>Rapport largeur / hauteur maximal d'une touche (et inverse en portrait) : jamais de touche étirée en bandeau.</summary>
     public const double MaxAspect = 1.3;
