@@ -65,14 +65,15 @@ public class DeckEditModeTests
         _host.Run(() =>
         {
             Assert.Null(vm.Editor);
-            Assert.Equal(0, vm.CatalogWidth + vm.InspectorHeight);
+            Assert.Equal(0, vm.CatalogWidth);
 
             EnterEdit(vm);
             Assert.NotNull(vm.Editor);
             Assert.True(vm.HasEditor);
             Assert.True(shell.Editing);                                      // la fenêtre devient activable pour la saisie
-            Assert.InRange(vm.CatalogWidth, 300, 420);                       // catalogue à droite
-            Assert.InRange(vm.InspectorHeight, 320, 460);                    // inspecteur sous la grille
+            Assert.InRange(vm.CatalogWidth, 300, 420);                       // un seul panneau, à droite
+            Assert.True(vm.IsPanelOpen);
+            Assert.False(vm.IsPanelOverlay);
             Assert.Empty(windows.Opened);                                    // aucune fenêtre d'édition séparée
         });
     }
@@ -88,7 +89,8 @@ public class DeckEditModeTests
             Assert.False(vm.IsEdit);
             Assert.Null(vm.Editor);
             Assert.False(shell.Editing);                                     // le deck ne prend plus jamais le focus
-            Assert.Equal(0, vm.CatalogWidth + vm.InspectorHeight);
+            Assert.Equal(0, vm.CatalogWidth + vm.PanelInset.Right);
+            Assert.False(vm.IsPanelOpen);
             Assert.Equal(2, shell.EditingChanges);
         });
     }
@@ -108,7 +110,7 @@ public class DeckEditModeTests
             Assert.Equal((cols, rows), (vm.L.Columns, vm.L.Rows));            // même disposition qu'en usage normal
             Assert.True(vm.L.GridW < width, "la grille cède de la place aux panneaux");
             Assert.True(vm.L.GridW + vm.CatalogWidth <= 1920);
-            Assert.True(vm.L.GridH + vm.InspectorHeight <= 1080);
+            Assert.True(vm.L.GridH > 1080 * 0.6, "rien sous la grille");
             vm.EndEditCommand.Execute(null);
             Assert.Equal(width, vm.L.GridW, 1);                               // retour à la taille d'origine
         });
@@ -292,7 +294,8 @@ public class DeckEditModeTests
         _host.Run(() =>
         {
             EnterEdit(vm);
-            vm.OpenPageMenuCommand.Execute(null);
+            vm.OpenMenuCommand.Execute(null);                                  // « … » du dock : les options de la page sans clic droit sur son onglet
+            QuickEditTests.Pick(vm, "Page « A »");
             Assert.True(vm.MenuOpen);
             Assert.Equal("Page « A »", vm.MenuEntries.OfType<MenuHeaderViewModel>().First().Text);
             var texts = vm.MenuEntries.OfType<MenuEntryViewModel>().Select(e => e.Text).ToList();
@@ -523,26 +526,29 @@ public class DeckEditModeTests
             _host.Run(() =>
             {
                 EnterEdit(vm);
+                vm.Editor!.Catalog.Search = "vol";                              // aucune case choisie : le catalogue, avec des lignes à mesurer
+            });
+            _host.Render(win, "deck-edition-tiroirs-1", 1600, 900);
+            _host.Run(() =>
+            {
+                var rows = WpfHost.Descendants<Button>(win.DeckCatalog).Where(b => b.DataContext is CatalogItemViewModel && b.ActualHeight > 0).ToList();
+                Assert.NotEmpty(rows);
+                Assert.All(rows, b => Assert.True(b.ActualHeight >= 44, $"{b.DataContext}: {b.ActualHeight} px"));
                 vm.Tiles.OfType<DeckTileViewModel>().First(t => t.Label == "Deux").Click.Execute(null);
-                vm.Editor!.Catalog.Search = "vol";                              // une recherche déplie les sections : des lignes sont à mesurer
             });
             _host.Render(win, "deck-edition-tiroirs", 1600, 900);
             _host.Run(() =>
             {
                 var content = (DependencyObject)win.Content;
-                var rows = WpfHost.Descendants<Button>(win.DeckCatalog).Where(b => b.DataContext is CatalogItemViewModel && b.ActualHeight > 0).ToList();
-                Assert.NotEmpty(rows);
-                Assert.All(rows, b => Assert.True(b.ActualHeight >= 36, $"{b.DataContext}: {b.ActualHeight} px"));
                 var field = win.DeckProps.TitleBox;
                 Assert.True(field.ActualHeight >= 36, $"champ titre : {field.ActualHeight} px");
                 Assert.Equal("Deux", field.Text);
-                Assert.True(win.DeckCatalog.ActualWidth > 200 && win.DeckProps.ActualWidth > 280);
-                var catalog = win.DeckCatalog.TransformToVisual((System.Windows.Media.Visual)content).Transform(new Point(0, 0));
-                var inspector = win.DeckProps.TransformToVisual((System.Windows.Media.Visual)content).Transform(new Point(0, 0));
+                Assert.True(win.DeckProps.ActualWidth > 280);
+                var panel = win.DeckProps.TransformToVisual((System.Windows.Media.Visual)content).Transform(new Point(0, 0));
                 var grid = win.DeckGrid.TransformToVisual((System.Windows.Media.Visual)content).Transform(new Point(0, 0));
-                Assert.True(catalog.X > win.DeckGrid.ActualWidth / 2, $"le catalogue est à droite de la grille : catalogue {catalog}, grille {grid} {win.DeckGrid.ActualWidth}×{win.DeckGrid.ActualHeight}");
-                Assert.True(inspector.Y > grid.Y + win.DeckGrid.ActualHeight - 1, "l'inspecteur est sous la grille");
-                Assert.True(win.DeckProps.ActualWidth > win.DeckCatalog.ActualWidth, "l'inspecteur est large, sous la grille");
+                Assert.True(panel.X > grid.X + win.DeckGrid.ActualWidth - 1, $"le panneau est à droite de la grille : panneau {panel}, grille {grid} {win.DeckGrid.ActualWidth}×{win.DeckGrid.ActualHeight}");
+                Assert.True(win.DeckProps.ActualHeight > win.DeckGrid.ActualHeight * 0.95, "sur toute la hauteur");
+                Assert.Equal(Visibility.Collapsed, win.DeckCatalog.Visibility);                       // une touche choisie : ses réglages à la place du catalogue
                 Assert.Contains(WpfHost.Descendants<Border>(content), b => b.DataContext is DeckTileViewModel { IsSelected: true });
             });
             lock (_host.Bindings.Messages) Assert.True(_host.Bindings.Messages.Count == 0, string.Join(" | ", _host.Bindings.Messages));

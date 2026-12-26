@@ -89,8 +89,9 @@ public partial class MainViewModel
     /// Exécute le bouton et affiche son état sur la tuile : en cours (si l'action dure), réussi ou en erreur. Un second appui pendant l'exécution, ou moins
     /// de <see cref="RepeatGuardMs"/> ms après le premier, est ignoré : une bascule (micro Discord, coupure Sonar) ne s'inverse jamais deux fois par accident.
     /// Seule exception : une macro (<see cref="StepRepeat.IsMacro"/>) qui dure s'arrête par un nouvel appui, une fois le signe d'arrêt affiché.
+    /// <paramref name="finished"/> : appelé dès que les actions sont finies, avant le retour visuel.
     /// </summary>
-    public async Task RunTileAsync(DeckTileViewModel tile)
+    public async Task RunTileAsync(DeckTileViewModel tile, Action? finished = null)
     {
         var def = tile.Button!;
         long now = Environment.TickCount64;
@@ -117,7 +118,7 @@ public partial class MainViewModel
                 result = await run;
             }
         }
-        finally { tile.InFlight = false; tile.CanStop = false; }
+        finally { tile.InFlight = false; tile.CanStop = false; finished?.Invoke(); }
         if (result is { Ok: true, NothingRan: false } && def.States is { Source: null } toggle) _toggles.Set(toggle.Id, !_toggles.Get(toggle.Id));
         UpdateFace(tile);          // un minuteur vient peut-être de démarrer ou de s'arrêter
         UpdateLiveTimer();

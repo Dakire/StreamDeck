@@ -95,7 +95,7 @@ public partial class ActionStepViewModel : ObservableObject
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowValue), nameof(ShowCommand), nameof(ShowMedia), nameof(ShowAudio), nameof(ShowAudioDevice), nameof(ShowPage), nameof(ShowProfile), nameof(ShowProcesses),
         nameof(ShowBrowseValue), nameof(ShowBrowseArgs), nameof(ShowArgs), nameof(ValueCaption), nameof(ValueHint),
-        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras), nameof(CanRepeat), nameof(ShowRepeatDelay), nameof(HotkeyText), nameof(Summary), nameof(LineName))]
+        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(TypeSymbol), nameof(ShowHttpExtras), nameof(CanRepeat), nameof(ShowRepeatDelay), nameof(HotkeyText), nameof(Summary), nameof(LineName))]
     string _type;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HotkeyText), nameof(Summary), nameof(LineName))] string _value;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(Summary), nameof(LineName))] string _args;
@@ -106,6 +106,8 @@ public partial class ActionStepViewModel : ObservableObject
     [ObservableProperty] bool _isExpanded = true;
     /// <summary>true : toutes les pastilles de type sont affichées ; sinon seul le type choisi (plus de place pour les réglages).</summary>
     [ObservableProperty] bool _isTypePickerOpen;
+    /// <summary>true : les réglages de l'étape courante (valeur, arguments, ordre) sont affichés ; « Régler » les ouvre et les referme.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(SettingsLabel))] bool _isSettingsOpen;
     [ObservableProperty] bool _canMoveUp;
     [ObservableProperty] bool _canMoveDown;
     [ObservableProperty] bool _canRemove;
@@ -175,6 +177,18 @@ public partial class ActionStepViewModel : ObservableObject
         static string Join(string what, string? detail) => string.IsNullOrWhiteSpace(detail) ? what : $"{what} · {detail}";
         static string Label((string Key, string Label)[] options, string key) => options.FirstOrDefault(o => o.Key == key).Label ?? key;
     }
+
+    /// <summary>Icône du type, en tête de la ligne de l'étape.</summary>
+    public Wpf.Ui.Controls.SymbolRegular TypeSymbol => IsIntegration ? Wpf.Ui.Controls.SymbolRegular.PlugConnected24 : Type switch
+    {
+        ActionTypes.Hotkey => Wpf.Ui.Controls.SymbolRegular.Keyboard24, ActionTypes.Text => Wpf.Ui.Controls.SymbolRegular.TextT24,
+        ActionTypes.Media => Wpf.Ui.Controls.SymbolRegular.Play24, ActionTypes.Launch => Wpf.Ui.Controls.SymbolRegular.Apps24,
+        ActionTypes.Script => Wpf.Ui.Controls.SymbolRegular.Code24, ActionTypes.Url => Wpf.Ui.Controls.SymbolRegular.Globe24,
+        ActionTypes.Page => Wpf.Ui.Controls.SymbolRegular.Document24, ActionTypes.Profile => Wpf.Ui.Controls.SymbolRegular.Person24,
+        ActionTypes.Focus => Wpf.Ui.Controls.SymbolRegular.Window24, ActionTypes.Delay or ActionTypes.Timer => Wpf.Ui.Controls.SymbolRegular.Clock24,
+        ActionTypes.Http => Wpf.Ui.Controls.SymbolRegular.Cloud24, ActionTypes.Audio or ActionTypes.AudioDevice => Wpf.Ui.Controls.SymbolRegular.Speaker224,
+        _ => Wpf.Ui.Controls.SymbolRegular.Flash24,
+    };
 
     /// <summary>Nom du type affiché (« Raccourci », « Requête web »…).</summary>
     public string TypeLabel => _types.FirstOrDefault(t => t.Key == Type).Label ?? Type;
@@ -315,6 +329,7 @@ public partial class ActionStepViewModel : ObservableObject
         LoadProcesses();
         LoadCommands();
         RefreshSelection();
+        IsSettingsOpen = true;   // un autre type est presque toujours à compléter
         Changed();
     }
 
@@ -415,9 +430,22 @@ public partial class ActionStepViewModel : ObservableObject
     // ---------- commandes ----------
 
     [RelayCommand] void ToggleTypePicker() => IsTypePickerOpen = !IsTypePickerOpen;
-    partial void OnIsExpandedChanged(bool value) { if (!value) IsTypePickerOpen = false; }
+    partial void OnIsExpandedChanged(bool value) { if (!value) IsTypePickerOpen = IsSettingsOpen = false; }
 
-    [RelayCommand] void Expand() => _owner.ExpandStep(this);
+    /// <summary>Libellé du bouton d'une étape : ouvrir ou refermer ses réglages.</summary>
+    public string SettingsLabel => IsSettingsOpen ? Loc.T("Fermer") : Loc.T("Régler");
+
+    [RelayCommand] void Expand() { _owner.ExpandStep(this); IsSettingsOpen = true; }
+
+    /// <summary>Toucher de la ligne d'une étape : ses réglages s'ouvrent (la précédente se referme) ou se referment.</summary>
+    [RelayCommand]
+    void ToggleSettings()
+    {
+        if (!IsExpanded) Expand();
+        else IsSettingsOpen = !IsSettingsOpen;
+    }
+
+    [RelayCommand] void ToggleOptions() => IsOptionsOpen = !IsOptionsOpen;
     [RelayCommand] void MoveUp() => _owner.MoveStep(this, -1);
     [RelayCommand] void MoveDown() => _owner.MoveStep(this, 1);
     [RelayCommand] void Remove() => _owner.RemoveStep(this);

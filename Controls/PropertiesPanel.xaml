@@ -5,142 +5,135 @@
              xmlns:b="clr-namespace:StreamDak.Behaviors"
              xmlns:vm="clr-namespace:StreamDak.ViewModels"
              xmlns:controls="clr-namespace:StreamDak.Controls">
-  <!-- Panneau de propriétés du bouton sélectionné ; DataContext : EditorViewModel (éditeur, ou mode édition du deck) -->
+  <!-- Réglages d'une touche (ADR 0056) : aperçu et titre, trois onglets, commandes en bas. DataContext : EditorViewModel -->
   <UserControl.Resources>
     <ResourceDictionary>
       <ResourceDictionary.MergedDictionaries>
         <ResourceDictionary Source="/StreamDak;component/Themes/EditorShared.xaml"/>
       </ResourceDictionary.MergedDictionaries>
+      <!-- Onglet : simple bouton (le toucher du deck l'active comme les autres), pastille claire s'il est affiché -->
+      <Style x:Key="PanelTab" TargetType="Button" BasedOn="{StaticResource FlatButton}">
+        <Setter Property="Height" Value="36"/>
+        <Setter Property="Focusable" Value="True"/>
+        <Setter Property="FocusVisualStyle" Value="{StaticResource DeckFocusVisual}"/>
+        <Setter Property="Background" Value="Transparent"/>
+        <Setter Property="Foreground" Value="{DynamicResource DeckTextSoft}"/>
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="HorizontalContentAlignment" Value="Center"/>
+        <Setter Property="Tag"><Setter.Value><CornerRadius>11</CornerRadius></Setter.Value></Setter>
+      </Style>
+      <!-- Titre d'un groupe de réglages -->
+      <Style x:Key="GroupTitle" TargetType="TextBlock">
+        <Setter Property="FontSize" Value="{StaticResource FontSizeBody}"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Foreground" Value="{DynamicResource DeckTextSoft}"/>
+        <Setter Property="Margin" Value="2,4,0,8"/>
+      </Style>
+      <!-- Grille de choix (couleurs, icônes) : six par ligne, à la largeur du panneau -->
+      <Style x:Key="SixGrid" TargetType="ItemsControl">
+        <Setter Property="Focusable" Value="False"/>
+        <Setter Property="ItemsPanel"><Setter.Value><ItemsPanelTemplate><UniformGrid Columns="6"/></ItemsPanelTemplate></Setter.Value></Setter>
+        <Setter Property="ItemContainerStyle">
+          <Setter.Value><Style TargetType="ContentPresenter"><Setter Property="HorizontalAlignment" Value="Center"/><Setter Property="Margin" Value="0,2"/></Style></Setter.Value>
+        </Setter>
+      </Style>
     </ResourceDictionary>
   </UserControl.Resources>
-  <Border Background="{DynamicResource DeckPanel}" BorderBrush="{DynamicResource DeckEdge}"
-          BorderThickness="{Binding EdgeThickness, RelativeSource={RelativeSource AncestorType=UserControl}}"
-          CornerRadius="{Binding PanelRadius, RelativeSource={RelativeSource AncestorType=UserControl}}">
-   <Grid>
-    <Grid.RowDefinitions>
-      <RowDefinition Height="*"/>
-      <RowDefinition Height="Auto"/>
-    </Grid.RowDefinitions>
-    <ScrollViewer x:Name="PropertiesScroll" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Padding="0,0,6,0"
-                  PreviewKeyDown="OnPropertiesKeyDown" LostKeyboardFocus="OnPropertiesLostFocus">
-      <StackPanel Margin="12,8,8,12" DataContext="{Binding Properties}">
-        <TextBlock Text="{l:Tr 'Propriétés'}" Style="{StaticResource PanelTitle}" Margin="0,0,0,12"/>
+  <DockPanel Margin="14,10,14,12" PreviewKeyDown="OnPropertiesKeyDown" LostKeyboardFocus="OnPropertiesLostFocus">
+    <!-- Aperçu en direct et titre : toujours visibles, quel que soit l'onglet -->
+    <Grid DockPanel.Dock="Top" DataContext="{Binding Properties}">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto"/>
+        <ColumnDefinition Width="*"/>
+      </Grid.ColumnDefinitions>
+      <Border Width="68" Height="68" CornerRadius="16" Background="{Binding Preview.Background}" BorderBrush="{Binding Preview.Border}" BorderThickness="1"
+              AutomationProperties.Name="{l:Tr 'Aperçu du bouton'}" AutomationProperties.HelpText="{l:Tr 'Rendu fidèle du bouton sur le deck'}" ToolTip="{Binding HeaderText}">
+        <controls:TileFace Face="{Binding Preview}" CornerRadius="16"/>
+      </Border>
+      <StackPanel Grid.Column="1" Margin="14,0,0,0" VerticalAlignment="Center">
+        <TextBlock Text="{l:Tr 'Titre'}" Style="{StaticResource EditorCaption}" Margin="2,0,0,4"/>
+        <ui:TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
+                    PlaceholderText="{l:Tr 'Titre affiché sur le bouton'}" AutomationProperties.Name="{l:Tr 'Titre du bouton'}"/>
+      </StackPanel>
+    </Grid>
 
-        <!-- Rien de sélectionné -->
-        <StackPanel Margin="0,40,0,0" HorizontalAlignment="Center" Visibility="{Binding IsNone, Converter={StaticResource BoolVis}}">
-          <ui:SymbolIcon Symbol="CursorClick24" FontSize="44" Foreground="{DynamicResource DeckDim}" HorizontalAlignment="Center"/>
-          <TextBlock Text="{l:Tr 'Aucune case sélectionnée'}" FontWeight="SemiBold" Margin="0,12,0,4" HorizontalAlignment="Center"/>
-          <TextBlock Text="{l:Tr 'Clique sur une case de la grille pour régler son action, son titre et son icône.'}" Style="{StaticResource EditorHint}"
-                     TextAlignment="Center" MaxWidth="280"/>
-        </StackPanel>
+    <Border DockPanel.Dock="Top" Margin="0,12,0,0" Padding="4" CornerRadius="15" Background="{DynamicResource DeckSurface}" DataContext="{Binding Properties}">
+      <UniformGrid Rows="1">
+        <Button Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:PropertiesTab.Action}" Content="{l:Tr 'Action'}" AutomationProperties.Name="{l:Tr 'Action'}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PanelTab}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsActionTab}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource DeckOnSecondaryContainer}"/>
+                  <Setter Property="AutomationProperties.ItemStatus" Value="{l:Tr 'Onglet affiché'}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+        <Button Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:PropertiesTab.Appearance}" Content="{l:Tr 'Apparence'}" AutomationProperties.Name="{l:Tr 'Apparence'}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PanelTab}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsAppearanceTab}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource DeckOnSecondaryContainer}"/>
+                  <Setter Property="AutomationProperties.ItemStatus" Value="{l:Tr 'Onglet affiché'}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+        <Button Command="{Binding ShowTabCommand}" CommandParameter="{x:Static vm:PropertiesTab.Options}" Content="{l:Tr 'Options##onglet'}" AutomationProperties.Name="{l:Tr 'Options##onglet'}">
+          <Button.Style>
+            <Style TargetType="Button" BasedOn="{StaticResource PanelTab}">
+              <Style.Triggers>
+                <DataTrigger Binding="{Binding IsOptionsTab}" Value="True">
+                  <Setter Property="Background" Value="{DynamicResource DeckSecondaryContainer}"/>
+                  <Setter Property="Foreground" Value="{DynamicResource DeckOnSecondaryContainer}"/>
+                  <Setter Property="AutomationProperties.ItemStatus" Value="{l:Tr 'Onglet affiché'}"/>
+                </DataTrigger>
+              </Style.Triggers>
+            </Style>
+          </Button.Style>
+        </Button>
+      </UniformGrid>
+    </Border>
 
-        <!-- Case vide -->
-        <StackPanel Visibility="{Binding IsEmpty, Converter={StaticResource BoolVis}}">
-          <Border Style="{StaticResource Card}" Padding="12">
-            <StackPanel>
-              <TextBlock Text="{l:Tr 'Case vide'}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
-              <TextBlock Text="{l:Tr 'Glisse une action du catalogue sur cette case, ou choisis une option ci-dessous.'}" Style="{StaticResource EditorHint}"/>
-              <ui:Button Content="{l:Tr 'Parcourir les actions'}" Icon="{ui:SymbolIcon Search24}" Command="{Binding BrowseCatalogCommand}" Appearance="Primary"
-                         Style="{StaticResource EditorChip}" Margin="0,12,0,0" HorizontalAlignment="Left"/>
-              <ui:Button Content="{l:Tr 'Créer un dossier'}" Icon="{ui:SymbolIcon FolderAdd24}" Command="{Binding CreateFolderCommand}"
-                         Style="{StaticResource EditorChip}" Margin="0,0,0,0" HorizontalAlignment="Left"/>
-              <ui:Button Content="{l:Tr 'Coller'}" Icon="{ui:SymbolIcon ClipboardPaste24}" Command="{Binding PasteCommand}" IsEnabled="{Binding CanPaste}"
-                         Style="{StaticResource EditorChip}" HorizontalAlignment="Left"/>
-            </StackPanel>
-          </Border>
-        </StackPanel>
+    <!-- Commandes de la touche : toujours à portée, sans défiler -->
+    <Grid DockPanel.Dock="Bottom" Margin="0,10,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="*"/>
+        <ColumnDefinition Width="Auto"/>
+      </Grid.ColumnDefinitions>
+      <ui:Button Command="{Binding Properties.TestCommand}" Style="{StaticResource EditorChip}" MinHeight="40" Margin="0,0,8,0" HorizontalAlignment="Stretch" Content="{Binding Properties.TestLabel}"
+                 AutomationProperties.Name="{Binding Properties.TestLabel}" ToolTip="{l:Tr 'Exécuter le bouton sans quitter l\'édition'}" Visibility="{Binding Properties.IsPlainButton, Converter={StaticResource BoolVis}}"/>
+      <ui:Button x:Name="DuplicateButton" Grid.Column="1" Command="{Binding DuplicateCommand}" MinHeight="40" Margin="0,0,8,0" HorizontalAlignment="Stretch" Content="{l:Tr 'Dupliquer'}"
+                 AutomationProperties.Name="{l:Tr 'Dupliquer'}">
+        <ui:Button.Style>
+          <!-- Pas d'essai pour un widget ou un dossier : la commande prend toute la place -->
+          <Style TargetType="ui:Button" BasedOn="{StaticResource EditorChip}">
+            <Style.Triggers><DataTrigger Binding="{Binding Properties.IsPlainButton}" Value="False"><Setter Property="Grid.Column" Value="0"/><Setter Property="Grid.ColumnSpan" Value="2"/></DataTrigger></Style.Triggers>
+          </Style>
+        </ui:Button.Style>
+      </ui:Button>
+      <ui:Button Grid.Column="2" Style="{StaticResource IconButton}" Width="44" Height="40" Margin="0" CornerRadius="10" Command="{Binding Properties.DeleteCommand}"
+                 AutomationProperties.Name="{l:Tr 'Supprimer ce bouton'}" ToolTip="{l:Tr 'Supprimer ce bouton'}">
+        <ui:SymbolIcon Symbol="Delete24" FontSize="20" Foreground="{DynamicResource DeckDanger}"/>
+      </ui:Button>
+    </Grid>
 
-        <!-- Bouton ou dossier -->
-        <Grid Visibility="{Binding IsEditable, Converter={StaticResource BoolVis}}">
-          <!-- Inspecteur sous la grille : l'aperçu et le titre à gauche, ce que fait le bouton à droite (une seule zone défilante) -->
-          <Grid.ColumnDefinitions>
-            <ColumnDefinition Width="300"/>
-            <ColumnDefinition Width="*" MinWidth="320"/>
-          </Grid.ColumnDefinitions>
-          <StackPanel Margin="0,0,16,0">
-          <!-- Aperçu en direct -->
-          <Border Style="{StaticResource Card}" Padding="12">
-            <Grid>
-              <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto"/>
-                <ColumnDefinition Width="*"/>
-              </Grid.ColumnDefinitions>
-              <Border Width="84" Height="84" CornerRadius="12" Background="{Binding Preview.Background}" BorderBrush="{Binding Preview.Border}" BorderThickness="1"
-                      AutomationProperties.Name="{l:Tr 'Aperçu du bouton'}" AutomationProperties.HelpText="{l:Tr 'Rendu fidèle du bouton sur le deck'}">
-                <controls:TileFace Face="{Binding Preview}" CornerRadius="12"/>
-              </Border>
-              <StackPanel Grid.Column="1" Margin="12,0,0,0" VerticalAlignment="Center">
-                <TextBlock Text="{Binding HeaderText}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeBody}" TextWrapping="Wrap"/>
-                <TextBlock Text="{Binding Subtitle}" Style="{StaticResource EditorHint}"/>
-                <TextBlock Text="{Binding FolderInfo}" Style="{StaticResource EditorHint}"/>
-                <ItemsControl ItemsSource="{Binding ButtonIssues}" Focusable="False" AutomationProperties.LiveSetting="Polite"/>
-              </StackPanel>
-            </Grid>
-          </Border>
+    <ScrollViewer x:Name="PropertiesScroll" VerticalScrollBarVisibility="Auto" PanningMode="VerticalOnly" Margin="0,12,-10,0" Padding="0,0,10,0">
+      <StackPanel DataContext="{Binding Properties}">
+        <ItemsControl ItemsSource="{Binding ButtonIssues}" Focusable="False" AutomationProperties.LiveSetting="Polite"/>
 
-          <!-- Apparence -->
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Text="{l:Tr 'Titre'}" Style="{StaticResource EditorCaption}"/>
-              <ui:TextBox x:Name="TitleBox" Text="{Binding Title, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="{l:Tr 'Titre affiché sur le bouton'}" AutomationProperties.Name="{l:Tr 'Titre du bouton'}"/>
-              <ui:ToggleSwitch Content="{l:Tr 'Afficher le titre sur le bouton'}" IsChecked="{Binding ShowTitle, Mode=TwoWay}" Margin="0,6,0,0" MinHeight="36"
-                               AutomationProperties.Name="{l:Tr 'Afficher le titre'}"/>
-            </StackPanel>
-          </Border>
-
-          <!-- Bascule à deux états (ADR 0042) : second aspect ; chaque appui bascule, ou l'état suit une valeur d'intégration -->
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <ui:ToggleSwitch Content="{l:Tr 'Bascule à deux états'}" IsChecked="{Binding IsToggle}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Bascule à deux états'}"/>
-              <StackPanel Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
-                <TextBlock Text="{l:Tr 'Titre de l\'état B'}" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding AltTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="{l:Tr 'Titre de l\'état B'}"/>
-                <TextBlock Text="{l:Tr 'Icône de l\'état B'}" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding AltIcon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. MicOff24 ou 🔇'}"
-                            AutomationProperties.Name="{l:Tr 'Icône de l\'état B'}"/>
-                <TextBlock Text="{l:Tr 'Couleur de l\'état B'}" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding AltColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. #BE123C"
-                            AutomationProperties.Name="{l:Tr 'Couleur de l\'état B'}"/>
-                <TextBlock Text="{l:Tr 'Suivre une valeur (facultatif)'}" Style="{StaticResource EditorCaption}"/>
-                <ui:TextBox Text="{Binding ToggleSource, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. discord.mute'}"
-                            AutomationProperties.Name="{l:Tr 'Valeur d\'intégration suivie'}"/>
-                <ui:TextBox Text="{Binding ToggleOnValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,6,0,0" PlaceholderText="{l:Tr 'Valeur de l\'état B (true par défaut)'}"
-                            AutomationProperties.Name="{l:Tr 'Valeur qui donne l\'état B'}"/>
-                <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                           Text="{l:Tr 'Sans valeur suivie, chaque appui réussi passe à l\'autre état. Avec une valeur (même nom que dans un titre), l\'état B s\'affiche quand elle vaut la valeur indiquée.'}"/>
-              </StackPanel>
-            </StackPanel>
-          </Border>
-
-          <!-- Raccourci clavier global : déclenche ce bouton depuis n'importe quelle application -->
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Text="{l:Tr 'Raccourci clavier global'}" Style="{StaticResource EditorCaption}"/>
-              <Grid Margin="0,4,0,0">
-                <ui:TextBox x:Name="GlobalHotkeyBox" Text="{Binding GlobalHotkey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource HotkeyInput}" Tag="{Binding GlobalHotkeyText}"
-                            PlaceholderText="{l:Tr 'ex. ctrl+alt+f1'}" AutomationProperties.Name="{l:Tr 'Raccourci clavier global'}" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
-                <TextBlock DataContext="{Binding ElementName=GlobalHotkeyBox}" Style="{StaticResource HotkeyOverlay}"/>
-              </Grid>
-              <TextBlock Text="{Binding GlobalHotkeyError}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,4,0,0" AutomationProperties.LiveSetting="Polite">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock">
-                    <Setter Property="Visibility" Value="Visible"/>
-                    <Style.Triggers><DataTrigger Binding="{Binding GlobalHotkeyError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-              <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
-                         Text="{l:Tr 'Un modificateur (Ctrl, Alt, Maj, Win) est obligatoire, sauf pour F13 à F24. Si une autre application a déjà ce raccourci, un message le dit.'}"/>
-            </StackPanel>
-          </Border>
-
-          <ui:Button Content="{l:Tr 'Supprimer ce bouton'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding DeleteCommand}" Appearance="Danger"
-                     Style="{StaticResource EditorChip}" HorizontalAlignment="Left"/>
-          </StackPanel>
-          <StackPanel Grid.Column="1">
+        <!-- ===== Action ===== -->
+        <StackPanel Visibility="{Binding IsActionTab, Converter={StaticResource BoolVis}}">
           <!-- Widget : taille en cases et réglages propres au widget -->
-          <Border Style="{StaticResource Card}" Visibility="{Binding IsWidget, Converter={StaticResource BoolVis}}">
+          <Border Style="{StaticResource PanelCard}" Visibility="{Binding IsWidget, Converter={StaticResource BoolVis}}">
             <StackPanel>
               <TextBlock Text="{Binding WidgetName}" FontWeight="SemiBold" FontSize="{StaticResource FontSizeTitle}"/>
               <TextBlock Text="{Binding WidgetDescription}" Style="{StaticResource EditorHint}"/>
@@ -227,28 +220,7 @@
             </StackPanel>
           </Border>
 
-          <!-- Actions -->
-          <!-- Pas de cadre autour des étapes : chacune a déjà sa carte -->
-          <Border Margin="0,0,0,6" Visibility="{Binding IsPlainButton, Converter={StaticResource BoolVis}}">
-            <StackPanel>
-              <TextBlock Text="{Binding StepsCaption}" Style="{StaticResource TextSubtitle}" Margin="0,0,0,8"/>
-              <ItemsControl ItemsSource="{Binding Steps}" Focusable="False"/>
-              <TextBlock Text="{l:Tr 'Ce bouton n\'a encore aucune action.'}" Margin="2,0,0,8">
-                <TextBlock.Style>
-                  <Style TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
-                    <Setter Property="Visibility" Value="Collapsed"/>
-                    <Style.Triggers>
-                      <DataTrigger Binding="{Binding HasSteps}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
-                    </Style.Triggers>
-                  </Style>
-                </TextBlock.Style>
-              </TextBlock>
-              <ui:Button Content="{l:Tr 'Ajouter une étape'}" Icon="{ui:SymbolIcon Add24}" Command="{Binding AddStepCommand}" Style="{StaticResource EditorChip}"/>
-              <TextBlock Text="{l:Tr 'Plusieurs étapes s\'exécutent l\'une après l\'autre : programme, pause, raccourci, lien…'}" Style="{StaticResource EditorHint}"/>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource Card}" Padding="12" Visibility="{Binding IsFolder, Converter={StaticResource BoolVis}}">
+          <Border Style="{StaticResource PanelCard}" Visibility="{Binding IsFolder, Converter={StaticResource BoolVis}}">
             <StackPanel>
               <TextBlock Text="{l:Tr 'Contenu du dossier'}" FontWeight="SemiBold"/>
               <TextBlock Text="{Binding FolderInfo}" Style="{StaticResource EditorHint}"/>
@@ -257,53 +229,82 @@
             </StackPanel>
           </Border>
 
-          <!-- Réglages d'apparence repliés par défaut : ce que fait le bouton (action) passe avant son habillage -->
-          <Expander x:Name="AppearanceExpander" Margin="0,4,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch"
-                    Header="{l:Tr 'Apparence : position du titre, icône, image, couleurs'}" AutomationProperties.Name="{l:Tr 'Apparence du bouton'}"
-                    FocusVisualStyle="{StaticResource DeckFocusVisual}" IsExpanded="False">
-            <StackPanel Margin="0,6,0,0">
-          <Border Style="{StaticResource Card}">
+          <StackPanel Visibility="{Binding IsPlainButton, Converter={StaticResource BoolVis}}">
+            <TextBlock Text="{Binding StepsCaption}" Style="{StaticResource GroupTitle}"/>
+            <ItemsControl ItemsSource="{Binding Steps}" Focusable="False"/>
+            <TextBlock Text="{l:Tr 'Ce bouton n\'a encore aucune action.'}" Margin="2,0,0,8">
+              <TextBlock.Style>
+                <Style TargetType="TextBlock" BasedOn="{StaticResource EditorHint}">
+                  <Setter Property="Visibility" Value="Collapsed"/>
+                  <Style.Triggers>
+                    <DataTrigger Binding="{Binding HasSteps}" Value="False"><Setter Property="Visibility" Value="Visible"/></DataTrigger>
+                  </Style.Triggers>
+                </Style>
+              </TextBlock.Style>
+            </TextBlock>
+            <!-- Contour en pointillés : une étape à venir -->
+            <Button Command="{Binding AddStepCommand}" Style="{StaticResource PanelTab}" Height="44" Foreground="{DynamicResource DeckText}" ToolTip="{l:Tr 'Plusieurs étapes s\'exécutent l\'une après l\'autre : programme, pause, raccourci, lien…'}"
+                    AutomationProperties.Name="{l:Tr 'Ajouter une étape'}" HorizontalContentAlignment="Stretch" Padding="0">
+              <Grid Height="44">
+                <Rectangle Stroke="{DynamicResource DeckPlaceholder}" StrokeThickness="1.5" StrokeDashArray="3 3" RadiusX="14" RadiusY="14"/>
+                <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                  <ui:SymbolIcon Symbol="Add24" FontSize="18" Margin="0,0,8,0"/>
+                  <TextBlock Text="{l:Tr 'Ajouter une étape'}" VerticalAlignment="Center"/>
+                </StackPanel>
+              </Grid>
+            </Button>
+          </StackPanel>
+        </StackPanel>
+
+        <!-- ===== Apparence : couleur, icône, image ; le reste est replié ===== -->
+        <StackPanel Visibility="{Binding IsAppearanceTab, Converter={StaticResource BoolVis}}">
+          <TextBlock Text="{l:Tr 'Couleur'}" Style="{StaticResource GroupTitle}"/>
+          <ItemsControl ItemsSource="{Binding Swatches}" Style="{StaticResource SixGrid}" AutomationProperties.Name="{l:Tr 'Couleur du bouton'}"/>
+
+          <TextBlock Text="{l:Tr 'Icône'}" Style="{StaticResource GroupTitle}" Margin="2,14,0,8"/>
+          <StackPanel Visibility="{Binding ShowAllIcons, Converter={StaticResource BoolVis}}" Margin="0,0,0,8">
+            <ui:TextBox x:Name="IconBox" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
+                        PlaceholderText="{l:Tr 'Nom Fluent (Play24), emoji ou texte court'}" AutomationProperties.Name="{l:Tr 'Icône du bouton'}"/>
+            <ui:TextBox Text="{Binding IconSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,10,0,0"
+                        PlaceholderText="{l:Tr 'Chercher une icône (micro, dossier, jeu…)'}" Icon="{ui:SymbolIcon Search24}"
+                        AutomationProperties.Name="{l:Tr 'Chercher une icône'}"/>
+          </StackPanel>
+          <ItemsControl x:Name="IconList" ItemsSource="{Binding IconChoices}" Style="{StaticResource SixGrid}" AutomationProperties.Name="{l:Tr 'Icône'}"/>
+          <TextBlock Text="{l:Tr 'Emoji'}" Style="{StaticResource EditorCaption}" Visibility="{Binding EmojiChoices.Count, Converter={StaticResource CountVis}}"/>
+          <ItemsControl ItemsSource="{Binding EmojiChoices}" Style="{StaticResource SixGrid}" AutomationProperties.Name="{l:Tr 'Emoji'}"/>
+          <ui:Button Command="{Binding ToggleAllIconsCommand}" Margin="0,8,0,0" HorizontalAlignment="Stretch">
+            <ui:Button.Style>
+              <Style TargetType="ui:Button" BasedOn="{StaticResource EditorChip}">
+                <Setter Property="Content" Value="{l:Tr 'Toutes les icônes'}"/>
+                <Setter Property="AutomationProperties.Name" Value="{l:Tr 'Toutes les icônes'}"/>
+                <Style.Triggers><DataTrigger Binding="{Binding ShowAllIcons}" Value="True"><Setter Property="Content" Value="{l:Tr 'Moins d\'icônes'}"/><Setter Property="AutomationProperties.Name" Value="{l:Tr 'Moins d\'icônes'}"/></DataTrigger></Style.Triggers>
+              </Style>
+            </ui:Button.Style>
+          </ui:Button>
+
+          <TextBlock Text="{l:Tr 'Image personnalisée'}" Style="{StaticResource GroupTitle}" Margin="2,14,0,8"/>
+          <WrapPanel>
+            <ui:Button Content="{l:Tr 'Importer une image…'}" Icon="{ui:SymbolIcon ImageAdd24}" Command="{Binding ImportImageCommand}" Style="{StaticResource EditorChip}"/>
+            <ui:Button Content="{l:Tr 'Icône du site'}" Icon="{ui:SymbolIcon Globe24}" Command="{Binding FetchSiteIconCommand}" Style="{StaticResource EditorChip}"
+                       ToolTip="{l:Tr 'Récupère le favicon du site de l\'étape « Lien web »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du site de l\'étape Lien web'}"/>
+            <ui:Button Content="{l:Tr 'Icône de l\'appli'}" Icon="{ui:SymbolIcon Window24}" Command="{Binding UseAppIconCommand}" Style="{StaticResource EditorChip}"
+                       ToolTip="{l:Tr 'Utilise l\'icône du programme de l\'étape « Programme » ou « Fenêtre »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du programme'}"/>
+            <ui:Button Content="{l:Tr 'Recadrer au carré'}" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CropImageCommand}" Style="{StaticResource EditorChip}"
+                       Visibility="{Binding CanCropImage, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Recadrer l\'image au carré'}"/>
+            <ui:Button Content="{l:Tr 'Retirer'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveImageCommand}" Style="{StaticResource EditorChip}"
+                       Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
+          </WrapPanel>
+          <ItemsControl ItemsSource="{Binding FitChoices}" Style="{StaticResource ChipWrap}"
+                        Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
+          <TextBlock Text="{l:Tr 'PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP, 15 Mo maximum. L\'image est réduite à 512 px et copiée dans la configuration.'}"
+                     Style="{StaticResource EditorHint}"/>
+
+          <Expander x:Name="AppearanceMore" Margin="0,14,0,6" HorizontalAlignment="Stretch" HorizontalContentAlignment="Stretch" IsExpanded="False"
+                    Header="{l:Tr 'Plus de réglages'}" AutomationProperties.Name="{l:Tr 'Plus de réglages : position du titre, couleurs exactes'}" FocusVisualStyle="{StaticResource DeckFocusVisual}">
             <StackPanel>
-              <TextBlock Text="{l:Tr 'Position du titre'}" Style="{StaticResource EditorCaption}" Margin="0,8,0,6"/>
+              <TextBlock Text="{l:Tr 'Position du titre'}" Style="{StaticResource EditorCaption}" Margin="0,0,0,6"/>
               <ItemsControl ItemsSource="{Binding PositionChoices}" Style="{StaticResource ChipWrap}"/>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
-              <TextBlock Text="{l:Tr 'Icône'}" Style="{StaticResource EditorCaption}"/>
-              <ui:TextBox x:Name="IconBox" Text="{Binding Icon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="{l:Tr 'Nom Fluent (Play24), emoji ou texte court'}" AutomationProperties.Name="{l:Tr 'Icône du bouton'}"/>
-              <ui:TextBox Text="{Binding IconSearch, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,10,0,0"
-                          PlaceholderText="{l:Tr 'Chercher une icône (micro, dossier, jeu…)'}" Icon="{ui:SymbolIcon Search24}"
-                          AutomationProperties.Name="{l:Tr 'Chercher une icône'}"/>
-              <ItemsControl ItemsSource="{Binding IconChoices}" Style="{StaticResource ChipWrap}" Margin="0,10,0,0"/>
-              <TextBlock Text="{l:Tr 'Emoji'}" Style="{StaticResource EditorCaption}" Visibility="{Binding EmojiChoices.Count, Converter={StaticResource CountVis}}"/>
-              <ItemsControl ItemsSource="{Binding EmojiChoices}" Style="{StaticResource ChipWrap}" AutomationProperties.Name="{l:Tr 'Emoji'}"/>
-
-              <TextBlock Text="{l:Tr 'Image personnalisée'}" Style="{StaticResource EditorCaption}"/>
-              <WrapPanel>
-                <ui:Button Content="{l:Tr 'Importer une image…'}" Icon="{ui:SymbolIcon ImageAdd24}" Command="{Binding ImportImageCommand}" Style="{StaticResource EditorChip}"/>
-                <ui:Button Content="{l:Tr 'Icône du site'}" Icon="{ui:SymbolIcon Globe24}" Command="{Binding FetchSiteIconCommand}" Style="{StaticResource EditorChip}"
-                           ToolTip="{l:Tr 'Récupère le favicon du site de l\'étape « Lien web »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du site de l\'étape Lien web'}"/>
-                <ui:Button Content="{l:Tr 'Icône de l\'appli'}" Icon="{ui:SymbolIcon Window24}" Command="{Binding UseAppIconCommand}" Style="{StaticResource EditorChip}"
-                           ToolTip="{l:Tr 'Utilise l\'icône du programme de l\'étape « Programme » ou « Fenêtre »'}" AutomationProperties.Name="{l:Tr 'Utiliser l\'icône du programme'}"/>
-                <ui:Button Content="{l:Tr 'Recadrer au carré'}" Icon="{ui:SymbolIcon Crop24}" Command="{Binding CropImageCommand}" Style="{StaticResource EditorChip}"
-                           Visibility="{Binding CanCropImage, Converter={StaticResource BoolVis}}" AutomationProperties.Name="{l:Tr 'Recadrer l\'image au carré'}"/>
-                <ui:Button Content="{l:Tr 'Retirer'}" Icon="{ui:SymbolIcon Delete24}" Command="{Binding RemoveImageCommand}" Style="{StaticResource EditorChip}"
-                           Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
-              </WrapPanel>
-              <ItemsControl ItemsSource="{Binding FitChoices}" Style="{StaticResource ChipWrap}"
-                            Visibility="{Binding HasImage, Converter={StaticResource BoolVis}}"/>
-              <TextBlock Text="{l:Tr 'PNG, JPEG, BMP, GIF, ICO, TIFF ou WebP, 15 Mo maximum. L\'image est réduite à 512 px et copiée dans la configuration.'}"
-                         Style="{StaticResource EditorHint}"/>
-            </StackPanel>
-          </Border>
-
-          <Border Style="{StaticResource Card}">
-            <StackPanel>
               <TextBlock Text="{l:Tr 'Couleur du bouton'}" Style="{StaticResource EditorCaption}"/>
-              <ItemsControl ItemsSource="{Binding Swatches}" Style="{StaticResource ChipWrap}"/>
               <ui:TextBox Text="{Binding Color, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
                           PlaceholderText="#RRGGBB" AutomationProperties.Name="{l:Tr 'Couleur du bouton en hexadécimal'}" AutomationProperties.HelpText="{Binding ColorError}" AutomationProperties.ItemStatus="{Binding ColorError}"/>
               <TextBlock Text="{Binding ColorError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
@@ -315,42 +316,64 @@
                           PlaceholderText="{l:Tr 'Blanc par défaut'}" AutomationProperties.Name="{l:Tr 'Couleur du texte en hexadécimal'}" AutomationProperties.HelpText="{Binding TextColorError}" AutomationProperties.ItemStatus="{Binding TextColorError}"/>
               <TextBlock Text="{Binding TextColorError}" Foreground="{DynamicResource DeckDanger}" FontSize="{StaticResource FontSizeCaption}" TextWrapping="Wrap" Margin="2,6,0,0"
                          AutomationProperties.LiveSetting="Assertive"/>
-
               <ui:Button Content="{l:Tr 'Réinitialiser l\'apparence'}" Icon="{ui:SymbolIcon ArrowReset24}" Command="{Binding ResetAppearanceCommand}"
                          Style="{StaticResource EditorChip}" Margin="0,14,0,0"/>
             </StackPanel>
-          </Border>
-            </StackPanel>
           </Expander>
+        </StackPanel>
 
-          </StackPanel>
-        </Grid>
+        <!-- ===== Options ===== -->
+        <StackPanel Visibility="{Binding IsOptionsTab, Converter={StaticResource BoolVis}}">
+          <Border Style="{StaticResource PanelCard}">
+            <ui:ToggleSwitch Content="{l:Tr 'Afficher le titre sur le bouton'}" IsChecked="{Binding ShowTitle, Mode=TwoWay}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Afficher le titre'}"/>
+          </Border>
+          <!-- Bascule à deux états (ADR 0042) : second aspect ; chaque appui bascule, ou l'état suit une valeur d'intégration -->
+          <Border Style="{StaticResource PanelCard}">
+            <StackPanel>
+              <ui:ToggleSwitch Content="{l:Tr 'Bascule à deux états'}" IsChecked="{Binding IsToggle}" MinHeight="36" AutomationProperties.Name="{l:Tr 'Bascule à deux états'}"/>
+              <StackPanel Visibility="{Binding IsToggle, Converter={StaticResource BoolVis}}" Margin="0,6,0,0">
+                <TextBlock Text="{l:Tr 'Titre de l\'état B'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltTitle, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" AutomationProperties.Name="{l:Tr 'Titre de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Icône de l\'état B'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltIcon, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. MicOff24 ou 🔇'}"
+                            AutomationProperties.Name="{l:Tr 'Icône de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Couleur de l\'état B'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding AltColor, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="ex. #BE123C"
+                            AutomationProperties.Name="{l:Tr 'Couleur de l\'état B'}"/>
+                <TextBlock Text="{l:Tr 'Suivre une valeur (facultatif)'}" Style="{StaticResource EditorCaption}"/>
+                <ui:TextBox Text="{Binding ToggleSource, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" PlaceholderText="{l:Tr 'ex. discord.mute'}"
+                            AutomationProperties.Name="{l:Tr 'Valeur d\'intégration suivie'}"/>
+                <ui:TextBox Text="{Binding ToggleOnValue, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}" Margin="0,6,0,0" PlaceholderText="{l:Tr 'Valeur de l\'état B (true par défaut)'}"
+                            AutomationProperties.Name="{l:Tr 'Valeur qui donne l\'état B'}"/>
+                <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
+                           Text="{l:Tr 'Sans valeur suivie, chaque appui réussi passe à l\'autre état. Avec une valeur (même nom que dans un titre), l\'état B s\'affiche quand elle vaut la valeur indiquée.'}"/>
+              </StackPanel>
+            </StackPanel>
+          </Border>
+
+          <!-- Raccourci clavier global : déclenche ce bouton depuis n'importe quelle application -->
+          <Border Style="{StaticResource PanelCard}">
+            <StackPanel>
+              <TextBlock Text="{l:Tr 'Raccourci clavier global'}" Style="{StaticResource EditorCaption}"/>
+              <Grid Margin="0,4,0,0">
+                <ui:TextBox x:Name="GlobalHotkeyBox" Text="{Binding GlobalHotkey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource HotkeyInput}" Tag="{Binding GlobalHotkeyText}"
+                            PlaceholderText="{l:Tr 'ex. ctrl+alt+f1'}" AutomationProperties.Name="{l:Tr 'Raccourci clavier global'}" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
+                <TextBlock DataContext="{Binding ElementName=GlobalHotkeyBox}" Style="{StaticResource HotkeyOverlay}"/>
+              </Grid>
+              <TextBlock Text="{Binding GlobalHotkeyError}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,4,0,0" AutomationProperties.LiveSetting="Polite">
+                <TextBlock.Style>
+                  <Style TargetType="TextBlock">
+                    <Setter Property="Visibility" Value="Visible"/>
+                    <Style.Triggers><DataTrigger Binding="{Binding GlobalHotkeyError}" Value=""><Setter Property="Visibility" Value="Collapsed"/></DataTrigger></Style.Triggers>
+                  </Style>
+                </TextBlock.Style>
+              </TextBlock>
+              <TextBlock Style="{StaticResource EditorHint}" TextWrapping="Wrap"
+                         Text="{l:Tr 'Un modificateur (Ctrl, Alt, Maj, Win) est obligatoire, sauf pour F13 à F24. Si une autre application a déjà ce raccourci, un message le dit.'}"/>
+            </StackPanel>
+          </Border>
+        </StackPanel>
       </StackPanel>
     </ScrollViewer>
-
-    <!-- Valider ou annuler la case en cours d'édition : seulement s'il y a une modification, pour ne pas se confondre avec « Tout annuler » et « Terminer » du dock -->
-    <Border Grid.Row="1" BorderBrush="{DynamicResource DeckLine}" BorderThickness="0,1,0,0" Padding="16,10">
-      <Border.Style>
-        <Style TargetType="Border">
-          <Setter Property="Visibility" Value="Collapsed"/>
-          <Style.Triggers>
-            <MultiDataTrigger>
-              <MultiDataTrigger.Conditions>
-                <Condition Binding="{Binding Properties.IsEditable}" Value="True"/>
-                <Condition Binding="{Binding Properties.HasPendingChanges}" Value="True"/>
-              </MultiDataTrigger.Conditions>
-              <Setter Property="Visibility" Value="Visible"/>
-            </MultiDataTrigger>
-          </Style.Triggers>
-        </Style>
-      </Border.Style>
-      <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
-        <ui:Button Content="{l:Tr 'Annuler##fermer'}" Icon="{ui:SymbolIcon Dismiss24}" Command="{Binding CancelButtonCommand}" MinHeight="36" MinWidth="120" Margin="0,0,10,0" CornerRadius="10"
-                   AutomationProperties.Name="{l:Tr 'Annuler les modifications de cette case'}" ToolTip="{l:Tr 'Revenir à l\'état de la case à l\'ouverture (Échap)'}"/>
-        <ui:Button Content="{l:Tr 'Enregistrer'}" Icon="{ui:SymbolIcon Checkmark24}" Command="{Binding SaveButtonCommand}" Appearance="Primary" MinHeight="36" MinWidth="140" CornerRadius="10"
-                   AutomationProperties.Name="{l:Tr 'Enregistrer cette case'}" ToolTip="{l:Tr 'Valider et enregistrer (Entrée dans le titre)'}"/>
-      </StackPanel>
-    </Border>
-   </Grid>
-  </Border>
+  </DockPanel>
 </UserControl>

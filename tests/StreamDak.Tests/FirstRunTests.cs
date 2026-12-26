@@ -53,7 +53,7 @@ public class FirstRunTests
 
             ((WelcomeTileViewModel)vm.Tiles[0]).Click.Execute(null);                  // un toucher ouvre le menu de création
             Assert.True(vm.MenuOpen);
-            Assert.Contains(vm.MenuEntries.OfType<MenuHeaderViewModel>(), h => h.Text == "Case vide");
+            Assert.Single(vm.MenuEntries.OfType<TileMenuSearchViewModel>());
             Assert.Empty(windows.Opened);                                              // aucune fenêtre imposée
         });
     }
@@ -65,7 +65,7 @@ public class FirstRunTests
         _host.Run(() =>
         {
             ((WelcomeTileViewModel)vm.Tiles[0]).Click.Execute(null);
-            QuickEditTests.Pick(vm, "Média : lecture / pause");
+            QuickEditTests.Find(vm, "lecture", "Lecture / Pause");
             Assert.Equal("Lecture / Pause", Doc.Get(Root, 0)!.Label);
             Assert.DoesNotContain(vm.Tiles, t => t is WelcomeTileViewModel);
             Assert.Equal(5, vm.Tiles.OfType<SpacerTileViewModel>().Count());

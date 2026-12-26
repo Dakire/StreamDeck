@@ -4,11 +4,8 @@ using System.Linq;
 
 namespace StreamDak;
 
-/// <summary>Modèle de bouton proposé en un clic dans le menu d'une case vide : une entrée du catalogue d'actions.</summary>
-public sealed record QuickTemplate(string Title, string CatalogId, string Icon);
-
 /// <summary>
-/// Création rapide d'un bouton depuis le deck : modèles en un clic, recherche assistée dans le catalogue d'actions (natives,
+/// Création rapide d'un bouton depuis le deck : suggestions en un clic, recherche assistée dans le catalogue d'actions (natives,
 /// applications cibles, intégrations) et contrôle de ce qui reste à compléter. Aucune écriture : le document reçoit le bouton fini.
 /// </summary>
 public static class QuickCreate
@@ -16,21 +13,11 @@ public static class QuickCreate
     /// <summary>Nombre de suggestions affichées sous la zone de recherche.</summary>
     public const int MaxSuggestions = 8;
 
-    /// <summary>Modèles du menu d'une case vide, dans l'ordre d'affichage.</summary>
-    public static readonly IReadOnlyList<QuickTemplate> Templates = new QuickTemplate[]
-    {
-        new(Loc.T("Raccourci clavier"), "key.hotkey", "Keyboard24"),
-        new(Loc.T("Lancer une application"), "app.launch", "Rocket24"),
-        new(Loc.T("Ouvrir un site"), "web.url", "Link24"),
-        new(Loc.T("Volume / muet"), "audio.mute", "SpeakerMute24"),
-        new(Loc.T("Média : lecture / pause"), "media.playpause", "Play24"),
-        new(Loc.T("Média : suivant"), "media.next", "Next24"),
-        new(Loc.T("Script"), "auto.script", "Flash24"),
-        new(Loc.T("Dossier"), "nav.folder", "Folder24"),
-        new(Loc.T("Page"), "nav.page", "Document24"),
-    };
+    /// <summary>Actions les plus courantes (identifiants du catalogue), proposées tant qu'il n'y a pas assez d'actions récentes.</summary>
+    public static readonly IReadOnlyList<string> Suggestions =
+        ["key.hotkey", "app.launch", "web.url", "audio.mute", "media.playpause", "media.next", "auto.script", "nav.folder", "nav.page"];
 
-    /// <summary>Suggestions avant toute saisie : favoris, récents, puis les modèles du menu ; sans doublon, au plus <paramref name="max"/>.</summary>
+    /// <summary>Suggestions avant toute saisie : récentes, favorites, puis les plus courantes ; sans doublon, au plus <paramref name="max"/>.</summary>
     public static IReadOnlyList<CatalogAction> Initial(DeckConfig config, int max = MaxSuggestions)
     {
         var result = new List<CatalogAction>();
@@ -38,9 +25,7 @@ public static class QuickCreate
         {
             if (result.Count < max && ActionCatalog.Find(id) is { } action && !result.Contains(action)) result.Add(action);
         }
-        foreach (var id in config.Favorites) Add(id);
-        foreach (var id in config.Recents) Add(id);
-        foreach (var template in Templates) Add(template.CatalogId);
+        foreach (var id in config.Recents.Concat(config.Favorites).Concat(Suggestions)) Add(id);
         return result;
     }
 

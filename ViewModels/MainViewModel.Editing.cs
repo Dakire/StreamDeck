@@ -6,104 +6,94 @@ using CommunityToolkit.Mvvm.Input;
 
 namespace StreamDak.ViewModels;
 
-// Mode édition intégré au deck : le catalogue d'actions à droite et l'inspecteur de la case sous la grille, dans la fenêtre du deck, à la place
-// de l'éditeur séparé. Le moteur est l'EditorViewModel (catalogue, sélection, brouillon, annuler / rétablir), sans sa fenêtre.
+// Mode édition intégré au deck : un seul panneau à droite (ADR 0056), le catalogue d'actions pour une case vide, les réglages pour une touche.
+// Le moteur est l'EditorViewModel (catalogue, sélection, brouillon, annuler / rétablir), sans sa fenêtre.
 public partial class MainViewModel
 {
     /// <summary>Éditeur intégré (catalogue, sélection, propriétés), non nul pendant le mode édition.</summary>
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasEditor))] EditorViewModel? editor;
 
-    /// <summary>Largeur du catalogue d'actions (colonne de droite), 0 hors mode édition.</summary>
-    [ObservableProperty] double catalogWidth;
-    /// <summary>Hauteur de l'inspecteur de la case (sous la grille), 0 hors mode édition.</summary>
-    [ObservableProperty] double inspectorHeight;
+    /// <summary>Largeur du panneau d'édition, 0 hors mode édition.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PanelInset))] double catalogWidth;
 
-    /// <summary>Épaisseur des poignées entre la grille et les panneaux (0 hors mode édition) : large pour se saisir au doigt.</summary>
-    [ObservableProperty] double handleSize;
+    /// <summary>Largeur laissée à la poignée entre la grille et le panneau (0 hors mode édition, ou panneau posé sur la grille).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PanelInset), nameof(ShowHandle))] double handleSize;
+
+    /// <summary>true dans une petite fenêtre : le panneau se pose sur la grille, et seulement quand une case est choisie.</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(PanelInset))] bool isPanelOverlay;
+    /// <summary>true si le panneau est visible.</summary>
+    [ObservableProperty] bool isPanelOpen;
+    /// <summary>true si le dock a la place d'écrire le nom de ses commandes d'édition ; sinon leurs icônes seules.</summary>
+    [ObservableProperty] bool isDockRoomy = true;
+    /// <summary>true si le dock montre les points des sous-pages : en édition, un dock étroit garde la place pour les onglets.</summary>
+    [ObservableProperty] bool showDots = true;
+
+    /// <summary>true si la barre de sélection multiple a la place d'écrire le nom de ses commandes.</summary>
+    [ObservableProperty] bool isSelectionBarRoomy = true;
+    /// <summary>true si la poignée du panneau est utilisable.</summary>
+    public bool ShowHandle => HandleSize > 0;
+
+    /// <summary>Place prise par le panneau à droite : le dock, les messages et le menu se centrent dans le reste.</summary>
+    public System.Windows.Thickness PanelInset => new(0, 0, IsPanelOverlay ? 0 : CatalogWidth + HandleSize, 0);
 
     /// <summary>true pendant le mode édition (les panneaux sont affichés).</summary>
     public bool HasEditor => Editor != null;
 
-    /// <summary>Épaisseur d'une poignée de panneau (DIP).</summary>
+    /// <summary>Largeur de la zone de saisie de la poignée (DIP) : elle déborde sur les marges voisines, vides.</summary>
     public const double HandleThickness = 36;   // cible tactile minimale du mode édition (AGENTS.md)
-    /// <summary>Tailles minimales des panneaux déployés (DIP).</summary>
-    public const double MinCatalogWidth = 240, MinInspectorHeight = 200;
+    /// <summary>Place réelle entre la grille et le panneau (DIP).</summary>
+    public const double HandleGap = 12;
+    /// <summary>Largeur minimale du panneau (DIP).</summary>
+    public const double MinCatalogWidth = 300;
+    /// <summary>En dessous de cette largeur de fenêtre, le panneau se pose sur la grille au lieu de la réduire.</summary>
+    public const double OverlayBelow = 800;
 
-    // Tailles en cours de glissement (avant d'être écrites dans la configuration)
-    double? _catalogLive, _inspectorLive;
+    // Largeur en cours de glissement (avant d'être écrite dans la configuration)
+    double? _catalogLive;
 
-    /// <summary>true si le catalogue est replié (poignée seule).</summary>
-    public bool IsCatalogCollapsed => _doc.Config.CatalogCollapsed;
-    /// <summary>true si l'inspecteur est replié.</summary>
-    public bool IsInspectorCollapsed => _doc.Config.InspectorCollapsed;
-
-    /// <summary>Glisse la poignée du catalogue : <paramref name="delta"/> positif = plus large. Applique tout de suite, sans écrire la configuration.</summary>
+    /// <summary>Glisse la poignée du panneau : <paramref name="delta"/> positif = plus large. Applique tout de suite, sans écrire la configuration.</summary>
     public void ResizeCatalog(double delta)
     {
-        if (!IsEdit || _rawW <= 0) return;
+        if (!IsEdit || IsPanelOverlay || _rawW <= 0) return;
         double start = _catalogLive ?? CatalogWidth;
-        _catalogLive = Math.Clamp(start + delta, MinCatalogWidth, _rawW * 0.5);
+        _catalogLive = Math.Clamp(start + delta, MinCatalogWidth, Math.Max(MinCatalogWidth, _rawW * 0.5));
         if (Math.Abs(_catalogLive.Value - CatalogWidth) < 6) return;   // la grille n'est reconstruite que de 6 DIP en 6
         ApplyPanelWidths();
         Rebuild(navigation: false);
     }
 
-    /// <summary>Glisse la poignée de l'inspecteur : <paramref name="delta"/> positif = plus haut.</summary>
-    public void ResizeInspector(double delta)
-    {
-        if (!IsEdit || _rawH <= 0) return;
-        double start = _inspectorLive ?? InspectorHeight;
-        _inspectorLive = Math.Clamp(start + delta, MinInspectorHeight, _rawH * 0.6);
-        if (Math.Abs(_inspectorLive.Value - InspectorHeight) < 6) return;
-        ApplyPanelWidths();
-        Rebuild(navigation: false);
-    }
-
-    /// <summary>Fin du glissement : les tailles sont mémorisées (réglage, hors historique) et un déploiement remplace un repli.</summary>
+    /// <summary>Fin du glissement : la largeur est mémorisée (réglage, hors historique).</summary>
     public void CommitPanelSizes()
     {
-        var catalog = _catalogLive;
-        var inspector = _inspectorLive;
-        _catalogLive = _inspectorLive = null;
-        if (catalog == null && inspector == null) return;
-        _doc.UpdateSettings(c =>
-        {
-            if (catalog is { } w) { c.CatalogWidth = Math.Round(w); c.CatalogCollapsed = false; }
-            if (inspector is { } h) { c.InspectorHeight = Math.Round(h); c.InspectorCollapsed = false; }
-        }, Loc.T("Taille des panneaux"));
-    }
-
-    /// <summary>Replie ou déploie le catalogue (un toucher sur sa poignée).</summary>
-    public void ToggleCatalog()
-    {
+        if (_catalogLive is not { } width) return;
         _catalogLive = null;
-        _doc.UpdateSettings(c => c.CatalogCollapsed = !c.CatalogCollapsed, Loc.T("Catalogue"));
+        _doc.UpdateSettings(c => c.CatalogWidth = Math.Round(width), Loc.T("Largeur du panneau"));
     }
 
-    /// <summary>Replie ou déploie l'inspecteur.</summary>
-    public void ToggleInspector()
-    {
-        _inspectorLive = null;
-        _doc.UpdateSettings(c => c.InspectorCollapsed = !c.InspectorCollapsed, Loc.T("Inspecteur"));
-    }
+    /// <summary>Referme le panneau posé sur la grille (petite fenêtre) : plus aucune case choisie.</summary>
+    [RelayCommand] void ClosePanel() => Editor?.SelectIndex(-1);
 
-    /// <summary>Panneaux proportionnels à l'écran, bornés pour garder des cibles tactiles confortables et une grille lisible.</summary>
+    /// <summary>Panneau proportionnel à l'écran, borné pour garder des cibles tactiles confortables et une grille lisible.</summary>
     void ApplyPanelWidths()
     {
-        var cfg = _doc.Config;
-        if (IsEdit && _rawW > 0 && _rawH > 0)
+        IsPanelOverlay = IsEdit && _rawW > 0 && _rawW < OverlayBelow;
+        if (IsPanelOverlay) { CatalogWidth = Math.Min(360, _rawW - 48); HandleSize = 0; }
+        else if (IsEdit && _rawW > 0)
         {
-            // Taille choisie en glissant la poignée (mémorisée), sinon proportionnelle à la fenêtre ; replié : seule la poignée reste
-            double proportionalW = Math.Min(Math.Clamp(_rawW * 0.22, 300, 420), _rawW * 0.3);
-            double proportionalH = Math.Min(Math.Clamp(_rawH * 0.4, 320, 460), _rawH * 0.5);
-            CatalogWidth = cfg.CatalogCollapsed && _catalogLive == null ? 0 : Math.Clamp(_catalogLive ?? cfg.CatalogWidth ?? proportionalW, MinCatalogWidth, Math.Max(MinCatalogWidth, _rawW * 0.5));
-            InspectorHeight = cfg.InspectorCollapsed && _inspectorLive == null ? 0 : Math.Clamp(_inspectorLive ?? cfg.InspectorHeight ?? proportionalH, MinInspectorHeight, Math.Max(MinInspectorHeight, _rawH * 0.6));
-            HandleSize = HandleThickness;
+            // Largeur choisie en glissant la poignée (mémorisée), sinon proportionnelle à la fenêtre
+            CatalogWidth = Math.Clamp(_catalogLive ?? _doc.Config.CatalogWidth ?? Math.Clamp(_rawW * 0.29, 320, 420), MinCatalogWidth, Math.Max(MinCatalogWidth, _rawW * 0.5));
+            HandleSize = HandleGap;
         }
-        else { CatalogWidth = 0; InspectorHeight = 0; HandleSize = 0; }
-        _w = _rawW - CatalogWidth - HandleSize;
-        _h = _rawH - InspectorHeight - HandleSize;
+        else CatalogWidth = HandleSize = 0;
+        _w = _rawW - PanelInset.Right;
+        _h = _rawH;
+        IsDockRoomy = _w >= 760;
+        ShowDots = !IsEdit || IsDockRoomy;
+        IsSelectionBarRoomy = _w >= 1200;
+        UpdatePanelOpen();
     }
+
+    void UpdatePanelOpen() => IsPanelOpen = Editor is { } editor && (!IsPanelOverlay || (editor.SelectedIndex >= 0 && !editor.IsMultiSelect));
 
     partial void OnIsEditChanged(bool value)
     {
@@ -115,6 +105,7 @@ public partial class MainViewModel
                 Editor = _editorFactory(_shell.EditorShell);
                 Editor.SelectionChanged += ApplySelection;
                 Editor.Properties.HotkeyProblem = _hotkeys.ProblemOf;
+                Editor.Properties.Tester = button => _ = TestAsync(button);
             }
             _shell.SetEditing(true);
             _editCheckpoint = _doc.Checkpoint();
@@ -156,19 +147,13 @@ public partial class MainViewModel
         editor.GoTo(place, index);
     }
 
-    /// <summary>Noms des couleurs de la palette, pour le menu « Couleur » de la sélection.</summary>
-    static readonly string[] PaletteNames = { Loc.T("Ardoise"), Loc.T("Vert"), Loc.T("Rouge"), Loc.T("Bleu"), Loc.T("Violet"), Loc.T("Ambre"), Loc.T("Cyan"), Loc.T("Orange"), Loc.T("Rose"), Loc.T("Indigo") };
-
     /// <summary>« Couleur » de la barre de sélection : la palette des boutons, dans la feuille du deck.</summary>
     [RelayCommand]
     void ColorSelection()
     {
         if (Editor is not { HasMultiSelection: true } editor) return;
-        var items = PropertiesViewModel.Palette.Select((c, i) =>
-        {
-            var color = c;
-            return new MenuItemSpec(i < PaletteNames.Length ? PaletteNames[i] : color, () => editor.RecolorMulti(color), Wpf.Ui.Controls.SymbolRegular.Circle24);
-        }).ToList();
+        var items = PropertiesViewModel.Palette
+            .Select((color, i) => new MenuItemSpec(PropertiesViewModel.PaletteNames[i], () => editor.RecolorMulti(color), Wpf.Ui.Controls.SymbolRegular.Circle24)).ToList();
         OpenSpecMenu(Loc.F($"Couleur de {DeckDocument.Buttons(editor.MultiCount)}"), items);
     }
 
@@ -201,8 +186,8 @@ public partial class MainViewModel
     }
 
     /// <summary>
-    /// Entre en mode édition sur cette case : le panneau de propriétés s'ouvre à droite, le titre (bouton) ou la recherche d'actions
-    /// (case vide) reçoit le clavier. <paramref name="addCatalogId"/> : action du catalogue posée aussitôt dans la case vide (« Annuler » la retire).
+    /// Entre en mode édition sur cette case : le panneau s'ouvre à droite, le titre (bouton) ou la recherche d'actions
+    /// (case vide) reçoit le clavier. <paramref name="addCatalogId"/> : action du catalogue posée aussitôt dans la case vide.
     /// </summary>
     public void StartEditing(Place place, int index, string? addCatalogId = null, TileEditFocus focus = TileEditFocus.Title)
     {
@@ -376,16 +361,50 @@ public partial class MainViewModel
         Rebuild();
     }
 
-    /// <summary>Met en évidence la touche sélectionnée (liseré d'accent) sans reconstruire la grille.</summary>
+    bool _testing;
+
+    /// <summary>
+    /// « Tester » : exécute le bouton comme un vrai appui sans quitter l'édition. Le clavier est rendu à l'application précédente le temps de l'essai, sinon un
+    /// raccourci irait au deck lui-même (Alt+F4 le fermerait). Un second appui arrête une macro.
+    /// </summary>
+    async Task TestAsync(DeckButton def)
+    {
+        if (_testing) { if (_macros.TryGetValue(def, out var macro)) macro.Stop.Cancel(); return; }
+        if (TilesOf(def).FirstOrDefault() is not { } tile || Editor is not { } editor) return;
+        _testing = true;
+        editor.Properties.IsTesting = Actions.StepRepeat.IsMacro(def);
+        void Done()
+        {
+            if (!_testing) return;
+            _testing = false;
+            editor.Properties.IsTesting = false;
+            if (IsEdit) _shell.SetEditing(true);
+        }
+        _shell.SetEditing(false);
+        try
+        {
+            await Task.Delay(TestFocusDelay);   // Windows rend le premier plan de façon asynchrone
+            await RunTileAsync(tile, Done);
+        }
+        finally { Done(); }
+    }
+
+    /// <summary>Délai laissé à l'application précédente pour revenir au premier plan avant un essai.</summary>
+    static readonly TimeSpan TestFocusDelay = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>Met en évidence la touche sélectionnée, ou celle dont le menu est ouvert (liseré d'accent), sans reconstruire la grille.</summary>
     void ApplySelection()
     {
+        UpdatePanelOpen();
         var place = Editor?.Place;
         int selected = Editor?.SelectedIndex ?? -1;
         foreach (var tile in Tiles)
         {
-            bool on = place != null && TryGetSlot(tile, out var p, out var i) && p.Equals(place) && (i == selected || Editor!.IsInMultiSelection(i));
+            bool on = TryGetSlot(tile, out var p, out var i)
+                      && ((place != null && p.Equals(place) && (i == selected || Editor!.IsInMultiSelection(i))) || (_menuSlot is { } menu && menu.Index == i && menu.Place.Equals(p)));
             if (tile is DeckTileViewModel deck) deck.IsSelected = on;
             else if (tile is AddTileViewModel add) add.IsSelected = on;
+            else if (tile is SpacerTileViewModel spacer) spacer.IsSelected = on;
         }
     }
 }

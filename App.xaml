@@ -246,7 +246,7 @@
                  Command="{Binding Command}" Background="{Binding Brush}" MouseOverBackground="{Binding Brush}"
                  PressedBackground="{Binding Brush}" BorderThickness="2" BorderBrush="{DynamicResource DeckSwatchRing}"
                  FocusVisualStyle="{StaticResource DeckFocusVisual}"
-                 AutomationProperties.Name="{Binding Color, StringFormat='Couleur {0}'}"
+                 AutomationProperties.Name="{Binding Name}" ToolTip="{Binding Name}"
                  HorizontalContentAlignment="Center" VerticalContentAlignment="Center">
         <ui:SymbolIcon Symbol="Checkmark24" Foreground="White" FontSize="22"
                        Visibility="{Binding IsSelected, Converter={StaticResource BoolVis}}">

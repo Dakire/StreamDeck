@@ -110,8 +110,10 @@ public sealed partial class DeckTileViewModel : PlacedTile, IEditableTile
 }
 
 /// <summary>Case vide hors édition : réserve la place pour que les voisins gardent leur position. Un clic droit ou un appui long y ouvre le menu de création.</summary>
-public sealed class SpacerTileViewModel : PlacedTile, IEditableTile
+public sealed partial class SpacerTileViewModel : PlacedTile, IEditableTile
 {
+    /// <summary>true pendant que son menu est ouvert : la case, sinon invisible, montre son contour.</summary>
+    [ObservableProperty] bool _isSelected;
     /// <inheritdoc/>
     public ICommand? Edit { get; init; }
 }

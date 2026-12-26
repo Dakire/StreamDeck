@@ -118,31 +118,6 @@ public sealed partial class EditorViewModel
         Properties.ResetAppearance();
     }
 
-    /// <summary>
-    /// Valide la saisie en cours et enregistre sur le disque sans attendre. Ouvert depuis le deck, referme l'éditeur : le bouton est prêt.
-    /// </summary>
-    [RelayCommand]
-    public void SaveButton()
-    {
-        Properties.Flush();
-        Properties.MarkSaved();
-        _persistence.Flush();
-        if (QuickEdit) _shell.Close();
-        else Notifier.Success(Loc.T("Modifications enregistrées"));
-    }
-
-    /// <summary>
-    /// Annule ce qui a été fait sur la case depuis son ouverture (saisie en cours comprise) : le bouton retrouve son état d'origine,
-    /// ou la case redevient vide si le bouton vient d'y être créé. Ouvert depuis le deck, referme l'éditeur.
-    /// </summary>
-    [RelayCommand]
-    public void CancelButton()
-    {
-        bool reverted = Properties.RevertToBaseline();
-        if (QuickEdit) _shell.Close();
-        else if (reverted) Notifier.Info(Loc.T("Modifications annulées"));
-    }
-
     [RelayCommand] void RenameButton() { if (NeedSelection(Loc.T("modifier son titre"))) _shell.FocusTitle(); }
     [RelayCommand] void ShowProperties() { if (NeedSelection(Loc.T("voir ses propriétés"))) _shell.FocusProperties(); }
 

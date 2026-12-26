@@ -108,15 +108,14 @@ public class QuickCreateTests
     // ---------- modèles et suggestions ----------
 
     [Fact]
-    public void EveryTemplateIsAKnownCatalogAction()
+    public void EverySuggestionIsAKnownCatalogAction()
     {
-        Assert.NotEmpty(QuickCreate.Templates);
-        foreach (var t in QuickCreate.Templates)
+        Assert.NotEmpty(QuickCreate.Suggestions);
+        foreach (var id in QuickCreate.Suggestions)
         {
-            var b = QuickCreate.CreateFromCatalog(t.CatalogId);
+            var b = QuickCreate.CreateFromCatalog(id);
             Assert.NotNull(b);
-            Assert.True(b!.IsFolder || b.Actions.Count > 0, t.Title);
-            Assert.True(IconCatalog.TryResolve(t.Icon, out _), $"icône {t.Icon}");
+            Assert.True(b!.IsFolder || b.Actions.Count > 0, id);
         }
         Assert.Null(QuickCreate.CreateFromCatalog("n'existe.pas"));
         Assert.Null(QuickCreate.CreateFromCatalog(null));
@@ -159,15 +158,15 @@ public class QuickCreateTests
     }
 
     [Fact]
-    public void InitialSuggestionsListFavoritesThenRecentsThenTemplatesWithoutDuplicates()
+    public void InitialSuggestionsListRecentsThenFavoritesThenTheUsualOnesWithoutDuplicates()
     {
         var cfg = ConfigStore.DefaultConfig();
         cfg.Favorites = new() { "chrome.focus", "n'existe.pas", "media.next" };
         cfg.Recents = new() { "media.next", "audio.mic" };
         var ids = QuickCreate.Initial(cfg, 6).Select(a => a.Id).ToArray();
-        Assert.Equal(new[] { "chrome.focus", "media.next", "audio.mic", "key.hotkey", "app.launch", "web.url" }, ids);
+        Assert.Equal(new[] { "media.next", "audio.mic", "chrome.focus", "key.hotkey", "app.launch", "web.url" }, ids);
         Assert.Equal(ids.Length, ids.Distinct().Count());
-        Assert.Equal(QuickCreate.Templates.Count, QuickCreate.Initial(ConfigStore.DefaultConfig(), 50).Count);
+        Assert.Equal(QuickCreate.Suggestions.Count, QuickCreate.Initial(ConfigStore.DefaultConfig(), 50).Count);
         Assert.Equal(3, QuickCreate.Initial(cfg, 3).Count);
     }
 

@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.IO;
 using System.Linq;
-using System.Text.Json;
 using CommunityToolkit.Mvvm.ComponentModel;
 using CommunityToolkit.Mvvm.Input;
 using StreamDak.Actions;
@@ -35,7 +34,10 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
 {
     /// <summary>Couleurs proposées pour les boutons (texte blanc lisible sur chacune, testé).</summary>
     public static readonly string[] Palette =
-        { "#334155", "#047857", "#BE123C", "#2563EB", "#7C3AED", "#B45309", "#0E7490", "#C2410C", "#BE185D", "#4F46E5" };
+        { "#2563EB", "#047857", "#BE123C", "#7C3AED", "#B45309", "#334155", "#0E7490", "#C2410C", "#BE185D", "#4F46E5", "#4D7C0F", "#7C4A2D" };
+    /// <summary>Noms des couleurs de <see cref="Palette"/> (info-bulle, lecteur d'écran, menu « Couleur »).</summary>
+    public static readonly string[] PaletteNames =
+        { Loc.T("Bleu"), Loc.T("Vert"), Loc.T("Rouge"), Loc.T("Violet"), Loc.T("Ambre"), Loc.T("Ardoise"), Loc.T("Cyan"), Loc.T("Orange"), Loc.T("Rose"), Loc.T("Indigo"), Loc.T("Olive"), Loc.T("Brun") };
     static readonly string[] TextPalette = { "#FFFFFF", "#000000", "#FFD166", "#9FB1FF", "#7CF2C1", "#FF8A97" };
 
     const string DefaultColor = "#334155";
@@ -54,22 +56,45 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     // brouillon : saisies pas encore écrites dans le document (clé = champ, la dernière frappe remplace la précédente)
     readonly Dictionary<string, (string Label, Action<DeckButton> Edit)> _draft = new();
     DeckButton? _target;                  // bouton du document auquel le brouillon s'applique
-    // état de la case à l'ouverture : « Annuler » y revient (null : la case était vide)
-    DeckButton? _baseline;
-    Place? _baselinePlace;
-    int _baselineIndex = -2;
+    Place? _shownPlace;                   // case affichée : la recharger garde l'étape dépliée
+    int _shownIndex = -1;
+    bool _settingsOpen;                   // réglages de l'étape courante ouverts, gardés de même
 
     /// <summary>true pendant l'écriture d'une modification dans le document : l'éditeur ne recharge pas les propriétés en retour.</summary>
     public bool IsApplying { get; private set; }
     /// <summary>Raison du refus du raccourci global d'un bouton (doublon, déjà pris par une autre application), donnée par le deck ; null s'il est actif.</summary>
     public Func<DeckButton, string?>? HotkeyProblem { get; set; }
-    string _baselineJson = "";            // état d'origine sérialisé (vide : case vide), comparé à chaque saisie
-    readonly HashSet<string> _rejected = new();   // champs dont la saisie est refusée : visible à l'écran, absente du brouillon
-
     /// <summary>true si des saisies attendent d'être validées.</summary>
     public bool HasDraft => _draft.Count > 0;
-    /// <summary>true si la case diffère de son état à l'ouverture ou au dernier enregistrement (saisie en cours comprise) : « Annuler » et « Enregistrer » ne s'affichent qu'alors.</summary>
-    [ObservableProperty] bool _hasPendingChanges;
+
+    /// <summary>Onglet affiché ; gardé d'une touche à l'autre (pour changer la couleur de plusieurs touches à la suite).</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(IsActionTab), nameof(IsAppearanceTab), nameof(IsOptionsTab))] PropertiesTab _tab;
+    /// <summary>true pour l'onglet « Action ».</summary>
+    public bool IsActionTab => Tab == PropertiesTab.Action;
+    /// <summary>true pour l'onglet « Apparence ».</summary>
+    public bool IsAppearanceTab => Tab == PropertiesTab.Appearance;
+    /// <summary>true pour l'onglet « Options ».</summary>
+    public bool IsOptionsTab => Tab == PropertiesTab.Options;
+    [RelayCommand] void ShowTab(PropertiesTab tab) => Tab = tab;
+
+    /// <summary>true pendant un essai lancé par « Tester » : le bouton devient « Arrêter ».</summary>
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(TestLabel))] bool _isTesting;
+    /// <summary>Libellé du bouton d'essai.</summary>
+    public string TestLabel => IsTesting ? Loc.T("Arrêter") : Loc.T("Tester");
+    /// <summary>Exécute le bouton sans quitter l'édition, ou arrête l'essai en cours ; donné par le deck.</summary>
+    public Action<DeckButton>? Tester { get; set; }
+
+    [RelayCommand]
+    void Test()
+    {
+        Flush();   // l'essai porte sur ce qui est affiché
+        if (_target is { IsFolder: false, Widget: null } button) Tester?.Invoke(button);
+    }
+
+    /// <summary>true : toutes les icônes, la recherche et la saisie libre ; sinon une courte sélection.</summary>
+    [ObservableProperty] bool _showAllIcons;
+    partial void OnShowAllIconsChanged(bool value) { if (!value) IconSearch = ""; RebuildIcons(); }
+    [RelayCommand] void ToggleAllIcons() => ShowAllIcons = !ShowAllIcons;
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNone), nameof(IsEmpty), nameof(IsButton), nameof(IsFolder), nameof(IsEditable))] PropertiesMode _mode;
     [ObservableProperty] string _title = "";
@@ -127,8 +152,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     public bool HasButtonIssues => ButtonIssueCount > 0;
     /// <summary>true si le bouton a au moins une étape.</summary>
     public bool HasSteps => StepCount > 0;
-    /// <summary>Titre de la section des étapes (« Ce que fait ce bouton » ou « Étapes »).</summary>
-    public string StepsCaption => StepCount > 1 ? Loc.T("Étapes (exécutées dans l'ordre)") : Loc.T("Ce que fait ce bouton");
+    /// <summary>Titre de la section des étapes (« Quand tu appuies » ou « 3 étapes, dans l'ordre »).</summary>
+    public string StepsCaption => StepCount > 1 ? Loc.F($"{StepCount} étapes, dans l'ordre") : Loc.T("Quand tu appuies");
 
     /// <summary>Étapes éditables du bouton.</summary>
     public ObservableCollection<ActionStepViewModel> Steps { get; } = new();
@@ -158,7 +183,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         }
         FitChoices.Add(new ChoiceViewModel(Loc.T("Remplir"), () => ImageFit = "cover"));
         FitChoices.Add(new ChoiceViewModel(Loc.T("Image entière"), () => ImageFit = "contain"));
-        foreach (var c in Palette) Swatches.Add(new SwatchViewModel(c, v => { Color = v; Flush(); }));
+        for (int i = 0; i < Palette.Length; i++) Swatches.Add(new SwatchViewModel(Palette[i], v => { Color = v; Flush(); }, PaletteNames[i]));
         foreach (var c in TextPalette) TextSwatches.Add(new SwatchViewModel(c, v => { TextColor = v; Flush(); }));
         InitWidgetChoices();
         InitLevelChoices(audio);
@@ -172,31 +197,18 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         Flush();   // saisies de la case précédente : validées avant de changer de case
         _place = place; _index = index;
-        if (place != null && index >= 0 && !(_baselineIndex == index && place.Equals(_baselinePlace)))
+        if (place != null && index >= 0 && !(_shownIndex == index && place.Equals(_shownPlace)))
         {
             _expandedStep = -1;
-            // Nouvelle case : on retient son état d'origine. La même case rechargée garde le sien (annuler défait aussi une création).
-            SetBaseline(place, index);
+            _settingsOpen = false;
+            (_shownPlace, _shownIndex) = (place, index);
         }
+        else if (_expandedStep >= 0 && Steps.ElementAtOrDefault(_expandedStep) is { } open) _settingsOpen = open.IsSettingsOpen;
         Reload();
     }
 
-    void SetBaseline(Place place, int index)
-    {
-        _baselinePlace = place; _baselineIndex = index;
-        var current = _doc.Get(place, index);
-        _baseline = current != null ? ConfigStore.Clone(current) : null;
-        _baselineJson = Json(current);
-    }
-
-    static string Json(DeckButton? button) => button == null ? "" : JsonSerializer.Serialize(button, ConfigStore.Options);
-
-    /// <summary>Compare la case (<paramref name="shown"/> : le bouton, saisies en attente comprises) à son état d'origine.</summary>
-    void RefreshPending(DeckButton? shown) =>
-        HasPendingChanges = _place != null && _index >= 0 && _baselineIndex == _index && (_rejected.Count > 0 || Json(shown) != _baselineJson);
-
-    /// <summary>La prochaine sélection ouvre une nouvelle session d'édition (ouverture depuis le deck) : l'état d'origine est relevé à nouveau.</summary>
-    public void BeginSession() => _baselineIndex = -2;
+    /// <summary>La prochaine sélection est une nouvelle visite de la case : ses étapes se présentent repliées.</summary>
+    public void BeginSession() => _shownIndex = -1;
 
     /// <summary>Recharge les propriétés depuis le document (modification externe, annuler).</summary>
     public void Reload()
@@ -207,8 +219,6 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             var b = _place != null && _index >= 0 ? _doc.Get(_place, _index) : null;
             _target = b;
             _draft.Clear();
-            _rejected.Clear();
-            RefreshPending(b);
             Mode = _place == null || _index < 0 ? PropertiesMode.None
                 : b == null ? PropertiesMode.Empty
                 : b.IsFolder ? PropertiesMode.Folder : PropertiesMode.Button;
@@ -230,7 +240,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             RefreshOrder();
             // Même case rechargée : la même étape reste dépliée ; sinon la première à compléter, à défaut la première
             var current = Steps.ElementAtOrDefault(_expandedStep) ?? Steps.FirstOrDefault(s => s.HasErrors) ?? Steps.FirstOrDefault();
-            if (current != null) ExpandStep(current);
+            if (current != null) { ExpandStep(current); current.IsSettingsOpen = _settingsOpen || current.HasErrors; }
             RefreshDerived(b);
         }
         finally { _loading = false; }
@@ -329,14 +339,12 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     {
         if (_loading || _place == null || _index < 0 || _target == null) return;
         _draft[key] = (label, edit);
-        _rejected.Remove(key);
         RefreshDraftPreview();
     }
 
     /// <summary>Retire un brouillon devenu invalide (le champ contient une valeur refusée).</summary>
     void DropDraft(string key)
     {
-        _rejected.Add(key);
         _draft.Remove(key);
         RefreshDraftPreview();
     }
@@ -347,7 +355,6 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         var preview = ConfigStore.Clone(_target);
         foreach (var d in _draft.Values) d.Edit(preview);
         Preview = TileFaceData.From(preview);
-        RefreshPending(preview);
     }
 
     /// <summary>Valide les saisies en attente : une écriture dans le document par champ modifié (titre, icône, couleurs, étapes).</summary>
@@ -373,30 +380,6 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     /// <summary>Abandonne les saisies sans recharger (le document vient d'être remplacé).</summary>
     public void DiscardDraft() => _draft.Clear();
 
-    /// <summary>Enregistrement : l'état actuel de la case devient celui auquel « Annuler » revient.</summary>
-    public void MarkSaved()
-    {
-        if (_place == null || _index < 0) return;
-        SetBaseline(_place, _index);
-        RefreshPending(_target);
-    }
-
-    /// <summary>Remet la case dans l'état où elle était à l'ouverture (supprime le bouton qu'on y a créé) ; annulable. Faux si rien n'a été relevé.</summary>
-    public bool RevertToBaseline()
-    {
-        _draft.Clear();
-        if (_place == null || _index < 0 || _baselineIndex != _index || !_place.Equals(_baselinePlace)) { Reload(); return false; }
-        var cur = _doc.Get(_place, _index);
-        if (_baseline == null)
-        {
-            if (cur != null) _doc.ClearButton(_place, _index, Loc.T("Annuler la création"));
-        }
-        else if (Json(cur) != _baselineJson)
-            _doc.PutButton(_place, _index, ConfigStore.Clone(_baseline), Loc.T("Annuler les modifications"));
-        Reload();
-        return true;
-    }
-
     /// <summary>Modification immédiate (pastille, bascule, bouton) : les saisies en attente passent d'abord, dans l'ordre.</summary>
     void ApplyNow(Action<DeckButton> edit, string label, string? coalesce = null)
     {
@@ -415,7 +398,6 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         }
         finally { IsApplying = false; }
         _target = _doc.Get(_place, _index);
-        RefreshPending(_target);
         RefreshDerived(_target);
         RefreshSelection();
     }
@@ -496,7 +478,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         IconChoices.Clear();
         IEnumerable<SymbolRegular> source;
         var q = IconSearch.Trim();
-        if (q.Length == 0) source = IconCatalog.Picker;
+        if (q.Length == 0) source = ShowAllIcons ? IconCatalog.Picker : IconCatalog.Quick;
         else
         {
             // Toutes les icônes Fluent 24 px (noms anglais) ; un mot français est traduit (« micro » → « mic »), limité pour garder le sélecteur rapide
@@ -505,7 +487,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
             source = _allSymbols.Where(s => StreamDak.IconSearch.Matches(s.ToString(), fragments)).Take(60);
         }
         EmojiChoices.Clear();
-        foreach (var emoji in StreamDak.IconSearch.FindEmoji(q))
+        foreach (var emoji in ShowAllIcons ? StreamDak.IconSearch.FindEmoji(q) : [])
         {
             var e = emoji;
             EmojiChoices.Add(new EmojiPickViewModel(e, () => { Icon = e; Flush(); }));
@@ -563,7 +545,9 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     /// <summary>Déplie la première étape à compléter ou à corriger, pour y amener le clavier.</summary>
     public void ExpandFirstInvalidStep()
     {
-        if (Steps.FirstOrDefault(s => s.HasErrors) is { } step) ExpandStep(step);
+        if (Steps.FirstOrDefault(s => s.HasErrors) is not { } step) return;
+        ExpandStep(step);
+        step.IsSettingsOpen = true;
     }
 
     /// <inheritdoc/>
@@ -596,6 +580,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
         Steps.Add(new ActionStepViewModel(new DeckAction { Type = ActionTypes.Hotkey }, this));
         RefreshOrder();
         ExpandStep(Steps[^1]);
+        Steps[^1].IsSettingsOpen = true;
         CommitSteps(Loc.T("Ajouter une étape"), null);
     }
 
@@ -702,4 +687,15 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [RelayCommand] void OpenFolder() => _editor.OpenSelectedFolder();
     [RelayCommand] void Delete() => _editor.DeleteSelection();
     [RelayCommand] void BrowseCatalog() => _shell.FocusCatalogSearch();
+}
+
+/// <summary>Onglets du panneau d'une touche.</summary>
+public enum PropertiesTab
+{
+    /// <summary>Ce que fait la touche : étapes, réglages du widget, contenu du dossier.</summary>
+    Action,
+    /// <summary>Couleur, icône, image, position du titre.</summary>
+    Appearance,
+    /// <summary>Titre affiché, bascule à deux états, raccourci global.</summary>
+    Options,
 }

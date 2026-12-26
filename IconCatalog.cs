@@ -14,6 +14,14 @@ public static class IconCatalog
     public static bool UseFluentForEmoji { get; set; } = true;
 
     /// <summary>Icônes proposées dans l'éditeur de bouton.</summary>
+    public static readonly SymbolRegular[] Quick =
+    {
+        SymbolRegular.Play24, SymbolRegular.Next24, SymbolRegular.Speaker224, SymbolRegular.SpeakerMute24, SymbolRegular.Mic24, SymbolRegular.Video24,
+        SymbolRegular.Desktop24, SymbolRegular.Apps24, SymbolRegular.Folder24, SymbolRegular.Keyboard24, SymbolRegular.Globe24, SymbolRegular.Flash24,
+        SymbolRegular.Cut24, SymbolRegular.LockClosed24, SymbolRegular.Mail24, SymbolRegular.Home24, SymbolRegular.Star24, SymbolRegular.Settings24,
+    };
+
+    /// <summary>Sélection complète du sélecteur d'icônes, avant toute recherche.</summary>
     public static readonly SymbolRegular[] Picker =
     {
         SymbolRegular.Play24, SymbolRegular.Pause24, SymbolRegular.Previous24, SymbolRegular.Next24,
