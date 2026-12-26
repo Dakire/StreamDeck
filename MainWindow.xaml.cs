@@ -59,6 +59,7 @@ public partial class MainWindow : Wpf.Ui.Controls.FluentWindow, IShell
     public MainWindow(IServiceProvider services)
     {
         _displays = services.GetRequiredService<DisplayService>();
+        _touch = new TouchGestures(this);
         _vm = ActivatorUtilities.CreateInstance<MainViewModel>(services, this);   // la fenêtre est le « shell » du ViewModel
         DataContext = _vm;
         InitializeComponent();
