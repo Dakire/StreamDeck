@@ -147,9 +147,22 @@ public sealed class WpfHost : IDisposable
 
     /// <summary>
     /// Bord gauche hors écran propre à ce processus, pour les tests qui demandent à Windows quelle fenêtre est sous un point : à −30000, celle d'une autre
-    /// suite de tests lancée au même moment sur la machine peut recouvrir la nôtre.
+    /// suite de tests lancée au même moment sur la machine peut recouvrir la nôtre. Moins loin que −30000 : avec un écran agrandi, Windows ramène tout à −32768 pixels.
     /// </summary>
-    public static double OwnOffScreenLeft { get; } = -30000 + 900 * (3 + Environment.ProcessId / 4 % 20);
+    public static double OwnOffScreenLeft { get; } = -20000 + 1200 * (Environment.ProcessId / 4 % 10);
+
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);
+    [System.Runtime.InteropServices.DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr window, out Bounds bounds);
+    [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential)]
+    struct Bounds { public int Left, Top, Right, Bottom; }
+
+    /// <summary>À qui est une fenêtre et où elle est : pour comprendre un échec de « quelle fenêtre est sous ce point ».</summary>
+    public static string DescribeWindow(IntPtr window)
+    {
+        _ = GetWindowThreadProcessId(window, out uint process);
+        GetWindowRect(window, out var b);
+        return $"fenêtre {window} du processus {process} (test : {Environment.ProcessId}), {b.Left},{b.Top} à {b.Right},{b.Bottom}";
+    }
 
     public void Dispose()
     {
