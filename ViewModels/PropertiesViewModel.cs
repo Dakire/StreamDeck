@@ -68,7 +68,7 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [ObservableProperty, NotifyPropertyChangedFor(nameof(IsNone), nameof(IsEmpty), nameof(IsButton), nameof(IsFolder), nameof(IsEditable))] PropertiesMode _mode;
     [ObservableProperty] string _title = "";
     [ObservableProperty] bool _showTitle = true;
-    [ObservableProperty] string _globalHotkey = "";
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(GlobalHotkeyText))] string _globalHotkey = "";
 
     // ---------- bascule à deux états (clé States, ADR 0042) ----------
     /// <summary>true : le bouton a un état B (aspect, et éventuellement valeur d'intégration suivie).</summary>
@@ -101,6 +101,8 @@ public sealed partial class PropertiesViewModel : ObservableObject, IStepOwner
     [ObservableProperty] bool _canPaste;
     [ObservableProperty, NotifyPropertyChangedFor(nameof(HasSteps), nameof(StepsCaption))] int _stepCount;
 
+    /// <summary>Raccourci global lisible (« Ctrl + Alt + F1 »), affiché tant que le champ n'est pas en saisie ; vide s'il n'est pas valide.</summary>
+    public string GlobalHotkeyText => HotkeyConflicts.DisplayIfValid(GlobalHotkey);
     /// <summary>true si aucune case n'est sélectionnée.</summary>
     public bool IsNone => Mode == PropertiesMode.None;
     /// <summary>true pour une case vide.</summary>

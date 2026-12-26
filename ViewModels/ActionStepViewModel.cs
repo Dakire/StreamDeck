@@ -87,9 +87,9 @@ public partial class ActionStepViewModel : ObservableObject
 
     [ObservableProperty, NotifyPropertyChangedFor(nameof(ShowValue), nameof(ShowCommand), nameof(ShowMedia), nameof(ShowAudio), nameof(ShowAudioDevice), nameof(ShowPage), nameof(ShowProfile), nameof(ShowProcesses),
         nameof(ShowBrowseValue), nameof(ShowBrowseArgs), nameof(ShowArgs), nameof(ValueCaption), nameof(ValueHint),
-        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras))]
+        nameof(ShowValueHint), nameof(ArgsCaption), nameof(ArgsHint), nameof(ShowArgsHint), nameof(TypeLabel), nameof(ShowHttpExtras), nameof(HotkeyText))]
     string _type;
-    [ObservableProperty] string _value;
+    [ObservableProperty, NotifyPropertyChangedFor(nameof(HotkeyText))] string _value;
     [ObservableProperty] string _args;
     [ObservableProperty] string _headers = "";
     [ObservableProperty] string _method = "";
@@ -185,6 +185,9 @@ public partial class ActionStepViewModel : ObservableObject
     public bool ShowBrowseArgs => Type == ActionTypes.Focus;
     /// <summary>true si le type utilise les arguments (le volume n'en a que pour la commande « volume »).</summary>
     public bool ShowArgs => IsIntegration || Type is ActionTypes.Launch or ActionTypes.Script or ActionTypes.Focus or ActionTypes.Http || (Type == ActionTypes.Audio && Value == AudioCommands.Volume) || (Type == ActionTypes.AudioDevice && Value != AudioDeviceCommands.List);
+
+    /// <summary>Raccourci lisible (« Ctrl + Maj + Échap »), affiché à la place de « ctrl+shift+esc » tant que le champ n'est pas en saisie ; vide si la valeur n'est pas un raccourci valide.</summary>
+    public string HotkeyText => Type == ActionTypes.Hotkey ? HotkeyConflicts.DisplayIfValid(Value) : "";
 
     /// <summary>Libellé du champ de valeur selon le type.</summary>
     public string ValueCaption => Type switch

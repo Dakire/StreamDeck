@@ -117,8 +117,11 @@
           <Border Style="{StaticResource Card}">
             <StackPanel>
               <TextBlock Text="{l:Tr 'Raccourci clavier global'}" Style="{StaticResource EditorCaption}"/>
-              <ui:TextBox Margin="0,4,0,0" Text="{Binding GlobalHotkey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource EditorInput}"
-                          PlaceholderText="{l:Tr 'ex. ctrl+alt+f1'}" AutomationProperties.Name="{l:Tr 'Raccourci clavier global'}" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
+              <Grid Margin="0,4,0,0">
+                <ui:TextBox x:Name="GlobalHotkeyBox" Text="{Binding GlobalHotkey, UpdateSourceTrigger=PropertyChanged}" Style="{StaticResource HotkeyInput}" Tag="{Binding GlobalHotkeyText}"
+                            PlaceholderText="{l:Tr 'ex. ctrl+alt+f1'}" AutomationProperties.Name="{l:Tr 'Raccourci clavier global'}" AutomationProperties.HelpText="{Binding GlobalHotkeyError}" AutomationProperties.ItemStatus="{Binding GlobalHotkeyError}"/>
+                <TextBlock DataContext="{Binding ElementName=GlobalHotkeyBox}" Style="{StaticResource HotkeyOverlay}"/>
+              </Grid>
               <TextBlock Text="{Binding GlobalHotkeyError}" Foreground="{DynamicResource DeckDanger}" TextWrapping="Wrap" Margin="2,4,0,0" AutomationProperties.LiveSetting="Polite">
                 <TextBlock.Style>
                   <Style TargetType="TextBlock">
